@@ -2,6 +2,7 @@ rules_version = '2';
 // 溪口國小 3D 校園：只有學校網域、email 已驗證的帳號能存取，而且每個人只能讀寫自己的那一份進度
 //   第二階段（2026-11-11）：老師網域、staff 名單裡的帳號可以「唯讀」全部進度（老師進度頁 teacher.html 只顯示自己 Classroom 課程的學生）
 //   2026-11-12：加 seenAt（最後上線時間），老師進度頁多一欄「最後上線」
+//   2026-11-29：加 xkinfo 集合，給「溪口數位探險隊」（資訊素養闖關網站，upsky0210/XKInfoSec）存闖關進度
 //   staff 名單：Firestore 的 staff 集合，文件 ID ＝ email（小寫），只能在主控台新增，網站改不了
 //   老師 @skps.tp.edu.tw → role 'teacher'；學生 @st.skps.tp.edu.tw → role 'student'
 // 這個檔案不會自動生效：改完要貼到 Firebase 主控台 → Firestore Database → 規則 → 發布
@@ -50,6 +51,29 @@ service cloud.firestore {
     match /staff/{email} {
       allow get: if isSchool() && request.auth.token.email.lower() == email;
       allow list, write: if false;
+    }
+
+    // 溪口數位探險隊（2026-11-29）：每個人只能寫自己的闖關進度；老師網域、staff 名單可以唯讀全部（XKInfoSec 的 teacher.html）
+    //   progress：key 是關卡 ID（例如 v4-media），值是字串「最佳答對題數,上次答對題數,上次完成時間（毫秒，不知道時是 0）」，例如 "6,5,1764403200000"
+    match /xkinfo/{uid} {
+      function xkProgressOk(p) {
+        return p is map && p.size() <= 60
+          && (p.size() == 0 || (
+            p.keys().join(',').matches('v[0-9]+-[a-z0-9]+(,v[0-9]+-[a-z0-9]+)*')
+            && p.values().join(';').matches('[0-9]{1,2},[0-9]{1,2},[0-9]{1,13}(;[0-9]{1,2},[0-9]{1,2},[0-9]{1,13})*')));
+      }
+      function xkMine() {
+        return isSchool() && request.auth.uid == uid
+          && request.resource.data.keys().hasAll(['email', 'role', 'progress', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['email', 'role', 'progress', 'updatedAt'])
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.role == myRole()
+          && request.resource.data.updatedAt == request.time
+          && xkProgressOk(request.resource.data.progress);
+      }
+      allow read: if (isSchool() && request.auth.uid == uid) || canViewAll();
+      allow create, update: if xkMine();
+      allow delete: if false;
     }
 
     // 其他一律不行
