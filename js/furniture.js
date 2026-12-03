@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=360';
-import { trafficBasement } from './basement.js?v=360';
-import { hallThemeWall, hallXmas } from './hall.js?v=360';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=360';
+import { Batch, mat, SPOTS } from './blocks.js?v=363';
+import { trafficBasement } from './basement.js?v=363';
+import { hallThemeWall, hallXmas } from './hall.js?v=363';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=363';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -2982,6 +2982,186 @@ function kinderClass(put, fr) {
   gridRack(put, tu, tv, 0.8, 0.5, 0.56);
   put(mat('wool', '#3cc04a'), 0.12, 0.12, 0.12, tu - 0.4, tv - 0.1, 0.56); put(mat('wool', '#e8505b'), 0.1, 0.18, 0.1, tu - 0.3, tv + 0.12, 0.56);
 }
+// 1F 白雲班（127，幼 2 歲；依 12-03 二十張照片）：u 從北牆（隔壁是廁所）往南；v：A 東邊（校外窗）、D 西邊（走廊，兩扇白色鐵格門）
+//   北牆：漆蘋果綠；西段是老師的矮櫃（熱水壺、烘碗機、文件）＋牆上白板，中段到東段是白磁磚洗手區，前面圍一道綠色弧形矮牆（米色石紋檯面、藍毛巾）
+//         和木框白板隔板（貼彩色小房子表），屋頂吊紅、黃兩盞圓錐燈；隔板前面是米色巧拼地墊
+//   東牆：一整排米色矮櫃（黑色直條把手），檯面放玩具、收納盒、黃色資料夾；上面窗戶拉下灰色捲簾、冷氣、時鐘、聖誕老人掛布；南端白色格子櫃＋綠色收納箱
+//   南牆：到頂的淺木色吊櫃、三片拉門白板（中間深色玻璃）、綠色收邊的矮櫃；前面木頭扮家家酒廚房、偶台櫃、橘色小沙發、小木桌椅、聖誕樹（FELIZ AÑO NUEVO 掛布）
+//         西南角綠牆上掛安全帽、橘色背心
+//   西牆：上面灰色捲簾、下面一排木紋格子櫃（橘色坐墊、小朋友的書包）、南段捲起來的投影布；北段是老師桌（電腦、紅色籃子）
+//   中間：白色長桌＋小木椅（靠西）、綠色收邊的矮木櫃（蒙特梭利托盤）、娃娃屋櫃、綠色軟墊矮牆、格子桌巾小圓桌＋紅黃圓凳、繪本架
+function cloudClass(put, fr) {
+  const L = fr.L, W = fr.W, A = fr.away, D = -A, s = W / 2;
+  const lw = mat('planks', '#e6d3b5'), beige = mat('wool', '#e8dcc8'), wood = mat('planks', '#d9b98a'), white = M.white();
+  const green = mat('wool', '#a9cf46'), trim = mat('wool', '#6cc04a'), sage = mat('wool', '#9fb589'), grey = mat('wool', '#9a9a98');
+  const pale = mat('wool', '#eadcc2'), beech = mat('wool', '#e3c393');
+  put(mat('planks', '#d8b48a'), L, W, 0.012, L / 2, 0, 0);                      // 淺色木紋地板
+  const kidChair = (u, v, m = wood) => {
+    put(m, 0.32, 0.32, 0.04, u, v, 0.28);
+    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) put(m, 0.04, 0.04, 0.28, u + a * 0.13, v + b * 0.13, 0);
+  };
+  const kidTable = (u, v, du, dv) => {
+    put(white, du, dv, 0.04, u, v, 0.5);
+    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) put(wood, 0.05, 0.05, 0.5, u + a * (du / 2 - 0.06), v + b * (dv / 2 - 0.06), 0);
+  };
+  const shelf = (u, v, du, dv, h = 0.7) => {                          // 綠色收邊的矮木櫃（側板灰綠、上緣綠條）
+    put(beech, du, dv, h, u, v, 0);
+    put(trim, du + 0.02, dv + 0.02, 0.03, u, v, h);
+    for (const k of [-1, 1]) if (du > dv) put(sage, 0.06, dv + 0.04, h + 0.04, u + k * (du / 2), v, 0); else put(sage, du + 0.04, 0.06, h + 0.04, u, v + k * (dv / 2), 0);
+  };
+  const blind = (u, v, len, alongU) => {                              // 灰色捲簾（上緣到天花板附近）
+    if (alongU) put(grey, len, 0.03, 1.1, u, v, 1.35); else put(grey, 0.03, len, 1.1, u, v, 1.35);
+  };
+
+  /* ---- 北牆：綠色牆面、老師矮櫃、洗手區 ---- */
+  put(green, 0.02, W - 0.1, 2.9, 0.012, 0, 0, true);
+  put(beige, 0.55, 2.0, 0.85, 0.3, D * (s - 1.15), 0);                         // 老師矮櫃
+  put(trim, 0.57, 2.02, 0.03, 0.3, D * (s - 1.15), 0.85);
+  put(white, 0.4, 0.4, 0.45, 0.28, D * (s - 1.85), 0.88);                       // 烘碗機
+  put(mat('wool', '#c9ccd0'), 0.22, 0.22, 0.24, 0.3, D * (s - 0.6), 0.88);      // 熱水壺
+  put(mat('wool', '#7fc8e8'), 0.25, 0.4, 0.28, 0.3, D * (s - 1.2), 0.88);       // 抽屜盒
+  put(mat('wool', '#8fc63a'), 0.14, 0.3, 0.2, 0.04, D * (s - 0.9), 1.55);   // 牆上綠色掛籃
+  for (const [dv, y] of [[1.2, 1.7], [1.5, 1.7], [1.8, 1.7], [1.2, 1.3], [1.5, 1.3]]) put(white, 0.01, 0.24, 0.32, 0.03, D * (s - dv), y, true);   // 貼在牆上的文件
+  put(M.frame(), 0.03, 2.6, 1.0, 0.03, D * 0.5, 1.55);                         // 牆上白板
+  put(white, 0.03, 2.5, 0.9, 0.05, D * 0.5, 1.6, true);
+  // 洗手區（白磁磚、灰地磚、長洗手槽）：v 從 -0.4 到東牆
+  const w1 = -0.4, w2 = s - 0.05, wu = 1.45;
+  put(mat('tile', '#9aa0a4'), wu, w2 - w1, 0.018, wu / 2, (w1 + w2) / 2 * A, 0);
+  put(mat('tile', '#f4f5f3'), 0.03, w2 - w1, 2.0, 0.03, (w1 + w2) / 2 * A, 0, true);
+  put(white, 0.5, 2.4, 0.55, 0.28, A * 0.9, 0);                                 // 洗手槽
+  for (let i = 0; i < 4; i++) put(mat('wool', '#c9ccd0'), 0.12, 0.04, 0.12, 0.1, A * (0.0 + i * 0.6), 0.7);
+  put(mat('glass'), 0.02, 2.4, 0.6, 0.04, A * 0.9, 1.1);                        // 鏡子
+  for (const dv of [2.5, 3.1]) { put(white, 0.45, 0.35, 0.3, 0.35, A * dv, 0); put(white, 0.12, 0.35, 0.3, 0.08, A * dv, 0.3); }   // 幼兒馬桶
+  put(mat('wool', '#c9ccd0'), 0.03, w2 - w1, 0.03, 0.9, (w1 + w2) / 2 * A, 2.05);   // 掛毛巾的橫桿
+  for (const dv of [0.2, 1.4]) put(mat('wool', '#7fc0a0'), 0.02, 0.3, 0.4, 0.9, A * dv, 1.65);
+  // 綠色弧形矮牆（米色石紋檯面、藍毛巾、黃色托盤）
+  const sp = mat('wool', '#e4ddd0');
+  put(green, 0.18, 1.5, 1.05, wu, A * 0.35, 0); put(sp, 0.28, 1.6, 0.06, wu, A * 0.35, 1.05);
+  put(green, 0.45, 0.18, 1.05, wu - 0.28, A * (w1 + 0.0), 0); put(sp, 0.5, 0.28, 0.06, wu - 0.28, A * w1, 1.05);   // 往北彎的那段
+  for (const dv of [0.45, 0.85]) put(mat('wool', '#2244c8'), 0.32, 0.3, 0.02, wu, A * dv, 1.11);
+  put(mat('wool', '#f5c518'), 0.3, 0.4, 0.05, wu, A * 0.0, 1.11);
+  for (const k of [-1, 1]) put(mat('wool', '#e4ec5a'), 0.08, 0.08, 1.1, wu + 0.1, A * (0.35 + k * 0.78), 0);   // 黃綠色護角
+  // 木框白板隔板（貼彩色小房子表、幾張學習單）
+  const pv = 2.05, pw = 2.6;
+  put(M.frame(), 0.08, pw, 2.1, wu, A * pv, 0);
+  put(houseChartMat(), 0.02, pw - 0.16, 1.9, wu + 0.05, A * pv, 0.12, true);
+  put.block(0, wu + 0.1, A * (w1 - 0.1), A * s, 1);              // 洗手區先不開放（隔板、矮牆圍起來）
+  // 屋頂垂吊的紅、黃圓錐燈
+  for (const [dv, col] of [[-0.6, '#f5c518'], [0.4, '#e8323a']]) {
+    put(mat('wool', '#dddddd'), 0.01, 0.01, 0.6, 1.9, A * dv, 2.3);
+    put.geo(mat('wool', col), new THREE.ConeGeometry(0.16, 0.28, 16), 1.9, A * dv, 2.18);
+  }
+  // 巧拼地墊（米色）
+  put(mat('wool', '#e7d8c2'), 2.4, 2.3, 0.02, wu + 1.35, A * (s - 1.2), 0);
+
+  /* ---- 東牆：米色矮櫃、捲簾、冷氣、時鐘 ---- */
+  const e1 = wu + 0.2, e2 = L - 1.0;
+  put(beige, e2 - e1, 0.55, 0.85, (e1 + e2) / 2, A * (s - 0.28), 0);
+  put(mat('wool', '#b9ab95'), e2 - e1 + 0.02, 0.6, 0.04, (e1 + e2) / 2, A * (s - 0.3), 0.85);
+  for (let u = e1 + 0.3; u < e2; u += 0.55) put(M.dark(), 0.06, 0.01, 0.42, u, A * (s - 0.56), 0.2, true);   // 黑色直條把手
+  for (const [u, col, h] of [[e1 + 0.4, '#f0f0ea', 0.3], [e1 + 0.9, '#f4e48a', 0.28], [e1 + 1.6, '#2b2f33', 0.15], [e1 + 2.3, '#e8323a', 0.18], [e1 + 2.8, '#2a7be4', 0.14], [e1 + 3.6, '#e8323a', 0.12], [e1 + 4.3, '#2a7be4', 0.14]])
+    put(mat('wool', col), 0.4, 0.4, h, u, A * (s - 0.3), 0.89);               // 收納盒、黃色資料夾、音響、玩具
+  for (const u of [e1 + 0.8, e1 + 3.0]) blind(u, A * (s - 0.03), 1.6, true);
+  put(white, 0.9, 0.25, 0.3, e1 + 2.0, A * (s - 0.14), 2.35);                  // 冷氣
+  put.geo(mat('wool', '#f4f4f0'), new THREE.CylinderGeometry(0.18, 0.18, 0.04, 20).rotateZ(Math.PI / 2), e1 + 0.5, A * (s - 0.03), 2.05, fr.alongX ? Math.PI / 2 : 0);   // 時鐘
+  put(mat('wool', '#3cb04a'), 0.45, 0.02, 0.6, e1 + 0.2, A * (s - 0.03), 1.3, true);   // 聖誕老人掛布
+  put(mat('wool', '#e8323a'), 0.3, 0.025, 0.25, e1 + 0.2, A * (s - 0.03), 1.55, true);
+  // 南端：白色格子櫃＋上面兩個綠色收納箱
+  put(white, 0.45, 0.55, 1.6, L - 0.7, A * (s - 0.3), 0);
+  for (const y of [1.6, 1.9]) put(mat('wool', '#a7cf2f'), 0.42, 0.55, 0.28, L - 0.7, A * (s - 0.3), y);
+
+  /* ---- 南牆：吊櫃、拉門白板、矮櫃 ---- */
+  const n1 = -s + 1.0, n2 = s - 0.05, nm = (n1 + n2) / 2, nw = n2 - n1;
+  put(pale, 0.45, nw, 0.85, L - 0.24, A * nm, 2.05);
+  put(pale, 0.45, nw, 0.75, L - 0.24, A * nm, 0);
+  for (let k = 0; k < 8; k++) put(M.grey(), 0.01, 0.2, 0.03, L - 0.47, A * (n1 + (k + 0.5) * nw / 8), 2.15, true);   // 吊櫃把手
+  put(trim, 0.47, nw, 0.04, L - 0.24, A * nm, 0.75);
+  put(mat('wool', '#e9eeea'), 0.03, nw - 0.2, 1.15, L - 0.04, A * nm, 0.82, true);
+  put(mat('wool', '#202428'), 0.035, nw / 3, 1.1, L - 0.05, A * nm, 0.84, true);   // 中間那片深色玻璃
+  put(mat('wool', '#c9ccd0'), 0.05, nw - 0.2, 0.04, L - 0.06, A * nm, 1.98);
+  put(green, 0.02, 1.0, 2.9, L - 0.012, D * (s - 0.5), 0, true);   // 西南角綠牆
+  put(mat('wool', '#2a6ad0'), 0.25, 0.25, 0.2, L - 0.15, D * (s - 0.5), 1.75);     // 安全帽
+  put(mat('wool', '#f07a1a'), 0.08, 0.35, 0.55, L - 0.08, D * (s - 0.5), 1.1);     // 橘色背心
+  // FELIZ AÑO NUEVO 掛布、聖誕樹
+  put(mat('wool', '#4cb848'), 0.02, 0.35, 1.2, L - 0.07, A * (n1 + 0.8), 0.85, true);
+  put(mat('wool', '#d84a3a'), 0.025, 0.2, 0.25, L - 0.08, A * (n1 + 0.8), 0.95, true);
+  const tu = L - 0.6, tv = A * (n1 + 0.7);
+  put.geo(mat('wool', '#f2f2f2'), new THREE.CylinderGeometry(0.5, 0.55, 0.03, 14), tu, tv, 0.015);
+  put.geo(mat('wool', '#2f5a2c'), new THREE.ConeGeometry(0.42, 1.2, 10), tu, tv, 0.75);
+  put.geo(mat('wool', '#c9302c'), new THREE.TorusGeometry(0.3, 0.025, 6, 14).rotateX(Math.PI / 2), tu, tv, 0.6);
+  put.geo(mat('wool', '#d8d8d8'), new THREE.TorusGeometry(0.2, 0.02, 6, 14).rotateX(Math.PI / 2), tu, tv, 0.95);
+  // 木頭扮家家酒：流理臺（圓窗烤箱）、偶台櫃（布簾）
+  const ku = L - 0.75;
+  put(mat('wool', '#f1e9da'), 0.45, 0.7, 0.7, ku, A * 0.4, 0);
+  put(lw, 0.45, 0.6, 0.04, ku, A * 0.4, 0.7);
+  put.geo(mat('wool', '#d8dde0'), new THREE.CylinderGeometry(0.13, 0.13, 0.02, 16).rotateZ(Math.PI / 2), ku - 0.23, A * 0.45, 0.32, fr.alongX ? 0 : Math.PI / 2);
+  put(lw, 0.4, 0.7, 1.25, ku + 0.05, A * 1.15, 0);
+  put(mat('wool', '#c8a87a'), 0.02, 0.3, 0.35, ku - 0.16, A * 1.15, 0.85);       // 布簾
+  for (const [y, col] of [[0.15, '#e8a030'], [0.45, '#d8503a']]) put(mat('wool', col), 0.3, 0.55, 0.08, ku - 0.04, A * 1.15, y);   // 籃子裡的蔬果
+  put(mat('wool', '#e8742a'), 0.55, 0.65, 0.42, ku, A * 1.85, 0); put(mat('wool', '#e8742a'), 0.15, 0.65, 0.3, ku + 0.22, A * 1.85, 0.42);   // 橘色小沙發
+  put(lw, 0.5, 0.6, 0.45, ku - 0.1, A * 2.6, 0);                               // 小木桌（藍色提袋）
+  put(mat('wool', '#26386e'), 0.15, 0.45, 0.35, ku - 0.1, A * 2.6, 0.45);
+  kidChair(ku - 0.1, A * 3.1);
+  put(white, 0.3, 0.4, 0.2, ku, A * 1.5, 0);                                   // 白色小籃子
+
+  /* ---- 西牆：捲簾、木紋格子櫃、老師桌 ---- */
+  const c1 = 3.6, c2 = 6.2;                                                     // 兩扇門（u≈1.5、7.1）前面不放東西
+  put(mat('planks', '#b9a58c'), c2 - c1, 0.42, 0.9, (c1 + c2) / 2, D * (s - 0.22), 0);
+  for (let u = c1 + 0.35; u < c2 - 0.1; u += 0.5) {
+    put(mat('wool', '#3a2e24'), 0.42, 0.02, 0.36, u, D * (s - 0.44), 0.06, true);
+    put(mat('wool', ['#f07a1a', '#2a9ad8', '#f07a1a', '#3cb04a'][Math.round(u * 2) % 4]), 0.36, 0.03, 0.3, u, D * (s - 0.45), 0.5, true);
+  }
+  for (const u of [c1 + 0.9, c1 + 2.6]) blind(u, D * (s - 0.03), 1.5, true);
+  put(white, 1.5, 0.08, 0.12, (c1 + c2) / 2 + 0.6, D * (s - 0.2), 2.6);         // 捲起來的投影布
+  // 老師桌（北段，綠色收邊、電腦、紅色籃子）
+  put(lw, 1.3, 0.75, 0.75, 2.85, D * (s - 0.8), 0);
+  put(trim, 1.32, 0.77, 0.03, 2.85, D * (s - 0.8), 0.75);
+  put(M.dark(), 0.05, 0.55, 0.36, 2.95, D * (s - 0.8), 0.8); put(screenMat(), 0.02, 0.5, 0.32, 3.0, D * (s - 0.8), 0.82);
+  put(M.dark(), 0.35, 0.18, 0.4, 2.6, D * (s - 0.45), 0.78);
+  put(mat('wool', '#e8323a'), 0.5, 0.35, 0.15, c1 + 0.35, D * (s - 0.22), 0.9);       // 紅色籃子（不鏽鋼杯）
+  put(mat('wool', '#e8323a'), 0.3, 0.3, 0.4, 2.0, D * 1.6, 0.32);               // 紅色背包（放在小藍椅上）
+  kidChair(2.0, D * 1.6, mat('wool', '#5a9ad8')); kidChair(2.0, D * 1.1, mat('wool', '#5a9ad8'));
+
+  /* ---- 中間 ---- */
+  // 白色長桌＋小木椅（靠西兩張）
+  for (const u of [4.3, 5.95]) {
+    kidTable(u, D * 2.0, 1.5, 0.7);
+    for (const du of [-0.45, 0.45]) for (const k of [-1, 1]) kidChair(u + du, D * 2.0 + k * 0.55);
+    put(mat('wool', '#f5d040'), 0.5, 0.3, 0.12, u, D * 2.0, 0.54);              // 裝在袋子裡的黃色衣服
+  }
+  kidTable(2.8, D * 0.6, 0.7, 1.1);                                            // 白色桌（綠色矮櫃旁）
+  // 綠色收邊的矮木櫃（中間一長排，放蒙特梭利托盤）
+  shelf(4.6, D * 0.4, 2.6, 0.5);
+  for (let u = 3.6; u < 5.7; u += 0.5) put(mat('wool', '#f5c518'), 0.4, 0.35, 0.03, u, D * 0.4, 0.3);
+  shelf(4.2, A * 1.1, 0.45, 1.6);                                              // 積木櫃
+  for (let k = -1; k <= 1; k++) put(mat('planks', '#e0c08a'), 0.3, 0.4, 0.15, 4.2, A * (1.1 + k * 0.5), 0.72);
+  // 娃娃屋櫃（白色小房子、藍屋頂）＋綠色收邊小櫃
+  shelf(3.15, A * 0.2, 0.4, 0.6, 0.75);
+  put(mat('wool', '#f6f3ea'), 0.4, 0.55, 1.0, 3.15, A * 0.75, 0);
+  put(mat('wool', '#5fa8d8'), 0.42, 0.6, 0.05, 3.15, A * 0.75, 1.0);
+  for (const y of [0.25, 0.6]) for (const k of [-1, 1]) put(mat('wool', '#8a8f6a'), 0.02, 0.12, 0.15, 3.36, A * (0.75 + k * 0.14), y, true);
+  // 綠色軟墊矮牆＋小房子玩具、格子桌巾小圓桌＋紅黃圓凳、繪本架
+  put(sage, 0.3, 1.8, 0.7, 5.35, A * 0.55, 0); put(lw, 0.32, 1.8, 0.05, 5.35, A * 0.55, 0.7);
+  put(mat('wool', '#4cb848'), 0.25, 0.25, 0.25, 5.35, A * -0.2, 0.75);
+  put.geo(mat('wool', '#d9d8c0'), new THREE.CylinderGeometry(0.5, 0.52, 0.5, 18), 6.2, A * 0.6, 0.25);
+  put.geo(mat('wool', '#d8323a'), new THREE.CylinderGeometry(0.2, 0.2, 0.3, 14), 6.35, A * -0.15, 0.15);
+  put.geo(mat('wool', '#f5c518'), new THREE.CylinderGeometry(0.2, 0.2, 0.3, 14), 6.95, A * 0.55, 0.15);
+  put(mat('planks', '#c99a62'), 0.35, 1.3, 1.05, 6.1, A * (s - 1.2), 0);      // 繪本展示架（面向西）
+  for (let i = 0; i < 3; i++) for (const k of [-1, 0, 1]) put(mat('wool', ['#e8505b', '#f2c94c', '#5fb3e0'][(i + k + 3) % 3]), 0.02, 0.3, 0.26, 5.92, A * (s - 1.2 + k * 0.4), 0.12 + i * 0.32, true);
+}
+const houseChartMat = () => once('cloudhouse', () => new THREE.MeshLambertMaterial({ map: bigTex(260, 190, (c, w, h) => {
+  c.fillStyle = '#f2f4f2'; c.fillRect(0, 0, w, h);
+  const cols = ['#a7d84a', '#f29ab8', '#f7d24a', '#6fd0d8', '#c9a0e8'];
+  for (let i = 0; i < 6; i++) {                                                 // 一排彩色小房子
+    const x = 50 + i * 27; c.fillStyle = cols[i % 5]; c.fillRect(x, 30, 24, 50);
+    c.beginPath(); c.moveTo(x - 2, 30); c.lineTo(x + 12, 14); c.lineTo(x + 26, 30); c.fill();
+    c.fillStyle = '#ffffff'; for (let y = 36; y < 76; y += 10) c.fillRect(x + 4, y, 6, 6), c.fillRect(x + 14, y, 6, 6);
+  }
+  c.fillStyle = '#6fd88a'; c.fillRect(50, 82, 160, 34);
+  c.fillStyle = '#ffffff'; for (let x = 54; x < 206; x += 11) for (let y = 86; y < 112; y += 10) c.fillRect(x, y, 6, 6);
+  c.fillStyle = '#ffffff'; c.strokeStyle = '#9aa0a6'; for (const x of [60, 110, 160]) { c.fillRect(x, 130, 38, 50); c.strokeRect(x, 130, 38, 50); }
+}) }));
+
 // 白色網架（立在 u 位置、沿著 v 方向、寬 w 高 h、底部在 y）：外框＋一格一格的細鐵線
 function gridRack(put, u, v, w, h, y) {
   const wire = M.white();
@@ -3691,6 +3871,7 @@ function furnishRoom(room, fr, put) {
   if (t === 'office') return office(put, fr, n, room);
   if (n === '星星班' || n === '太陽班') return kinderClass(...flipU(put, fr));   // 白板在南牆（使用者 10-27 說明）
   if (n === '月亮班' || n === '彩虹班') return kinderClass(put, fr);   // 依星星班照片
+  if (n.startsWith('白雲班')) return cloudClass(put, fr);   // 依照片（12-03）
   if (t === 'kinder') return kinder(put, fr);
   if (t === 'storage') return storage(put, fr);
   if (n === '英語教室一') return englishRoom(put, fr, room);   // 依照片
