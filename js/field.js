@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=367';
-import { SPORTS_DAY_ON } from './event-dates.js?v=367';
+import { Batch, mat, SPOTS } from './blocks.js?v=368';
+import { SPORTS_DAY_ON } from './event-dates.js?v=368';
 
 /* =========================================================
  * 操場一帶（依 2026-10-12 使用者照片）
@@ -819,7 +819,7 @@ export function buildArch(group, xc, z, boxes) {
     const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.36, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.12, bevelSegments: 3 });
     hg.translate(0, 0, -0.18);
     const heart = new THREE.Mesh(hg, lam('#e0262b')); heart.position.set(sx, H + 0.72, 0); g.add(heart);
-    boxes.push({ x1: xc - sx - 0.65, x2: xc - sx + 0.65, z1: z - 0.65, z2: z + 0.65, y1: 0, y2: H });
+    boxes?.push({ x1: xc - sx - 0.65, x2: xc - sx + 0.65, z1: z - 0.65, z2: z + 0.65, y1: 0, y2: H });
   }
   // 弧形拱：圓心 (0, 1)、半徑 5（兩端接在柱子上綠色那段），厚 0.9
   const R = 5, cy = 1, a0 = Math.atan2(3, 4), a1 = Math.PI - a0;
@@ -860,4 +860,5 @@ export function buildArch(group, xc, z, boxes) {
   const back = face.clone(); back.rotation.y = Math.PI;
   g.add(face, back);
   group.add(g);
+  return g;
 }
