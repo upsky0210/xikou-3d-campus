@@ -4,8 +4,8 @@
    繩子中間的紅布條被拉過自己這邊的白線就贏；紅隊會不定時「一、二、拉！」突然加力。最多 30 秒，時間到看紅布條在哪邊。
    贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=370';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=370';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=371';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=371';
 
 const KEY = 'campus-tug-best', LIMIT = 30, GAP = 0.78;
 const crowd = makeCrowd(9);
@@ -67,7 +67,7 @@ function startTug() {
   f.labels.visible = false;
   avatar.rotation.order = 'YXZ'; avatar.rotation.y = Math.PI / 2;
   const mob = scene.getObjectByName('flashmobMarker'); if (mob) mob.visible = false;
-  const panoIcons = f.group.children.filter((o) => o.isSprite && o.userData.pano && o.visible); for (const o of panoIcons) o.visible = false;   // 實景 📷 小圖示會擋住鏡頭
+  const panoIcons = f.group.children.filter((o) => o.isSprite && o.userData.pano); for (const o of panoIcons) o.userData.hide = true;   // 實景 📷 小圖示會擋住鏡頭（app.js 每格會重設 visible，所以用 hide 旗標）
   staticRope.visible = false; rope.visible = true; crowd.group.visible = true;
 
   let best = 0; try { best = +localStorage.getItem(KEY) || 0; } catch { /* 私密模式 */ }
@@ -80,7 +80,7 @@ function startTug() {
     player.x = TUG.x + me.x0 + p; player.z = TUG.z + me.z0;
   };
   const finish = (msg) => {
-    crowd.clear(); crowd.group.visible = false; rope.visible = false; staticRope.visible = true; if (mob) mob.visible = true; for (const o of panoIcons) o.visible = true;
+    crowd.clear(); crowd.group.visible = false; rope.visible = false; staticRope.visible = true; if (mob) mob.visible = true; for (const o of panoIcons) o.userData.hide = false;
     avatar.rotation.x = 0; resetPose();
     player.yaw = Math.PI / 2; player.pitch = 0;                     // 鏡頭轉到身後（面向繩子），不會貼著健康操的牌子
     cam.zoom = saved.zoom; if (saved.mode !== 'third' && mode === 'third') setMode(saved.mode);
