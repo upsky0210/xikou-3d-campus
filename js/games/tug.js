@@ -2,10 +2,10 @@
    北邊籃球場靠司令臺那半邊，地上放著一條麻繩。走到繩子東端按 F：你加入白隊（白色 T 恤），對面是紅隊（紅色 polo 制服）。
    哨音倒數 3、2、1、嗶！之後狂按 F／空白鍵（手機點橘色按鈕）用力拉：按越快力氣越大。
    繩子中間的紅布條被拉過自己這邊的白線就贏；紅隊會不定時「一、二、拉！」突然加力。最多 30 秒，時間到看紅布條在哪邊。
-   贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人；手機、平板或已經自動關陰影的電腦每隊 6 人。 */
+   贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=369';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=369';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=370';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=370';
 
 const KEY = 'campus-tug-best', LIMIT = 30, GAP = 0.78;
 const crowd = makeCrowd(9);
@@ -52,13 +52,13 @@ function startTug() {
   const many = !matchMedia('(pointer: coarse)').matches && renderer.shadowMap.enabled, n = many ? 9 : 6;
   const staticRope = scene.getObjectByName('tugRopeStatic');
   // 兩隊：白隊（你）在東邊、面向西；紅隊在西邊、面向東。一左一右交錯站在繩子兩側
-  const team = (side, outfit) => Array.from({ length: n }, (_, i) => {
+  const team = (side, outfit, count) => Array.from({ length: count }, (_, i) => {
     const g = crowd.kid(Math.random() < 0.5 ? 'girl' : 'boy', outfit, AVATAR_SCALE * (0.9 + Math.random() * 0.12));
     const x0 = side * (side > 0 ? 2.0 : 1.2) + side * i * GAP, z0 = (i % 2 ? -0.27 : 0.27) * (side > 0 ? -1 : 1);
     g.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
     return { g, x0, z0, side, ph: Math.random() * 6, k: 0.85 + Math.random() * 0.3 };
   });
-  const mine = team(1, 'pe'), opp = team(-1, 'uniform'), all = [...mine, ...opp];
+  const mine = team(1, 'pe', n - 1), opp = team(-1, 'uniform', n), all = [...mine, ...opp];   // 白隊少一個小朋友，加上你剛好一樣多（公平）
   const me = { x0: 1.2, z0: 0.27 };
   // 鏡頭：第三人稱，從南邊側面看過去（看得到兩隊），拉遠一點；健康操的 🎵 圈圈先收起來
   const saved = { mode, zoom: cam.zoom, labels: f.labels.visible };

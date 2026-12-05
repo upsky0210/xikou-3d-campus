@@ -3,8 +3,8 @@
    不管幾個人，整群只要幾十次繪圖（平板也跑得動）。
    每個小朋友本身只是一組看不見的「骨架」（身體＋左右手腳的轉軸）：動作照樣轉骨架，每張畫面呼叫 sync() 把位置抄過去。 */
 import * as THREE from 'three';
-import { makeBlockPerson, mergeStatic } from './blocks.js?v=369';
-import { scene, AVATAR_SCALE } from './app.js?v=369';
+import { makeBlockPerson, mergeStatic } from './blocks.js?v=370';
+import { scene, AVATAR_SCALE } from './app.js?v=370';
 
 // 操場中心（公尺）、南北半寬：campus-data 的 outdoor.track
 const C = window.CAMPUS, S = C.PX_PER_M, [OX, OY] = C.ORIGIN, TR = C.outdoor.track;
