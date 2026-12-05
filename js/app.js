@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=371';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=371';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=371';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=371';
-import { buildCampusWall } from './wall.js?v=371';
-import { makeNPCS } from './npcs.js?v=371';
-import { makeGameInfo } from './game-info.js?v=371';
-import { SPORTS_DAY_ON } from './event-dates.js?v=371';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=371';
+import { PanoViewer } from './pano.js?v=372';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=372';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=372';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=372';
+import { buildCampusWall } from './wall.js?v=372';
+import { makeNPCS } from './npcs.js?v=372';
+import { makeGameInfo } from './game-info.js?v=372';
+import { SPORTS_DAY_ON } from './event-dates.js?v=372';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=372';
 
 /* =========================================================
  * 溪口國小 3D 校園
@@ -3879,7 +3879,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=371`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=372`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -4254,10 +4254,10 @@ function startShot(sp, ctx = {}) {
     press() { powerBox.hidden = true; shoot(sp, p, ideal, tol, ctx); },
   };
 }
-// ctx：from（老師投的位置與出手高度）、made（老師投進沒，事先決定）、limbs（誰的手）、quiet（不要一般的進球提示）、onDone（球落地後）
+// ctx：from（老師投的位置與出手高度）、made（老師投進沒，事先決定）、err（沒進時差多少：負＝太小力；重播同學的球用）、limbs（誰的手）、quiet（不要一般的進球提示）、onDone(進了沒, 差多少)（球落地後）
 function shoot(sp, p, ideal, tol, ctx = {}) {
   const auto = ctx.made !== undefined;
-  const made = auto ? ctx.made : Math.abs(p - ideal) <= tol, err = auto ? (made ? 0 : (Math.random() < 0.5 ? -0.2 : 0.2)) : p - ideal;
+  const made = auto ? ctx.made : Math.abs(p - ideal) <= tol, err = auto ? (ctx.err ?? (made ? 0 : (Math.random() < 0.5 ? -0.2 : 0.2))) : p - ideal;
   const f = player.floor, sx = ctx.from?.x ?? player.x, sz = ctx.from?.z ?? player.z, sy = ctx.from ? ctx.from.y : f.y + (player.gy || 0) + 2.0 * AVATAR_SCALE;
   const dx = sp.x - sx, dz = sp.z - sz, dist = Math.hypot(dx, dz), ux = dx / dist, uz = dz / dist;
   // 沒進：太小力就短、太大力就長（打板），再加一點左右偏
@@ -4293,7 +4293,7 @@ function shoot(sp, p, ideal, tol, ctx = {}) {
       ball.position.x += phys.vx * dt; ball.position.y += phys.vy * dt; ball.position.z += phys.vz * dt;
       const floorY = f.y + groundAt(f, ball.position.x, ball.position.z) + 0.13;
       if (ball.position.y < floorY) { ball.position.y = floorY; phys.vy = Math.abs(phys.vy) * 0.55; phys.vx *= 0.7; phys.vz *= 0.7; }
-      if (life > 1.6) { ball.visible = false; act.busy = null; ctx.onDone?.(made); }
+      if (life > 1.6) { ball.visible = false; act.busy = null; ctx.onDone?.(made, err); }
     },
   };
 }
@@ -4686,6 +4686,8 @@ function passGames() {
     rows.get(key).who.push(n.name);
   }
   rows.set('campus-blocks-best', { name: T('電子積木', 'Electronic Blocks'), key: 'campus-blocks-best', fmt: ans, who: [T('方陣教室', 'Science Discovery Room')] });
+  // 跟同學比賽（要登入、有同學在線上才玩得到）：比過才列出來，沒比過不算缺一格
+  if (lsNum('campus-match-count') > 0) { const g = GAME_INFO.match; rows.set(g[1], { name: T(...g[0]), key: g[1], fmt: g[2], who: [T('👥 同學在線上', '👥 Online classmates')] }); }
   return [...rows.values()];
 }
 const EGGS = [
@@ -6061,7 +6063,9 @@ loop();
 window.__campusBooted = true;                                           // js/boot.js：啟動完成
 
 // js/games/ 的小遊戲會用到的（小遊戲是之後才載入，這時候這些都已經準備好了）
-export { cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
+// 正在忙（玩小遊戲、看實景、開著護照或遊戲視窗）：同學的比賽邀請自動婉拒，自己也不能邀請別人
+const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox.hidden || OWN_QUIT.some((b) => b && !b.hidden));
+export { busyNow, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
 window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalkable, renderer, scene, togglePerf, applyQuality, rooms, floors, player, nav, navigateTo, placeAt, cat, viewer, panoScenes, openPano, setMode, findPath, camera, orbit, keys, auto, walkTo, stairs, climbStairs, cam, camBlocked, act, SPOTS, doAction,
@@ -6070,6 +6074,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalk
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=371').then((m) => m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6));   // 本機測試「同學在線上」的畫面
-import('./flashmob.js?v=371').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=371').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=372').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=372').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=372').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

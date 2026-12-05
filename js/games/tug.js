@@ -4,8 +4,8 @@
    繩子中間的紅布條被拉過自己這邊的白線就贏；紅隊會不定時「一、二、拉！」突然加力。最多 30 秒，時間到看紅布條在哪邊。
    贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=371';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=371';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=372';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=372';
 
 const KEY = 'campus-tug-best', LIMIT = 30, GAP = 0.78;
 const crowd = makeCrowd(9);

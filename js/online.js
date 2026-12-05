@@ -2,9 +2,10 @@
    只有登入的溪口師生，而且按了「加入」才會被看到；按「離開」、關網頁、分頁放到背景 3 分鐘就消失。
    登入後由 auth.js 載入。沒加入之前不開即時連線（免費方案同時 100 個），只用一般的網路請求看一下有沒有開放、幾個人。 */
 import * as THREE from 'three';
-import { makeBlockPerson, animatePerson, mergeStatic } from './blocks.js?v=371';
-import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, AVATAR_SCALE } from './app.js?v=371';
-import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=371';
+import { makeBlockPerson, animatePerson, mergeStatic } from './blocks.js?v=372';
+import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, AVATAR_SCALE } from './app.js?v=372';
+import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=372';
+import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=372';
 
 const JOIN_KEY = 'campus-online';                            // 這台電腦上次加入的帳號（記 uid；換人登入不會自動加入）
 const MAX_BODY = 24, FAR = 45, LABEL_FAR = 16;               // 最多畫幾個人、多遠就不畫、名牌多遠就不顯示
@@ -92,36 +93,44 @@ frameHooks.push((dt) => {
   const f = player.floor;
   if ((orderT -= dt) <= 0) {                                 // 每 0.3 秒排一次：離我最近的 MAX_BODY 個人才畫
     orderT = 0.3;
-    order = [...people.values()].filter((q) => q.cur && q.card);
-    for (const q of order) q.d = Math.hypot(q.cur.x - player.x, q.cur.z - player.z);
+    order = [...people.values()].filter((q) => (q.cur || q.pin) && q.card);
+    for (const q of order) { const c = q.pin || q.cur; q.d = Math.hypot(c.x - player.x, c.z - player.z); }
     order.sort((a, b) => a.d - b.d);
     order.forEach((q, i) => { const show = i < MAX_BODY && q.d < FAR; if (!show && q.g) dropBody(q); q.show = show; });
   }
   for (const q of order) {
-    if (!q.cur || !q.card || !q.to) continue;
-    // 補間：位置每 0.5 秒才來一次，中間畫順
-    q.t = Math.min(1, q.t + dt / 0.6);
-    const ox = q.cur.x, oz = q.cur.z;
-    q.cur.x = q.from.x + (q.to.x - q.from.x) * q.t; q.cur.z = q.from.z + (q.to.z - q.from.z) * q.t; q.cur.h = q.from.h + (q.to.h - q.from.h) * q.t;
-    q.cur.yaw = turnTo(q.cur.yaw, q.to.yaw, Math.min(1, dt * 9));
+    if (!q.card) continue;
+    const pin = q.pin;                                       // 比賽中的對手：站在比賽給的位置，手腳由比賽控制
+    let ox = 0, oz = 0;
+    if (!pin) {
+      if (!q.cur || !q.to) continue;
+      // 補間：位置每 0.5 秒才來一次，中間畫順
+      q.t = Math.min(1, q.t + dt / 0.6);
+      ox = q.cur.x; oz = q.cur.z;
+      q.cur.x = q.from.x + (q.to.x - q.from.x) * q.t; q.cur.z = q.from.z + (q.to.z - q.from.z) * q.t; q.cur.h = q.from.h + (q.to.h - q.from.h) * q.t;
+      q.cur.yaw = turnTo(q.cur.yaw, q.to.yaw, Math.min(1, dt * 9));
+    }
     if (!q.show) continue;
     if (!q.g) {
       q.g = cloneBody(q.card.g, q.card.o); group.add(q.g);
       q.label = makeLabel(`${q.card.r === 't' ? '🧑‍🏫 ' : ''}${q.card.n}`, '', 0, 0, 0, { bg: q.card.r === 't' ? '#2d6a4f' : '#2f6fb5', h: 0.34 }); group.add(q.label);
     }
-    const moved = Math.hypot(q.cur.x - ox, q.cur.z - oz);
-    q.phase += moved * 3.2; q.amt += ((moved > 0.002 ? 1 : 0) - q.amt) * Math.min(1, dt * 10);
-    animatePerson(q.g, q.phase, q.amt);
-    const y = f.y + q.cur.h;
-    q.g.position.set(q.cur.x, y, q.cur.z); q.g.rotation.y = q.cur.yaw;
-    if (q.act) { if (!pose(q.g, q.act.k, (performance.now() - q.act.t0) / 1000)) q.act = null; }
-    q.label.position.set(q.cur.x, y + 2.05 * AVATAR_SCALE, q.cur.z);
+    const c = pin || q.cur;
+    if (!pin) {
+      const moved = Math.hypot(q.cur.x - ox, q.cur.z - oz);
+      q.phase += moved * 3.2; q.amt += ((moved > 0.002 ? 1 : 0) - q.amt) * Math.min(1, dt * 10);
+      animatePerson(q.g, q.phase, q.amt);
+    }
+    const y = f.y + (c.h || 0);
+    q.g.position.set(c.x, y, c.z); q.g.rotation.y = c.yaw;
+    if (q.act && !pin) { if (!pose(q.g, q.act.k, (performance.now() - q.act.t0) / 1000)) q.act = null; }
+    q.label.position.set(c.x, y + 2.05 * AVATAR_SCALE, c.z);
     q.label.visible = mode !== 'bird' && q.d < LABEL_FAR;
     if (q.say) {
       if (performance.now() - q.say.t0 > SHOW_SEC * 1000) { if (q.say.label) dropLabel(q.say.label); q.say = null; }
       else {
         if (!q.say.label) { q.say.label = makeBubble(q.say.k); group.add(q.say.label); }
-        q.say.label.position.set(q.cur.x, y + 2.05 * AVATAR_SCALE + BUBBLE_UP, q.cur.z); q.say.label.visible = q.label.visible;
+        q.say.label.position.set(c.x, y + 2.05 * AVATAR_SCALE + BUBBLE_UP, c.z); q.say.label.visible = q.label.visible;
       }
     }
   }
@@ -129,8 +138,9 @@ frameHooks.push((dt) => {
 // 小地圖：藍點＝學生、綠點＝老師
 mapHooks.push((c, toS, N) => {
   for (const q of people.values()) {
-    if (!q.cur || !q.card) continue;
-    const [a, b] = toS(q.cur.x, q.cur.z);
+    const at = q.pin || q.cur;
+    if (!at || !q.card) continue;
+    const [a, b] = toS(at.x, at.z);
     if (a < -6 || b < -6 || a > N + 6 || b > N + 6) continue;
     c.beginPath(); c.arc(a, b, 5.5, 0, Math.PI * 2); c.fillStyle = q.card.r === 't' ? '#2d8a57' : '#2f6fd6'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke();
   }
@@ -242,6 +252,67 @@ function where() {
   return { f: player.floor.id, x: player.x, z: player.z, yaw: avatar.rotation.y, walk, h: Math.max(-9, Math.min(30, (player.ride != null ? player.ride - player.floor.y : (player.gy || 0) + (player.jump || 0)))) };
 }
 
+/* ---- 下方小列：💬 說話、🙌 動作、🎮 比賽（加入以後才出現；不能打字，只能選） ----
+   要不要顯示、能不能說話、怎麼送出：initOnline（或本機測試 matchDemo）填 barCtx */
+const bar = document.createElement('div'); bar.id = 'onlineBar'; bar.hidden = true; document.body.appendChild(bar);
+bar.addEventListener('keydown', (e) => e.stopPropagation());
+const barCtx = { on: () => false, chat: () => true, say: async () => false, cfg: () => null, hidden: () => false };
+let menu = '', coolT = 0, matchUi = null;
+function updateBar() {
+  const on = barCtx.on();
+  bar.hidden = !on; if (!on) { menu = ''; return; }
+  const cool = Date.now() < coolT, chat = barCtx.chat(), mb = matchUi?.button(menu === 'match') || '';
+  if (menu === 'match' && !mb) menu = '';
+  const list = menu === 'say' ? Object.keys(SAY).map((k) => `<button data-k="${k}">${esc(T(...SAY[k]))}</button>`) : menu === 'act' ? Object.keys(ACT).map((k) => `<button data-k="${k}">${ACT[k][0]} ${esc(T(ACT[k][1], ACT[k][2]))}</button>`) : menu === 'match' ? matchUi.menu() : [];
+  bar.innerHTML = (list.length ? `<div class="menu">${list.join('')}</div>` : '')
+    + `<div class="row2">${chat ? `<button class="iconbtn m ${menu === 'say' ? 'on' : ''}" data-m="say" ${cool ? 'disabled' : ''}>💬 ${T('說話', 'Say')}</button>` : ''}<button class="iconbtn m ${menu === 'act' ? 'on' : ''}" data-m="act" ${cool ? 'disabled' : ''}>🙌 ${T('動作', 'Act')}</button>${mb}</div>`;
+}
+bar.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return; b.blur();
+  if (b.dataset.m) { menu = menu === b.dataset.m ? '' : b.dataset.m; updateBar(); return; }
+  if (b.dataset.mx) { menu = ''; updateBar(); matchUi?.pick(b.dataset.mx); return; }
+  if (!b.dataset.k) return;
+  const k = b.dataset.k; menu = ''; coolT = Date.now() + SAY_GAP; updateBar(); setTimeout(updateBar, SAY_GAP + 50);
+  if (await barCtx.say(k)) showMine(k); else { coolT = 0; toast(T('👥 現在送不出去，等一下再試', '👥 Could not send. Try again in a moment.')); updateBar(); }
+});
+
+/* ---- 給「找同學比賽」（match.js）用：旁邊有誰、把對手釘在比賽位置、對手的方塊人 ---- */
+const ACCEPT_KEY = 'campus-match-accept';                    // 「🎮 接受同學的比賽邀請」（只存在這台電腦）
+const acceptOn = () => { try { return localStorage.getItem(ACCEPT_KEY) !== '0'; } catch { return true; } };
+const matchHost = {
+  near(dist) {
+    const out = [];
+    for (const q of people.values()) {
+      if (!q.card || !q.cur || q.pin) continue;
+      const d = Math.hypot(q.cur.x - player.x, q.cur.z - player.z);
+      if (d <= dist) out.push({ uid: q.uid, n: q.card.n, r: q.card.r, d });
+    }
+    return out.sort((a, b) => a.d - b.d);
+  },
+  name: (uid) => people.get(uid)?.card?.n || '',
+  pin(uid, p) { const q = people.get(uid); if (q) { q.pin = p; q.act = null; orderT = 0; } },
+  unpin(uid) {
+    const q = people.get(uid); if (!q?.pin) return;
+    q.pin = null; orderT = 0;
+    if (q.g) for (const l of Object.values(q.g.userData.limbs)) l.rotation.set(0, 0, 0);
+  },
+  body: (uid) => people.get(uid)?.g || null,
+  refresh: () => updateBar(),
+  menu(m) { menu = menu === m ? '' : m; updateBar(); },
+  cfg: () => barCtx.cfg(),
+  hidden: () => barCtx.hidden(),
+  accept: acceptOn,
+};
+// 管理員紀錄的文字：說話、動作、比賽（i_ 邀請、s_ 開始、e_ 結束）
+function logText(l) {
+  if (SAY[l.k]) return '💬 ' + esc(SAY[l.k][0]);
+  if (ACT[l.k]) return ACT[l.k][0] + ' ' + esc(ACT[l.k][1]);
+  const m = /^([ise])_(\w+)$/.exec(l.k || ''), G = m && MATCH_GAMES[m[2]];
+  if (!G) return esc(l.k);
+  const g = `${G.icon} ${G.zh}`;
+  return m[1] === 'i' ? `🎮 邀請 ${esc(l.o || '')} ${g}` : m[1] === 's' ? `🎮 ${g}開始` : `🎮 ${g}結束${l.o ? `（跟 ${esc(l.o)}${l.r ? `，${esc(l.r)}` : ''}）` : ''}`;
+}
+
 /* ---- 面板 ---- */
 const REASON = {
   off: ['「同學在線上」目前關閉', 'Online mode is closed right now'], hours: ['現在不是開放時間', 'Online mode is not open at this hour'],
@@ -249,29 +320,21 @@ const REASON = {
   afk: ['閒置太久，先離開了。要的話再按「加入」', 'You were away for a while, so you left. Press Join to come back.'], error: ['連線出了問題，請再試一次', 'Connection problem. Please try again.'],
 };
 export function initOnline({ app, user, role, SDK, after }) {
-  let cfg = null, me = null, net = null, db = null, D = null, state = 'left', count = null, slowT = 0, hideT = 0, adminOffs = [];
+  let cfg = null, me = null, net = null, db = null, D = null, state = 'left', count = null, slowT = 0, hideT = 0, adminOffs = [], matchLoad = false;
   const btn = document.createElement('button'); btn.className = 'iconbtn'; btn.id = 'onlineBtn'; btn.hidden = true; after.after(btn);
   const box = document.createElement('div'); box.id = 'online'; box.hidden = true; document.body.appendChild(box);
   box.addEventListener('keydown', (e) => e.stopPropagation());
-  // 說話、動作的小列：加入以後出現在畫面下方；點 💬 選一句話、點 🙌 選一個動作（不能打字）
-  const bar = document.createElement('div'); bar.id = 'onlineBar'; bar.hidden = true; document.body.appendChild(bar);
-  let menu = '', coolT = 0;
-  bar.addEventListener('keydown', (e) => e.stopPropagation());
-  const updateBar = () => {
-    const on = state === 'online' && !!net && !net.hidden, chat = cfg?.chat !== false;
-    bar.hidden = !on; if (!on) { menu = ''; return; }
-    const cool = Date.now() < coolT;
-    const list = menu === 'say' ? Object.keys(SAY).map((k) => `<button data-k="${k}">${esc(T(...SAY[k]))}</button>`) : menu === 'act' ? Object.keys(ACT).map((k) => `<button data-k="${k}">${ACT[k][0]} ${esc(T(ACT[k][1], ACT[k][2]))}</button>`) : [];
-    bar.innerHTML = (list.length ? `<div class="menu">${list.join('')}</div>` : '')
-      + `<div class="row2">${chat ? `<button class="iconbtn m ${menu === 'say' ? 'on' : ''}" data-m="say" ${cool ? 'disabled' : ''}>💬 ${T('說話', 'Say')}</button>` : ''}<button class="iconbtn m ${menu === 'act' ? 'on' : ''}" data-m="act" ${cool ? 'disabled' : ''}>🙌 ${T('動作', 'Act')}</button></div>`;
+  Object.assign(barCtx, { on: () => state === 'online' && !!net && !net.hidden, chat: () => cfg?.chat !== false, say: (k) => net.say(k), cfg: () => cfg, hidden: () => !!net?.hidden });
+  // 找同學比賽：上線以後才載入（match.js）；離開就結束比賽、不再收邀請
+  const startMatch = async () => {
+    if (matchUi || matchLoad) return;
+    matchLoad = true;
+    try {
+      const M = await import('./match.js?v=372');
+      if (state === 'online' && !matchUi) matchUi = M.initMatch({ net: new MatchNet({ D, db, me: { uid: me.uid, n: me.n }, now: () => net.now(), floor: () => player.floor.id }), host: matchHost });
+    } catch (e) { console.warn('找同學比賽沒有載入', e); }
+    matchLoad = false; updateBar();
   };
-  bar.addEventListener('click', async (e) => {
-    const b = e.target.closest('button'); if (!b) return; b.blur();
-    if (b.dataset.m) { menu = menu === b.dataset.m ? '' : b.dataset.m; updateBar(); return; }
-    if (!b.dataset.k) return;
-    const k = b.dataset.k; menu = ''; coolT = Date.now() + SAY_GAP; updateBar(); setTimeout(updateBar, SAY_GAP + 50);
-    if (await net.say(k)) showMine(k); else { coolT = 0; toast(T('👥 現在送不出去，等一下再試', '👥 Could not send. Try again in a moment.')); updateBar(); }
-  });
   const nOnline = () => [...people.values()].filter((q) => q.card).length;
   const setBtn = () => {
     const n = state === 'online' ? nOnline() : count;
@@ -307,7 +370,8 @@ export function initOnline({ app, user, role, SDK, after }) {
       state: (s, reason) => {
         state = s; clearTimeout(slowT);
         if (s === 'connecting') slowT = setTimeout(() => toast(T('👥 連線比較久，可能是人數滿了或網路擋住，先自己逛逛吧', '👥 Connecting is taking a while. The server may be full or blocked.')), 12000);
-        if (s === 'left') { for (const uid of [...people.keys()]) setCard(uid, null); if (reason && reason !== 'user' && reason !== 'idle') toast('👥 ' + T(...(REASON[reason] || REASON.error))); }
+        if (s === 'online') startMatch();
+        if (s === 'left') { matchUi?.stop(); matchUi = null; for (const uid of [...people.keys()]) setCard(uid, null); if (reason && reason !== 'user' && reason !== 'idle') toast('👥 ' + T(...(REASON[reason] || REASON.error))); }
         setBtn(); draw();
       },
     } });
@@ -346,7 +410,7 @@ export function initOnline({ app, user, role, SDK, after }) {
     if (box.hidden) return;
     const y = cfg ? why() : 'off', on = state === 'online';
     box.innerHTML = `<div class="hd"><b>${T('👥 同學在線上', '👥 Who is online')}</b><button class="x" aria-label="${T('關閉', 'Close')}">✕</button></div>`
-      + (on ? `<p>${T(`你是「${esc(me.n)}」，大家看得到你。同一層樓的同學會出現在校園和小地圖上。`, `You are "${esc(me.n)}". Everyone online can see you.`)}</p><ul class="list"></ul>${muted.size ? `<div class="muted"><small>${T('不看的人', 'Muted')}</small> ${[...muted].map(([u, n]) => `<button data-u="${esc(u)}">${esc(n)} ✕</button>`).join(' ')}</div>` : ''}<button class="big hide">${net?.hidden ? T('👀 讓大家看到我', 'Show me again') : T('🙈 隱藏自己（我看得到大家）', 'Hide me (I can still see everyone)')}</button>${net?.hidden ? `<p><small>${T('現在別人看不到你，你也不能說話。', 'Others cannot see you now, and you cannot talk.')}</small></p>` : ''}<button class="big leave">${T('離開（別人看不到我）', 'Leave (hide me)')}</button>`
+      + (on ? `<p>${T(`你是「${esc(me.n)}」，大家看得到你。同一層樓的同學會出現在校園和小地圖上。`, `You are "${esc(me.n)}". Everyone online can see you.`)}</p><ul class="list"></ul>${cfg?.match !== false ? `<label class="macc"><input type="checkbox" ${acceptOn() ? 'checked' : ''}> ${T('🎮 接受同學的比賽邀請', '🎮 Accept match invites')}</label>` : ''}${muted.size ? `<div class="muted"><small>${T('不看的人', 'Muted')}</small> ${[...muted].map(([u, n]) => `<button data-u="${esc(u)}">${esc(n)} ✕</button>`).join(' ')}</div>` : ''}<button class="big hide">${net?.hidden ? T('👀 讓大家看到我', 'Show me again') : T('🙈 隱藏自己（我看得到大家）', 'Hide me (I can still see everyone)')}</button>${net?.hidden ? `<p><small>${T('現在別人看不到你，你也不能說話。', 'Others cannot see you now, and you cannot talk.')}</small></p>` : ''}<button class="big leave">${T('離開（別人看不到我）', 'Leave (hide me)')}</button>`
         : state === 'connecting' ? `<p>${T('連線中…', 'Connecting…')}</p><button class="big leave">${T('取消', 'Cancel')}</button>`
           : y && !(me.admin && y === 'test') ? `<p>${T(...REASON[y])}${y === 'hours' ? T(`（${cfg.from}:00～${cfg.to}:00）`, ` (${cfg.from}:00–${cfg.to}:00)`) : ''}</p>`
             : `<p>${T(`加入以後，登入的溪口師生會看到你的名字「${esc(me.n)}」和你在校園的位置。離開或關掉網頁就看不到了，不會留下位置紀錄。`, `After you join, signed-in Xikou teachers and students can see your name "${esc(me.n)}" and where you are. It disappears when you leave or close the page.`)}</p><button class="big join">${T('加入', 'Join')}</button>`)
@@ -355,6 +419,7 @@ export function initOnline({ app, user, role, SDK, after }) {
     const j = box.querySelector('.join'), l = box.querySelector('.leave');
     if (j) j.onclick = () => { j.disabled = true; join(); };
     if (l) l.onclick = leave;
+    const mc = box.querySelector('.macc input'); if (mc) mc.onchange = () => { try { localStorage.setItem(ACCEPT_KEY, mc.checked ? '1' : '0'); } catch { /* 私密模式 */ } mc.blur(); };
     const h = box.querySelector('.hide'); if (h) h.onclick = async () => { h.disabled = true; await net.setHidden(!net.hidden); draw(); updateBar(); };
     box.querySelectorAll('.muted [data-u]').forEach((x) => { x.onclick = () => { muted.delete(x.dataset.u); saveMuted(); toast(T('👥 取消不看了，對方動一動就會再出現', 'Unmuted. They will show up again soon.')); draw(); }; });
     drawList(); drawAdmin();
@@ -377,7 +442,7 @@ export function initOnline({ app, user, role, SDK, after }) {
     try {
       const snap = await D.get(D.query(D.ref(db, 'online/log'), D.orderByChild('t'), D.limitToLast(50))), rows = [];
       snap.forEach((c) => { rows.unshift(c.val()); });
-      logRows = rows.map((l) => `<li><span>${esc(when(l.t))} ${esc(l.n)}　${SAY[l.k] ? '💬 ' + esc(SAY[l.k][0]) : ACT[l.k] ? ACT[l.k][0] + ' ' + esc(ACT[l.k][1]) : esc(l.k)}</span><small>${esc(floorName(l.f))}</small></li>`).join('') || '<li class="none">還沒有紀錄</li>';
+      logRows = rows.map((l) => `<li><span>${esc(when(l.t))} ${esc(l.n)}　${logText(l)}</span><small>${esc(floorName(l.f))}</small></li>`).join('') || '<li class="none">還沒有紀錄</li>';
     } catch (e) { logRows = '<li class="none">讀不到紀錄：' + esc(e.code || e) + '</li>'; }
     drawAdmin();
   }
@@ -408,15 +473,17 @@ export function initOnline({ app, user, role, SDK, after }) {
     a.innerHTML = `<b>🔧 管理</b><button class="big sw ${c.on ? 'off' : ''}">${c.on ? '總開關：開著（按一下全部關掉）' : '總開關：關著（按一下打開）'}</button>
       <label>開放對象 <select class="stage"><option value="test">只有測試名單</option><option value="all">全校師生</option></select></label>
       <label>說話 <select class="chat"><option value="1">開（5 句話＋4 個動作）</option><option value="0">關（只留動作）</option></select></label>
+      <label>比賽 <select class="match"><option value="1">開（可以邀請旁邊的同學比賽）</option><option value="0">關</option></select></label>
       <label>時段 <input class="from" type="number" min="0" max="24" value="${c.from}"> 點到 <input class="to" type="number" min="0" max="24" value="${c.to}"> 點</label>
       <div>測試名單<ul class="t">${Object.keys(testers).map((k) => `<li><span>${esc(k.replaceAll(',', '.'))}</span><button data-k="${esc(k)}">移除</button></li>`).join('') || '<li class="none">還沒有人</li>'}</ul>
       <span class="row"><input class="mail" type="email" placeholder="學校帳號 email"><button class="add">加入</button></span></div>
       <div><button class="logbtn">📜 看紀錄（最近 50 筆）</button><ul class="lg">${logRows}</ul><small>每次打開管理面板，會自動清掉 ${KEEP_DAYS} 天前的紀錄。</small></div>
       ${Object.keys(blocked).length ? `<div>停用的帳號<ul class="b">${Object.entries(blocked).map(([u, nm]) => `<li><span>${esc(nm)}</span><button data-u="${esc(u)}">解除</button></li>`).join('')}</ul></div>` : ''}`;
-    a.querySelector('.stage').value = c.stage; a.querySelector('.chat').value = c.chat === false ? '0' : '1';
+    a.querySelector('.stage').value = c.stage; a.querySelector('.chat').value = c.chat === false ? '0' : '1'; a.querySelector('.match').value = c.match === false ? '0' : '1';
     a.querySelector('.sw').onclick = () => save({ on: !c.on });
     a.querySelector('.stage').onchange = (e) => { if (e.target.value === 'all' && !confirm('要開放給全校師生嗎？')) { e.target.value = 'test'; return; } e.target.blur(); save({ stage: e.target.value }); };
     a.querySelector('.chat').onchange = (e) => { const v = e.target.value === '1'; e.target.blur(); save({ chat: v }); };
+    a.querySelector('.match').onchange = (e) => { const v = e.target.value === '1'; e.target.blur(); save({ match: v }); };
     for (const k of ['from', 'to']) a.querySelector('.' + k).onchange = (e) => { const v = Math.max(0, Math.min(24, +e.target.value || 0)); e.target.blur(); save({ [k]: v }); };
     a.querySelector('.add').onclick = () => {
       const m = a.querySelector('.mail').value.trim().toLowerCase();
@@ -438,4 +505,16 @@ export function demo(n) {
   const step = () => bots.forEach((b) => { b.a += 0.35; const x = b.x + Math.cos(b.a) * b.r, z = b.z + Math.sin(b.a) * b.r; setPos(b.uid, { x, z, yaw: -b.a - Math.PI, walk: true, h: player.gy || 0 }); });
   step(); const timer = setInterval(step, 500);
   window.__onlineDemo = { people, receiveAct, showMine, pose, confetti, stop: () => { clearInterval(timer); for (const b of bots) setCard(b.uid, null); } };
+}
+/* 本機測試「找同學比賽」（網址再加 &matchbot）：右邊 1.6 公尺站一個假同學「陳小華」，用假網路（match-bot.js）跟你比；主控台用 __matchBot 控制 */
+export async function matchDemo() {
+  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=372'), import('./match.js?v=372')]);
+  const uid = 'mbot', at = { f: player.floor, x: player.x + 1.6, z: player.z };
+  setCard(uid, { n: '陳小華', r: 's', g: 'girl', o: 'uniform', f: at.f.id });
+  const stand = () => setPos(uid, player.floor === at.f ? { x: at.x, z: at.z, yaw: Math.PI / 2, walk: false, h: 0 } : null);
+  stand(); setInterval(stand, 500);
+  Object.assign(barCtx, { on: () => true, say: async () => true, cfg: () => ({ match: true }) });
+  const net = new BotNet({ me: { uid: 'me', n: '我' }, bot: { uid, n: '陳小華', at: () => at } });
+  matchUi = M.initMatch({ net, host: matchHost });
+  window.__matchBot = net; updateBar();
 }

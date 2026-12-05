@@ -28,6 +28,17 @@ const OWN = `(auth != null && auth.uid === $uid && (!newData.exists() || (${CAN}
 const TNAME = `newData.isString() && newData.val().length >= 3 && newData.val().length <= 40 && newData.val().endsWith('老師') && auth.token.name.contains(newData.val().replace('老師', ''))`;
 const NAME = `newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && (auth.token.name === newData.val() || auth.token.name === newData.val() + newData.val() || auth.token.name === newData.val() + ' ' + newData.val())`;
 
+// ---- 找同學比賽（一對一）：js/match-net.js ----
+// 比賽代號（之後加 tug|swim|bad|pp）；要跟 js/match-net.js 的 GAMES 一樣
+const GAMES = 'shoot';
+const GAME_OK = `newData.isString() && newData.val().matches(/^(${GAMES})$/)`;
+const MATCH_ON = "root.child('online/config/match').val() !== false";            // 管理員可以關掉比賽（沒有這一欄＝開）
+const ID_RE = '/^[A-Za-z0-9_-]{6,64}$/', VENUE_RE = '/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/';
+const PL = (u) => `root.child('online/players/' + ${u})`;
+const UP4 = 'newData.parent().parent().parent().parent()';                         // inv/$to/$from/欄位 → online
+// 比賽的兩位選手才讀得到、寫得到自己那一格
+const IN_MATCH = (who) => `(root.child('online/match/' + $id + '/a').val() === ${who} || root.child('online/match/' + $id + '/b').val() === ${who})`;
+
 const rules = {
   rules: {
     '.read': false,
@@ -42,6 +53,7 @@ const rules = {
         from: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 24' },
         to: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 24' },
         chat: { '.validate': 'newData.isBoolean()' },                         // false＝只留動作、不能說話（沒有這一欄＝可以說話）
+        match: { '.validate': 'newData.isBoolean()' },                        // false＝不能找同學比賽（沒有這一欄＝可以）
         $other: { '.validate': false },
       },
       admins: { $key: { '.read': `${SCHOOL} && ${KEY} === $key` } },
@@ -89,10 +101,67 @@ const rules = {
           '.validate': "$id.matches(/^[0-9]+_[A-Za-z0-9]+$/) && newData.hasChildren(['u', 'n', 'k', 'f', 't'])",
           u: { '.validate': 'newData.isString() && newData.val().length <= 40' },
           n: { '.validate': "newData.val() === root.child('online/players/' + newData.parent().child('u').val() + '/n').val()" },
-          k: { '.validate': "newData.isString() && newData.val().matches(/^(a[1-4]|s[1-5])$/)" },
+          k: { '.validate': `newData.isString() && newData.val().matches(/^(a[1-4]|s[1-5]|[ise]_(${GAMES}))$/)` },   // i_邀請、s_開始、e_結束
+          o: { '.validate': 'newData.isString() && newData.val().length <= 40' },                               // 比賽：對手的名字
+          r: { '.validate': 'newData.isString() && newData.val().matches(/^[0-9]{1,2}:[0-9]{1,2}$/)' },        // 比賽：比分（我：對手）
           f: { '.validate': 'newData.isString() && newData.val().matches(/^[B1-5][1F]$/)' },
           t: { '.validate': 'newData.val() === now' },
           $other: { '.validate': false },
+        },
+      },
+      // 邀請：online/inv/{被邀請的人}/{邀請的人} { g 比賽, t 時間, ok 比賽編號（答應時填） }
+      //   邀請的人送出、取消；被邀請的人拒絕（刪掉）或答應（填 ok，同時建立比賽）。兩個人要在線上、同一層樓
+      inv: {
+        $to: {
+          '.read': `auth != null && auth.uid === $to && (${CAN})`,
+          $from: {
+            '.read': 'auth != null && auth.uid === $from',
+            '.write': `auth != null && ((auth.uid === $from && (!newData.exists() || ((${CAN}) && ${MATCH_ON}))) || (auth.uid === $to && (!newData.exists() || (data.exists() && (${CAN})))))`,
+            '.validate': `$from !== $to && newData.hasChildren(['g', 't']) && ${PL('$from')}.exists() && ${PL('$to')}.exists() && ${PL('$from')}.child('f').val() === ${PL('$to')}.child('f').val()`,
+            g: { '.validate': `${GAME_OK} && (!data.exists() || newData.val() === data.val() || auth.uid === $from)` },
+            // 送邀請要同時更新 it/自己（至少隔 8 秒）：不能一直洗邀請
+            t: { '.validate': `(auth.uid === $from && newData.val() === now && ${UP4}.child('it/' + $from).val() === now) || (data.exists() && newData.val() === data.val())` },
+            ok: { '.validate': `auth.uid === $to && newData.isString() && newData.val().matches(${ID_RE}) && ${UP4}.child('match/' + newData.val() + '/a').val() === $from && ${UP4}.child('match/' + newData.val() + '/b').val() === $to` },
+            $other: { '.validate': false },
+          },
+        },
+      },
+      it: {
+        $uid: {
+          '.read': 'auth != null && auth.uid === $uid',
+          '.write': `auth != null && auth.uid === $uid && (${CAN})`,
+          '.validate': 'newData.val() === now && (!data.exists() || now - data.val() >= 8000)',
+        },
+      },
+      // 比賽：online/match/{編號} { a 邀請的人, b 被邀請的人, g 比賽, s 亂數種子, v 場地, t 時間, p: { uid: 自己的即時狀態 } }
+      //   被邀請的人答應時建立（要有對應的邀請）；兩位選手才讀得到；任何一位都可以整場刪掉（離開、斷線）
+      match: {
+        $id: {
+          '.read': "auth != null && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)",
+          '.write': `auth != null && ((!data.exists() && newData.child('b').val() === auth.uid && (${CAN}) && ${MATCH_ON} && root.child('online/inv/' + auth.uid + '/' + newData.child('a').val() + '/g').val() === newData.child('g').val()) || (!newData.exists() && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)))`,
+          '.validate': `$id.matches(${ID_RE}) && newData.hasChildren(['a', 'b', 'g', 's', 'v', 't']) && newData.child('a').val() !== newData.child('b').val()`,
+          a: { '.validate': 'newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())' },
+          b: { '.validate': 'newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())' },
+          g: { '.validate': `${GAME_OK} && (!data.exists() || newData.val() === data.val())` },
+          s: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000 && (!data.exists() || newData.val() === data.val())' },
+          v: { '.validate': `newData.isString() && newData.val().matches(${VENUE_RE}) && (!data.exists() || newData.val() === data.val())` },
+          t: { '.validate': 'newData.val() === now || (data.exists() && newData.val() === data.val())' },
+          // 自己的即時狀態：只能是一層的數字、是非、短字串（不能放長文字）
+          p: {
+            $uid: {
+              '.write': `auth != null && auth.uid === $uid && ${IN_MATCH('$uid')}`,
+              $k: { '.validate': "$k.matches(/^[a-z][a-z0-9]{0,7}$/) && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 60))" },
+            },
+          },
+          $other: { '.validate': false },
+        },
+      },
+      // 場地：online/venue/{場地} 比賽編號。一個場地同時只給一場；比完、斷線就放掉；比賽已經不在的，誰都可以清掉
+      venue: {
+        '.read': CAN,
+        $v: {
+          '.write': `auth != null && ((!data.exists() && (${CAN}) && newData.parent().parent().child('match/' + newData.val() + '/b').val() === auth.uid) || (!newData.exists() && (root.child('online/match/' + data.val() + '/a').val() === auth.uid || root.child('online/match/' + data.val() + '/b').val() === auth.uid || (${SCHOOL} && !root.child('online/match/' + data.val()).exists()))))`,
+          '.validate': `$v.matches(${VENUE_RE}) && newData.isString() && newData.parent().parent().child('match/' + newData.val() + '/v').val() === $v`,
         },
       },
       pos: {

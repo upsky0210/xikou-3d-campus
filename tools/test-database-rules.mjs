@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OnlineNet, cleanName, teacherName, emailKey, packPos, unpackPos, inHours, denyReason } from '../js/online-net.js';
+import { MatchNet } from '../js/match-net.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'database.rules.json'), 'utf8')).rules;
@@ -116,6 +117,7 @@ function client(db, auth) {
     goOnline: () => { if (c.online) return; c.online = true; db.clients.add(c); c.info(); }, goOffline: () => c.cut(),
     onValue: (r, cb, e) => sub('value', r, cb, e), onChildAdded: (r, cb, e) => sub('added', r, cb, e), onChildChanged: (r, cb, e) => sub('changed', r, cb, e), onChildRemoved: (r, cb, e) => sub('removed', r, cb, e),
     set: async (r, v) => { c.writes++; db.write(auth, { [r]: v }); }, update: async (r, o) => { c.writes++; db.write(auth, Object.fromEntries(Object.entries(o).map(([k, v]) => [`${r}/${k}`, v]))); },
+    get: async (r) => { if (!db.canRead(auth, r)) throw Object.assign(new Error('permission_denied read'), { code: 'PERMISSION_DENIED' }); const v = get(db.data, r); return { val: () => (v && typeof v === 'object' ? clone(v) : v), exists: () => v !== null }; },
     onDisconnect: (r) => ({ remove: async () => { c.discon.set(r, null); }, cancel: async () => { c.discon.delete(r); } }),
   };
   return c;
@@ -269,6 +271,99 @@ console.log('【說話、動作、紀錄】');
   await a.net.leave('user'); await wait(5); ok(!db.data.online.act?.['3F']?.s1, '離開：說話的資料清掉');
   b.c.cut(); await wait(5); ok(!db.data.online.act?.['3F']?.s2, '斷線：說話的資料清掉');
   for (const p of [a, b, c, t]) clearInterval(p.net.timer);
+}
+console.log('【找同學比賽】');
+{
+  const db = fresh(), SV = { '.sv': 'timestamp' }, s3 = A('s3', 's3@st.skps.tp.edu.tw', '李小安');
+  const a = person(db, stu), b = person(db, stu2), t = person(db, tea), c = person(db, s3);
+  for (const p of [a, b, t, c]) p.net.join(); await wait(5);
+  const mn = (p) => new MatchNet({ D: p.c.D, db, me: { uid: p.net.me.uid, n: p.net.me.n }, now: () => db.time, floor: () => p.at.f });
+  const ma = mn(a), mb = mn(b), mt = mn(t), mc = mn(c);
+  const got = [], tgot = [];
+  mb.listen({ invite: (f, v) => got.push([f, v.g]), gone: (f) => got.push(['gone', f]) });
+  mt.listen({ invite: (f, v) => tgot.push([f, v.g]), gone: () => {} });
+  let res = null; const cb = (st, id) => { res = [st, id]; };
+  ok(await ma.invite('s2', 'shoot', '陳小華', cb) === '', '送出邀請');
+  await wait(2); ok(got.some(([f, g]) => f === 's1' && g === 'shoot'), '對方收到邀請');
+  ok(!db.canRead(tea, '/online/inv/s2') && !db.canRead(s3, '/online/inv/s2/s1') && db.canRead(stu, '/online/inv/s2/s1'), '別人看不到邀請（邀請的人看得到自己送的）');
+  ok(await ma.invite('t1', 'shoot', '林老師', () => {}) === 'busy', '一次只能等一個回覆');
+  ok(Object.values(db.data.online.log).some((l) => l.u === 's1' && l.k === 'i_shoot' && l.o === '陳小華'), '紀錄：誰邀請誰比什麼');
+  db.time += 3000;
+  ok(!can(() => db.write(s3, { '/online/inv/s2/s3': { g: 'shoot', t: SV } })), '規則：送邀請一定要同時更新 it（才擋得住洗版）');
+  ok(can(() => db.write(s3, { '/online/inv/s2/s3': { g: 'shoot', t: SV }, '/online/it/s3': SV })), '規則：可以邀請');
+  db.time += 3000;
+  ok(!can(() => db.write(s3, { '/online/inv/t1/s3': { g: 'shoot', t: SV }, '/online/it/s3': SV })), '規則：8 秒內不能再邀請');
+  db.time += 6000;
+  ok(!can(() => db.write(s3, { '/online/inv/t1/s3': { g: 'chess', t: SV }, '/online/it/s3': SV })), '規則：比賽代號只能是固定的');
+  ok(!can(() => db.write(s3, { '/online/inv/t1/s3': { g: 'shoot', t: SV, msg: '罵人的話' }, '/online/it/s3': SV })), '規則：邀請不能夾帶文字');
+  ok(!can(() => db.write(s3, { '/online/inv/s3/s3': { g: 'shoot', t: SV }, '/online/it/s3': SV })), '規則：不能邀請自己');
+  ok(!can(() => db.write(s3, { '/online/inv/s1/s2': { g: 'shoot', t: SV }, '/online/it/s2': SV })), '規則：不能冒用別人送邀請');
+  ok(!can(() => db.write(s3, { '/online/inv/nobody/s3': { g: 'shoot', t: SV }, '/online/it/s3': SV })), '規則：對方不在線上不能邀請');
+  t.at.f = '4F'; await t.net.tick();
+  ok(!can(() => db.write(s3, { '/online/inv/t1/s3': { g: 'shoot', t: SV }, '/online/it/s3': SV })), '規則：不同樓層不能邀請');
+  t.at.f = '3F'; await t.net.tick();
+  ok(can(() => db.write(stu2, { '/online/inv/s2/s3': null })), '被邀請的人可以拒絕（刪掉）');
+  // 拒絕
+  await mb.decline('s1'); await wait(2);
+  ok(res?.[0] === 'gone' && !ma.sent, '拒絕：邀請的人只知道「不方便」，可以再邀別人');
+  ma.lastInv = db.time - 2000; const w0 = await ma.invite("s2", "shoot", "陳小華", cb); ok(w0 === "wait", "本機：10 秒內不能再邀 " + w0);
+  db.time += 11000; res = null;
+  const w1 = await ma.invite("s2", "shoot", "陳小華", cb); ok(w1 === "", "過 10 秒可以再邀 " + w1);
+  // 建立比賽：一定要有邀請
+  const M = (o = {}) => ({ a: 's1', b: 's2', g: 'shoot', s: 5, v: 'hoop_1F_10_20', t: SV, ...o });
+  ok(!can(() => db.write(s3, { '/online/match/s3_abcdef': M({ b: 's3' }), '/online/venue/hoop_1F_10_20': 's3_abcdef' })), '沒有被邀請不能建立比賽');
+  ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ g: 'tug' }) })), '比賽種類要跟邀請一樣');
+  ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ a: 's3' }) })), '不能拉沒邀請你的人進比賽');
+  ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ x: 1 }) })), '比賽不能多欄位');
+  // 答應
+  const m = await mb.accept('s1', 'shoot', ['hoop_1F_10_20', 'hoop_1F_30_40']); await wait(2);
+  ok(m?.id && m.v === 'hoop_1F_10_20' && res?.[0] === 'ok' && res[1] === m.id, '答應：建立比賽，邀請的人收到比賽編號');
+  ok(db.data.online.venue.hoop_1F_10_20 === m.id && !db.data.online.inv?.s2?.s1, '場地被占用、邀請清掉了');
+  ok(Object.values(db.data.online.log).some((l) => l.u === 's2' && l.k === 's_shoot'), '紀錄：比賽開始');
+  const seenA = [], seenB = []; let goneA = 0, goneB = 0;
+  await ma.join(m.id, null, { data: (v) => seenA.push(v), gone: () => goneA++ });   // 邀請的人：還不知道場地
+  await mb.join(m.id, m.v, { data: (v) => seenB.push(v), gone: () => goneB++ });
+  await wait(2); ok(seenA[0]?.v === m.v && a.c.discon.has('online/venue/' + m.v) && a.c.discon.has('online/match/' + m.id), '邀請的人收到比賽資料後，斷線也會放掉場地');
+  await ma.send(m.id, { k: 1, h: '1', e: 0 }); await wait(2);
+  ok(seenB.at(-1)?.p?.s1?.k === 1 && seenB.at(-1).g === 'shoot', '比賽中的狀態同步');
+  ok(!db.canRead(tea, '/online/match/' + m.id) && !db.canRead(s3, '/online/match/' + m.id), '別人看不到比賽');
+  ok(!can(() => db.write(tea, { [`/online/match/${m.id}/p/t1`]: { k: 1 } })), '別人不能寫進比賽');
+  ok(!can(() => db.write(stu, { [`/online/match/${m.id}/p/s2`]: { k: 9 } })), '不能改對手的狀態');
+  ok(!can(() => db.write(stu, { [`/online/match/${m.id}/p/s1`]: { k: { x: 1 } } })) && !can(() => db.write(stu, { [`/online/match/${m.id}/p/s1`]: { m: '很長的話'.repeat(20) } })), '狀態不能放物件、長文字');
+  ok(!can(() => db.write(stu, { [`/online/match/${m.id}/g`]: 'tug' })) && !can(() => db.write(stu, { [`/online/match/${m.id}/a`]: 's3' })), '比賽內容不能改');
+  ok(!can(() => db.write(tea, { '/online/venue/hoop_1F_10_20': null })) && !can(() => db.write(tea, { '/online/venue/hoop_1F_10_20': 'x_123456' })), '別人不能清掉、搶走使用中的場地');
+  // 第二組：老師被邀請（老師可以答應）；第一個場地有人，換下一個
+  db.time += 11000;
+  let rt = null; ok(await mc.invite('t1', 'shoot', '林老師', (st, id) => { rt = [st, id]; }) === '', '學生可以邀請老師'); await wait(2);
+  ok(tgot.some(([f]) => f === 's3'), '老師收到邀請');
+  const m2 = await mt.accept('s3', 'shoot', ['hoop_1F_10_20', 'hoop_1F_30_40']); await wait(2);
+  ok(m2?.v === 'hoop_1F_30_40' && rt?.[0] === 'ok', '場地有人用：自動換下一個');
+  db.time += 11000;
+  const ma2 = mn(person(db, A('s4', 's4@st.skps.tp.edu.tw', '張小強'))); // 沒加入線上
+  ok(await ma2.invite('s2', 'shoot', '陳小華', () => {}) === 'fail', '沒加入線上不能邀請');
+  // 場地全滿
+  const s5 = A('s5', 's5@st.skps.tp.edu.tw', '黃小婷'), p5 = person(db, s5); p5.net.join(); await wait(5); const m5 = mn(p5);
+  const s6 = A('s6', 's6@st.skps.tp.edu.tw', '吳小安'), p6 = person(db, s6); p6.net.join(); await wait(5); const m6 = mn(p6);
+  ok(await m5.invite('s6', 'shoot', '吳小安', () => {}) === '', '第三組邀請'); await wait(2);
+  ok(await m6.accept('s5', 'shoot', ['hoop_1F_10_20', 'hoop_1F_30_40']) === 'full', '場地都滿了：不能開始');
+  m5.cancel(); await wait(2); ok(!db.data.online.inv?.s6?.s5, '取消邀請：對方的邀請卡消失');
+  ok(await m6.accept('s5', 'shoot', ['hoop_1F_50_60']) === 'gone', '邀請已經取消：答應不了');
+  // 斷線：比賽、場地自動清掉
+  b.c.cut(); await wait(5);
+  ok(goneA === 1 && !db.data.online.match?.[m.id] && !db.data.online.venue?.hoop_1F_10_20, '對方斷線：比賽、場地自動清掉，另一邊知道');
+  // 正常結束：被邀請的人記比分
+  await mt.join(m2.id, m2.v, { data: () => {}, gone: () => {} });
+  let goneC = 0; await mc.join(m2.id, m2.v, { data: () => {}, gone: () => goneC++ });
+  await mt.end(m2.id, m2.v, { g: 'shoot', o: '李小安', r: '3:2' }); await wait(2);
+  ok(goneC === 1 && !db.data.online.match?.[m2.id] && !db.data.online.venue?.hoop_1F_30_40, '比完離開：整場刪掉、場地放掉、對方知道');
+  ok(Object.values(db.data.online.log).some((l) => l.u === 't1' && l.k === 'e_shoot' && l.o === '李小安' && l.r === '3:2'), '紀錄：比分');
+  await mc.end(m2.id, m2.v, null); ok(true, '另一邊再清一次也不會出錯');
+  ok(!c.c.discon.has('online/match/' + m2.id) && !t.c.discon.has('online/venue/' + m2.v), '比完：取消斷線清除');
+  ok(!can(() => db.write(stu, { '/online/log/9_s1': { u: 's1', n: '王小明', k: 'e_shoot', f: '3F', t: SV, r: '我贏了' } })), '比分不能夾帶文字');
+  // 管理員關掉比賽
+  db.write(boss, { '/online/config/match': false }); db.time += 11000;
+  ok(await mc.invite('t1', 'shoot', '林老師', () => {}) === 'fail', '管理員關掉比賽：不能邀請');
+  for (const p of [a, b, t, c, p5, p6]) clearInterval(p.net.timer);
 }
 console.log(fails ? `✘ ${fails}／${n} 項沒過` : `✔ ${n} 項全部通過`);
 process.exit(fails ? 1 : 0);

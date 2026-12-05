@@ -417,6 +417,15 @@
   #onlineBar .menu { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fbf6ea; border: 3px solid #2b2b2b; box-shadow: 6px 6px 0 rgba(0,0,0,.25); }
   #onlineBar .menu button { font: inherit; font-weight: 700; font-size: 15px; padding: 7px 14px; background: #fff; color: #2b2b2b; border: 2px solid #2b2b2b; border-radius: 0; text-shadow: none; box-shadow: none; text-align: left; white-space: nowrap; }
   #onlineBar .menu button:hover { background: #fff1c2; }
+  /* 找同學比賽：邀請卡、等回覆、比完的結果（js/match.js） */
+  #matchCard { position: fixed; top: calc(var(--topbot, 76px) + 8px); left: 50%; transform: translateX(-50%); z-index: 13; width: min(340px, calc(100vw - 24px)); padding: 12px 14px; background: #fbf6ea; color: #2b2b2b; border: 3px solid #2b2b2b; box-shadow: 6px 6px 0 rgba(0,0,0,.25); font-size: 15px; line-height: 1.5; text-align: center; }
+  #matchCard .hd { font-size: 16px; } #matchCard p { margin: 4px 0 8px; } #matchCard .big { font-size: 26px; font-weight: 800; } #matchCard .res b { font-size: 20px; }
+  #matchCard .tm { position: relative; height: 10px; margin: 8px 0 10px; background: #e6dcc4; border: 2px solid #2b2b2b; } #matchCard .tm i { position: absolute; left: 0; top: 0; bottom: 0; background: #e0a32a; }
+  #matchCard .btns { display: flex; gap: 8px; justify-content: center; }
+  #matchCard button { flex: 1; font: inherit; font-weight: 700; font-size: 15px; padding: 8px 10px; background: #fff; color: #2b2b2b; border: 2px solid #2b2b2b; border-radius: 0; text-shadow: none; box-shadow: none; cursor: pointer; }
+  #matchCard button.go { background: #2f6fb5; color: #fff; } #matchCard button[disabled] { opacity: .6; cursor: default; }
+  #onlineBar .kb { opacity: .8; } @media (pointer: coarse) { #onlineBar .kb { display: none; } }
+  #online .macc { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; cursor: pointer; }
   #online input[type=number] { width: 58px; } #online .row { display: flex; gap: 6px; } #online .row input { flex: 1; min-width: 0; }
   #kg { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(380px, calc(100vw - 24px)); z-index: 6;
     background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 8px 12px 10px; text-align: center; }
@@ -1064,9 +1073,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=371" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=371"></script>
-<script src="js/pano-data.js?v=371"></script>
+<script src="js/boot.js?v=372" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=372"></script>
+<script src="js/pano-data.js?v=372"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>

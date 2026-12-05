@@ -22,6 +22,9 @@
         "chat": {
           ".validate": "newData.isBoolean()"
         },
+        "match": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }
@@ -108,7 +111,13 @@
             ".validate": "newData.val() === root.child('online/players/' + newData.parent().child('u').val() + '/n').val()"
           },
           "k": {
-            ".validate": "newData.isString() && newData.val().matches(/^(a[1-4]|s[1-5])$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(a[1-4]|s[1-5]|[ise]_(shoot))$/)"
+          },
+          "o": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "r": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}:[0-9]{1,2}$/)"
           },
           "f": {
             ".validate": "newData.isString() && newData.val().matches(/^[B1-5][1F]$/)"
@@ -119,6 +128,78 @@
           "$other": {
             ".validate": false
           }
+        }
+      },
+      "inv": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to && (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists())",
+          "$from": {
+            ".read": "auth != null && auth.uid === $from",
+            ".write": "auth != null && ((auth.uid === $from && (!newData.exists() || ((auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists()) && root.child('online/config/match').val() !== false))) || (auth.uid === $to && (!newData.exists() || (data.exists() && (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists())))))",
+            ".validate": "$from !== $to && newData.hasChildren(['g', 't']) && root.child('online/players/' + $from).exists() && root.child('online/players/' + $to).exists() && root.child('online/players/' + $from).child('f').val() === root.child('online/players/' + $to).child('f').val()",
+            "g": {
+              ".validate": "newData.isString() && newData.val().matches(/^(shoot)$/) && (!data.exists() || newData.val() === data.val() || auth.uid === $from)"
+            },
+            "t": {
+              ".validate": "(auth.uid === $from && newData.val() === now && newData.parent().parent().parent().parent().child('it/' + $from).val() === now) || (data.exists() && newData.val() === data.val())"
+            },
+            "ok": {
+              ".validate": "auth.uid === $to && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{6,64}$/) && newData.parent().parent().parent().parent().child('match/' + newData.val() + '/a').val() === $from && newData.parent().parent().parent().parent().child('match/' + newData.val() + '/b').val() === $to"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "it": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists())",
+          ".validate": "newData.val() === now && (!data.exists() || now - data.val() >= 8000)"
+        }
+      },
+      "match": {
+        "$id": {
+          ".read": "auth != null && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)",
+          ".write": "auth != null && ((!data.exists() && newData.child('b').val() === auth.uid && (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists()) && root.child('online/config/match').val() !== false && root.child('online/inv/' + auth.uid + '/' + newData.child('a').val() + '/g').val() === newData.child('g').val()) || (!newData.exists() && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)))",
+          ".validate": "$id.matches(/^[A-Za-z0-9_-]{6,64}$/) && newData.hasChildren(['a', 'b', 'g', 's', 'v', 't']) && newData.child('a').val() !== newData.child('b').val()",
+          "a": {
+            ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())"
+          },
+          "b": {
+            ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())"
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().matches(/^(shoot)$/) && (!data.exists() || newData.val() === data.val())"
+          },
+          "s": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000 && (!data.exists() || newData.val() === data.val())"
+          },
+          "v": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/) && (!data.exists() || newData.val() === data.val())"
+          },
+          "t": {
+            ".validate": "newData.val() === now || (data.exists() && newData.val() === data.val())"
+          },
+          "p": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && (root.child('online/match/' + $id + '/a').val() === $uid || root.child('online/match/' + $id + '/b').val() === $uid)",
+              "$k": {
+                ".validate": "$k.matches(/^[a-z][a-z0-9]{0,7}$/) && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 60))"
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "venue": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists()",
+        "$v": {
+          ".write": "auth != null && ((!data.exists() && (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/config/on').val() === true && ((now + 28800000) % 86400000) >= root.child('online/config/from').val() * 3600000 && ((now + 28800000) % 86400000) < root.child('online/config/to').val() * 3600000 && (root.child('online/config/stage').val() === 'all' || root.child('online/testers/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true) && !root.child('online/blocked/' + auth.uid).exists()) && newData.parent().parent().child('match/' + newData.val() + '/b').val() === auth.uid) || (!newData.exists() && (root.child('online/match/' + data.val() + '/a').val() === auth.uid || root.child('online/match/' + data.val() + '/b').val() === auth.uid || (auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && !root.child('online/match/' + data.val()).exists()))))",
+          ".validate": "$v.matches(/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/) && newData.isString() && newData.parent().parent().child('match/' + newData.val() + '/v').val() === $v"
         }
       },
       "pos": {
