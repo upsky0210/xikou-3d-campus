@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=363';
-import { trafficBasement } from './basement.js?v=363';
-import { hallThemeWall, hallXmas } from './hall.js?v=363';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=363';
+import { Batch, mat, SPOTS } from './blocks.js?v=365';
+import { trafficBasement } from './basement.js?v=365';
+import { hallThemeWall, hallXmas } from './hall.js?v=365';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=365';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -3781,52 +3781,150 @@ function tableTennisHall(put, fr) {
   put(mat('wool', '#e8e2c8'), 0.5, 0.12, 0.6, 7.6, W / 2 - 0.08, 1.4); put(mat('wool', '#e8e2c8'), 0.5, 0.12, 0.6, 8.3, W / 2 - 0.08, 1.4);
 }
 
-// 1F 幼兒園中央廚房（甲梯北邊、走廊對面是溪口家園）：紅磚色止滑地磚、靠牆不鏽鋼流理臺＋水槽、
-//   北牆大灶＋排油煙罩、蒸飯箱、冰箱、中島備料台、送餐車（午餐送到各班）、菜單白板
+// 1F 幼兒園中央廚房（依照片 12-05）：u 由北往南、A = 東（窗外是校外）、D = 西（走廊）
+//   北牆：不鏽鋼層架、烘碗機（門半開）、六門營業用冰箱、公布欄、通往戶外的白色鋁門（上面冷氣）
+//   東牆：一整排鐵窗（兩扇裝抽風扇）、窗下不鏽鋼流理臺＋大水槽、牆上掛砧板（綠、紅）、剪刀、洗手乳、對講機
+//   南牆：大灶台（炒鍋、湯鍋）＋排油煙罩、電磁爐、蒸箱、雙層烤箱（第二個油煙罩）、捲筒紙巾架
+//   西牆：時鐘、小烤箱、微波爐、調味料架、咖啡機、攪拌機、貼滿小朋友畫的白色冰箱（春聯）
+//   中間：深灰地磚、排水溝蓋、有扶手的不鏽鋼推車、L 形不鏽鋼工作台（麵包、雜物）、底下藍紅籃子、白色桶子、大鋼盆
 function kinderKitchen(put, fr) {
-  const W = fr.W, L = fr.L, A = fr.away, D = -A;
-  const steel = mat('wool', '#cfd4d9'), steel2 = mat('wool', '#9ea6ad'), black = M.dark();
-  put(mat('wool', '#c46a50'), L - 0.1, W - 0.1, 0.012, L / 2, 0, 0);                         // 止滑地磚
-  // 東牆：長長的不鏽鋼流理臺、兩個水槽、上面一排層架（鍋碗）
-  const cv = A * (W / 2 - 0.4), cu = L / 2 + 0.3, cl = L - 1.4;
-  put(steel, cl, 0.7, 0.85, cu, cv, 0);
-  for (const u of [L * 0.32, L * 0.56]) {
-    put(steel2, 0.9, 0.5, 0.02, u, cv, 0.85);                                                 // 水槽
-    put(M.grey(), 0.04, 0.04, 0.32, u, cv + A * 0.28, 0.85); put(M.grey(), 0.04, 0.22, 0.04, u, cv + A * 0.18, 1.15);   // 水龍頭
+  const L = fr.L, W = fr.W, A = fr.away, D = -A, s = W / 2;
+  const steel = mat('wool', '#cfd4d9'), steel2 = mat('wool', '#9ea6ad'), black = M.dark(), white = M.white();
+  const tile = mat('wool', '#f4f5f3'), sky = mat('wool', '#a8c79a'), frame = mat('wool', '#b8bcc0');
+  const rotW = fr.alongX ? 0 : Math.PI / 2;                                  // 圓盤貼東西牆
+  put(mat('wool', '#55595e'), L, W, 0.012, L / 2, 0, 0);                                     // 深灰地磚
+  put(mat('wool', '#3a3d40'), 6.0, 0.3, 0.018, L * 0.5, A * 1.3, 0);                          // 排水溝蓋（長條）
+  for (let i = 0; i < 20; i++) put(mat('wool', '#7c8186'), 0.03, 0.28, 0.02, L * 0.5 - 2.9 + i * 0.3, A * 1.3, 0);
+  // 白磁磚牆（貼一層，蓋住原本牆色）
+  put(tile, L - 0.1, 0.02, 2.8, L / 2, A * (s - 0.01), 0); put(tile, L - 0.1, 0.02, 2.8, L / 2, D * (s - 0.01), 0);
+  put(tile, 0.02, W, 2.8, 0.01, 0, 0); put(tile, 0.02, W, 2.8, L - 0.01, 0, 0);
+
+  /* ---- 東牆：鐵窗、抽風扇、流理臺、水槽 ---- */
+  const wv = A * (s - 0.03);
+  for (let i = 0; i < 6; i++) {
+    const u = 1.1 + i * (L - 2.4) / 5, ww = (L - 2.4) / 5 - 0.12;
+    put(sky, ww, 0.02, 1.0, u, wv, 1.6); put(frame, ww + 0.08, 0.04, 0.06, u, wv, 2.6); put(frame, ww + 0.08, 0.04, 0.06, u, wv, 1.56);
+    put(frame, 0.05, 0.04, 1.0, u, wv, 1.6); put(frame, ww, 0.04, 0.04, u, wv, 2.1);
+    if (i === 2 || i === 4) {                                                                 // 抽風扇
+      put(mat('wool', '#d9d9d4'), 0.5, 0.06, 0.5, u + ww / 4, A * (s - 0.06), 1.85);
+      put.geo(mat('wool', '#8d9196'), new THREE.CylinderGeometry(0.2, 0.2, 0.03, 16).rotateX(Math.PI / 2), u + ww / 4, A * (s - 0.1), 2.1, rotW);
+    }
   }
-  put(steel, cl, 0.35, 0.03, cu, A * (W / 2 - 0.2), 1.65);                                    // 層架
-  for (let i = 0; i < 7; i++) put.geo(steel2, new THREE.CylinderGeometry(0.13, 0.11, 0.18, 12), cu - cl / 2 + 0.5 + i * (cl - 1) / 6, A * (W / 2 - 0.2), 1.77);
-  // 北牆：兩口大灶（上面大湯鍋）＋排油煙罩
-  for (const v of [A * 0.9, A * 2.0]) {
-    put(black, 0.9, 0.95, 0.7, 0.55, v, 0);
-    put.geo(steel, new THREE.CylinderGeometry(0.36, 0.33, 0.5, 18), 0.55, v, 0.95);
+  const cv = A * (s - 0.38);
+  put(steel, 2.6, 0.7, 0.85, 2.1, cv, 0); put(steel, 2.6, 0.06, 0.12, 2.1, A * (s - 0.06), 0.85);   // 北段備料臺＋擋水板
+  for (const u of [1.2, 2.0]) put(mat('wool', '#2c5fc8'), 0.55, 0.72, 0.02, u, cv, 0.86);           // 藍色抹布
+  for (const u of [2.5, 2.8]) put(steel2, 0.25, 0.25, 0.14, u, cv + A * 0.15, 0.86);               // 吐司模
+  put.geo(mat('wool', '#f2f4f0'), new THREE.CylinderGeometry(0.14, 0.12, 0.13, 14), 3.0, cv - A * 0.05, 0.92);
+  put.geo(mat('wool', '#8bd06a'), new THREE.SphereGeometry(0.12, 10, 8), 3.0, cv - A * 0.05, 0.98);   // 洗好的生菜
+  put(steel, 3.6, 0.75, 0.85, 5.2, cv, 0); put(steel, 3.6, 0.06, 0.4, 5.2, A * (s - 0.06), 0.85);   // 大水槽區（高擋水板）
+  for (const u of [4.2, 5.6]) {
+    put(steel2, 1.1, 0.55, 0.02, u, cv, 0.85);
+    put(M.grey(), 0.04, 0.04, 0.3, u, A * (s - 0.12), 1.0); put(M.grey(), 0.04, 0.2, 0.04, u, A * (s - 0.2), 1.25);
   }
-  put(steel, 0.9, 2.5, 0.08, 0.5, A * 1.45, 2.2); put(steel, 0.08, 2.5, 0.45, 0.93, A * 1.45, 1.95);   // 油煙罩
-  put(steel2, 0.25, 0.25, 0.6, 0.15, A * 1.45, 2.3);                                         // 排氣管
-  // 西北角：蒸飯箱（不鏽鋼高櫃、門上有把手）
-  put(steel, 0.85, 1.0, 1.75, 0.55, D * 1.0, 0);
-  for (const y of [0.45, 1.2]) put(black, 0.03, 0.5, 0.05, 0.99, D * 1.0, y);
-  // 西牆（門以北）：兩台營業用冰箱、鐵架上的餐盤
-  for (const u of [1.6, 2.5]) { put(steel, 0.85, 0.75, 1.95, u, D * (W / 2 - 0.45), 0); put(black, 0.4, 0.03, 0.04, u, D * (W / 2 - 0.84), 1.1); }
-  const ru = 3.8, rv = D * (W / 2 - 0.3);
-  for (const [du, dv] of [[-0.55, -0.2], [0.55, -0.2], [-0.55, 0.2], [0.55, 0.2]]) put(M.grey(), 0.04, 0.04, 1.6, ru + du, rv + dv, 0);
-  for (const y of [0.2, 0.7, 1.2]) { put(M.grey(), 1.15, 0.45, 0.03, ru, rv, y); for (let i = 0; i < 3; i++) put(mat('wool', ['#f2c230', '#4fb0e0', '#e86ab0'][i]), 0.3, 0.32, 0.12, ru - 0.38 + i * 0.38, rv, y + 0.03); }
-  // 中間：不鏽鋼中島備料台、砧板、大鋼盆
-  const iu = L * 0.45, iv = A * 0.3;
-  put(steel, 3.0, 1.0, 0.85, iu, iv, 0); put(steel2, 2.9, 0.9, 0.04, iu, iv, 0.2);              // 下層隔板
-  put(mat('wool', '#f2f2ee'), 0.5, 0.35, 0.03, iu - 0.8, iv, 0.85); put(mat('wool', '#7fc26b'), 0.5, 0.35, 0.03, iu + 0.2, iv, 0.85);   // 白色、綠色砧板
-  put.geo(steel2, new THREE.CylinderGeometry(0.25, 0.18, 0.14, 14), iu + 1.0, iv, 0.92);
-  // 南邊（門旁）：兩台送餐車，上面放保溫湯桶和餐盒
-  for (const v of [D * 0.6, A * 0.9]) {
-    const u = L - 1.3;
-    for (const y of [0.15, 0.8]) put(steel, 0.9, 0.6, 0.04, u, v, y);
-    for (const [du, dv] of [[-0.42, -0.27], [0.42, -0.27], [-0.42, 0.27], [0.42, 0.27]]) { put(steel2, 0.04, 0.04, 0.8, u + du, v + dv, 0.04); put(black, 0.08, 0.08, 0.08, u + du, v + dv, 0); }
-    put.geo(mat('wool', '#e8ecef'), new THREE.CylinderGeometry(0.2, 0.2, 0.32, 14), u - 0.18, v, 1.0);
-    put(mat('wool', '#4fb0e0'), 0.35, 0.45, 0.14, u + 0.25, v, 0.84);
+  put(white, 0.3, 0.02, 0.14, 5.0, A * (s - 0.1), 1.05);                                        // 水槽控制面板
+  put(steel, 1.8, 0.7, 0.9, 7.9, cv, 0); for (const u of [7.4, 8.3]) put(steel2, 0.6, 0.02, 0.6, u, cv - A * 0.36, 0.15);   // 南段不鏽鋼櫃
+  put(steel2, 0.3, 0.15, 0.25, 7.6, cv + A * 0.15, 0.9);                                         // 刀架
+  for (let i = 0; i < 5; i++) put(mat('wool', '#5a3a28'), 0.03, 0.03, 0.14, 7.5 + i * 0.05, cv + A * 0.15, 1.15);
+  put(white, 0.3, 0.3, 0.3, 8.4, cv, 0.9);                                                        // 調味料桶
+  // 牆上：砧板（綠、紅）、剪刀掛勾、洗手乳、對講機電話
+  put(mat('wool', '#3fc24a'), 0.45, 0.03, 0.55, 3.6, A * (s - 0.05), 1.0); put(black, 0.5, 0.02, 0.6, 3.6, A * (s - 0.03), 0.98);
+  put(mat('wool', '#d43a32'), 0.4, 0.03, 0.5, 6.4, A * (s - 0.05), 1.05);
+  put(M.grey(), 0.15, 0.04, 0.3, 2.9, A * (s - 0.04), 1.2);
+  for (const u of [4.9, 6.9]) put(white, 0.14, 0.1, 0.24, u, A * (s - 0.07), 1.25);
+  put(mat('wool', '#e9e4d6'), 0.08, 0.08, 0.25, 0.5, A * (s - 0.06), 1.35); put(mat('wool', '#e9e4d6'), 0.12, 0.08, 0.22, 0.7, A * (s - 0.06), 1.3);
+  // 綠色標籤：水果砧板、生食砧板、生食刀具、調味料
+  for (const u of [1.3, 6.2, 7.3, 8.3]) put(mat('wool', '#cde8c4'), 0.4, 0.02, 0.1, u, A * (s - 0.03), 1.75);
+
+  /* ---- 南牆：大灶台、電磁爐、蒸箱、雙層烤箱、兩個油煙罩 ---- */
+  const su = L - 0.5;
+  put(steel, 0.9, 3.0, 0.8, su, A * 1.9, 0);                                                     // 大灶台
+  for (const v of [A * 0.9, A * 1.9, A * 2.9]) {
+    put(black, 0.05, 0.25, 0.2, su - 0.47, v, 0.35);                                              // 開關
+    put.geo(black, new THREE.CylinderGeometry(0.34, 0.2, 0.18, 16), su, v, 0.88);                 // 炒鍋
   }
-  // 南牆：菜單白板（今天的午餐）
-  put(M.white(), 0.04, 1.6, 1.0, L - 0.03, A * 1.8, 1.1);
-  for (let i = 0; i < 4; i++) put(mat('wool', ['#d63a3a', '#2e6fd8', '#3ba55c', '#f2a03a'][i]), 0.045, 0.9 - (i % 2) * 0.3, 0.06, L - 0.03, A * 1.8 - 0.2, 1.85 - i * 0.2);
+  for (const [v, r, h] of [[A * 0.6, 0.22, 0.4], [A * 1.4, 0.2, 0.32], [A * 3.2, 0.2, 0.3]]) put.geo(steel2, new THREE.CylinderGeometry(r, r, h, 14), su, v, 0.8 + h / 2 + 0.1);
+  put(steel, 0.25, 3.0, 0.3, L - 0.13, A * 1.9, 0.8);                                            // 後面擋板、水龍頭架
+  put(steel, 1.5, 3.8, 0.1, L - 0.75, A * 1.75, 2.15); put(steel, 0.08, 3.8, 0.45, L - 1.5, A * 1.75, 1.85);   // 油煙罩
+  put(M.grey(), 0.3, 0.3, 0.6, L - 0.2, A * 1.0, 2.25);
+  put(steel, 0.6, 0.8, 0.75, L - 0.4, A * 0.0, 0); put(black, 0.5, 0.7, 0.02, L - 0.4, A * 0.0, 0.75);   // 電磁爐
+  put.geo(steel2, new THREE.CylinderGeometry(0.2, 0.2, 0.12, 14), L - 0.4, A * 0.0, 0.82);
+  put(steel, 0.85, 0.9, 1.75, L - 0.45, D * 1.0, 0);                                              // 蒸箱（上下兩門）
+  for (const y of [0.85, 1.65]) put(black, 0.03, 0.4, 0.04, L - 0.89, D * 1.0, y);
+  const ov = D * (s - 0.95);
+  put(steel, 0.95, 1.5, 0.6, L - 0.5, ov, 0); put(black, 0.95, 1.5, 0.3, L - 0.5, ov, 0.6);        // 烤箱：下面底座
+  for (const y of [0.9, 1.45]) { put(steel, 0.95, 1.5, 0.52, L - 0.5, ov, y); put(steel2, 0.03, 1.0, 0.04, L - 0.99, ov, y + 0.36); put(mat('wool', '#5970c8'), 0.02, 0.2, 0.4, L - 0.99, ov - D * 0.62, y + 0.06); }
+  put(steel, 1.3, 3.0, 0.1, L - 0.65, D * 2.2, 2.25); put(steel, 0.08, 3.0, 0.4, L - 1.3, D * 2.2, 1.95);   // 第二個油煙罩
+  put(M.grey(), 0.04, 0.6, 0.04, L - 1.35, ov - D * 0.5, 1.75);                                    // 捲筒紙巾架
+  put.geo(white, new THREE.CylinderGeometry(0.07, 0.07, 0.25, 10).rotateZ(Math.PI / 2), L - 1.4, ov - D * 0.5, 1.68, rotW);
+
+  /* ---- 西牆：時鐘、小家電櫃、白冰箱 ---- */
+  const bv = D * (s - 0.35);
+  put(steel, 2.2, 0.65, 0.85, 5.3, bv, 0); put(steel2, 2.1, 0.6, 0.03, 5.3, bv, 0.2);
+  put(black, 0.45, 0.45, 0.35, 4.5, bv, 0.85);                                                     // 微波爐
+  put(steel2, 0.45, 0.42, 0.35, 5.05, bv, 0.85); put(black, 0.3, 0.02, 0.18, 5.05, bv - D * 0.22, 0.92);   // 小烤箱
+  put(mat('wool', '#5a3a28'), 0.6, 0.18, 0.03, 5.7, D * (s - 0.1), 1.35);                           // 調味料架
+  for (let i = 0; i < 6; i++) put(mat('wool', ['#e8e0c8', '#7a4a2a', '#c8a040', '#f2f2ee', '#3a6a3a', '#d05a2a'][i]), 0.07, 0.07, 0.18, 5.45 + i * 0.1, D * (s - 0.1), 1.38);
+  put(mat('wool', '#efe6c8'), 0.25, 0.3, 0.4, 6.0, bv, 0.85);                                      // 咖啡機
+  put(mat('wool', '#b8cc2a'), 0.12, 0.12, 0.25, 5.6, bv - D * 0.1, 0.85);
+  put(steel2, 0.55, 0.55, 0.9, 3.75, D * (s - 0.4), 0); put.geo(steel, new THREE.CylinderGeometry(0.2, 0.17, 0.3, 14), 3.75, D * (s - 0.4), 1.05);   // 攪拌機
+  put.geo(mat('wool', '#e4e2dc'), new THREE.CylinderGeometry(0.2, 0.2, 0.04, 20).rotateX(Math.PI / 2), 5.0, D * (s - 0.04), 2.2, rotW);   // 時鐘
+  put.geo(black, new THREE.TorusGeometry(0.2, 0.02, 6, 20), 5.0, D * (s - 0.04), 2.2, rotW);
+  put(black, 0.012, 0.02, 0.14, 5.0, D * (s - 0.07), 2.2); put(black, 0.012, 0.12, 0.02, 5.06, D * (s - 0.07), 2.19);   // 指針
+  for (const u of [5.6, 6.3]) put(mat('wool', '#cde8c4'), 0.4, 0.02, 0.1, u, D * (s - 0.03), 1.85);   // 熟食砧板、水果刀具標籤
+  put(M.grey(), 0.9, 0.62, 2.0, 2.75, D * (s - 0.33), 0); put(mat('wool', '#eceeee'), 0.8, 0.62, 1.8, 2.75, D * (s - 0.34), 0);                                               // 白冰箱：貼滿畫、春聯
+  put.geo(mat('wool', '#d42a2a'), new THREE.BoxGeometry(0.02, 0.28, 0.28).rotateX(Math.PI / 4), 2.75, D * (s - 0.63), 1.55);
+  for (let i = 0; i < 6; i++) put(mat('wool', ['#f6e7a0', '#a8d4f0', '#f4c2c2', '#c8e6b0', '#f0d8a8', '#d8c8f0'][i]), 0.02, 0.18, 0.22, 2.55 + (i % 2) * 0.4, D * (s - 0.63), 0.6 + Math.floor(i / 2) * 0.3);
+
+  /* ---- 北牆：層架、烘碗機、六門冰箱、公布欄、戶外門 ---- */
+  const nu = 0.45;
+  for (const [a, b] of [[-0.3, -0.45], [0.3, -0.45], [-0.3, 0.45], [0.3, 0.45]]) put(steel2, 0.04, 0.04, 1.85, nu + a, D * (s - 0.6) + b, 0);   // 層架
+  for (const y of [0.3, 0.75, 1.2, 1.65]) put(steel, 0.65, 0.95, 0.03, nu, D * (s - 0.6), y);
+  for (let i = 0; i < 4; i++) put(mat('wool', ['#f2f2ee', '#2c5fc8', '#d43a32', '#f2f2ee'][i]), 0.18, 0.18, 0.15, nu, D * (s - 0.6) - 0.3 + i * 0.2, 1.23);
+  for (const v of [D * (s - 0.35), D * (s - 0.85)]) put.geo(steel2, new THREE.CylinderGeometry(0.18, 0.18, 0.3, 14), nu, v, 2.03);   // 上面兩個大湯鍋
+  const kv = D * (s - 1.6);
+  put(steel, 0.65, 0.75, 1.95, 0.42, kv, 0); put(white, 0.02, 0.35, 0.18, 0.75, kv, 1.6);            // 烘碗機
+  put(steel, 0.7, 0.03, 1.5, 1.05, kv - D * 0.38, 0.1);                                               // 門半開
+  const fv = A * 0.3;
+  put(steel, 0.85, 2.4, 2.0, 0.45, fv, 0); put(steel2, 0.86, 2.4, 0.2, 0.45, fv, 1.85);              // 六門冰箱
+  for (let k = 0; k < 3; k++) { put(black, 0.02, 0.02, 1.75, 0.88, fv - 1.2 + k * 0.8, 0.08); put(black, 0.02, 0.78, 0.02, 0.88, fv - 0.8 + k * 0.8, 0.95); }
+  put(black, 0.02, 0.02, 1.75, 0.88, fv + 1.2, 0.08); put(mat('wool', '#e83a2a'), 0.02, 0.3, 0.06, 0.88, fv, 1.92);
+  put(white, 0.03, 0.8, 0.9, 0.04, A * 2.0, 1.1);                                                     // 公布欄
+  for (let i = 0; i < 4; i++) put(mat('wool', ['#bfe0f4', '#f6e7a0', '#f4c2c2', '#c8e6b0'][i]), 0.035, 0.3, 0.35, 0.04, A * 1.8 + (i % 2) * 0.38, 1.18 + Math.floor(i / 2) * 0.42);
+  put(black, 0.4, 0.4, 0.04, 0.4, A * 2.05, 0.55); put(M.grey(), 0.04, 0.04, 0.7, 0.4, A * 2.05, 0);   // 推車
+  put(mat('wool', '#c9a873'), 0.4, 0.25, 0.45, 0.3, A * 2.4, 0.75);                                     // 紙箱
+  const dv = A * (s - 0.65);
+  put(white, 0.06, 0.95, 2.1, 0.03, dv, 0); put(mat('wool', '#b58a6a'), 0.07, 0.6, 0.65, 0.03, dv, 1.25); put(mat('wool', '#b58a6a'), 0.07, 0.6, 0.45, 0.03, dv, 0.2);   // 白色鋁門（上下格柵）
+  put(M.grey(), 0.08, 0.04, 0.04, 0.06, dv - A * 0.38, 1.0);
+  put(white, 0.25, 1.0, 0.3, 0.13, dv, 2.25); put(mat('wool', '#6a6e72'), 0.02, 0.9, 0.06, 0.26, dv, 2.3);   // 門上冷氣
+  put(white, 0.25, 0.9, 0.3, 0.13, A * 1.8, 2.45);                                                    // 冰箱上方分離式冷氣
+
+  /* ---- 中間：推車、L 形工作台、籃子、桶子 ---- */
+  const cu = 4.6, cvv = A * 2.05;                                                                      // 有扶手的不鏽鋼推車
+  for (const y of [0.2, 0.55, 0.9]) put(steel, 2.0, 0.7, 0.03, cu, cvv, y);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(steel2, 0.04, 0.04, 0.92, cu + a * 0.98, cvv + b * 0.33, 0);
+  for (const a of [-1, 1]) put(steel2, 0.04, 0.04, 0.45, cu + a * 0.98, cvv - 0.33, 0.92);
+  put(steel2, 2.0, 0.04, 0.04, cu, cvv - 0.33, 1.35);
+  const table = (u, v, du, dv2) => {
+    put(steel, du, dv2, 0.04, u, v, 0.85); put(steel2, du - 0.1, dv2 - 0.1, 0.03, u, v, 0.2);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(steel2, 0.05, 0.05, 0.85, u + a * (du / 2 - 0.05), v + b * (dv2 / 2 - 0.05), 0);
+  };
+  const tu = 5.3, tv = D * 0.9;
+  table(tu, tv, 4.0, 0.9);                                                                             // 長工作台（麵包、雜物）
+  table(L - 2.0, A * 0.35, 0.8, 1.6);                                                                  // 靠灶台的小工作台
+  for (let i = 0; i < 6; i++) put(mat('wool', '#d9a86a'), 0.35, 0.25, 0.18, tu + 0.6 + (i % 3) * 0.4, tv + (i < 3 ? -0.2 : 0.15), 0.89);   // 一袋袋麵包
+  for (let i = 0; i < 3; i++) put(mat('wool', '#eef2f4'), 0.36, 0.28, 0.34, tu + 0.6 + i * 0.4, tv, 0.89);
+  put(mat('wool', '#e85a9a'), 0.4, 0.3, 0.22, tu - 0.3, tv + 0.15, 0.89);                              // 粉紅盒子
+  put.geo(mat('wool', '#3a4ab8'), new THREE.CylinderGeometry(0.05, 0.05, 0.25, 10), tu - 0.7, tv - 0.1, 1.01);   // 水壺
+  put(mat('wool', '#e86a2a'), 0.25, 0.2, 0.15, tu - 1.1, tv + 0.2, 0.89); put(mat('wool', '#f4f2ee'), 0.3, 0.25, 0.2, tu - 1.5, tv - 0.15, 0.89);
+  put.geo(mat('wool', '#f2c230'), new THREE.CylinderGeometry(0.15, 0.13, 0.15, 14), L - 2.0, A * 0.1, 0.96);   // 黃色鑄鐵鍋
+  put(steel2, 0.5, 0.35, 0.18, L - 2.0, A * 0.65, 0.89); put(mat('wool', '#d42a4a'), 0.4, 0.2, 0.03, L - 2.2, A * 0.95, 0.89);
+  put.geo(mat('wool', '#b8864a'), new THREE.CylinderGeometry(0.2, 0.15, 0.1, 14), L - 1.85, A * 0.4, 1.12);  // 竹籃
+  for (let i = 0; i < 4; i++) put(mat('wool', i % 2 ? '#d42a2a' : '#2a5ad8'), 0.55, 0.4, 0.12, tu - 1.2, tv, 0.23 + i * 0.12);   // 藍紅塑膠籃
+  put(mat('wool', '#c9a873'), 0.45, 0.4, 0.4, tu - 0.4, tv, 0.23); put(mat('wool', '#3fae4a'), 0.3, 0.3, 0.05, tu - 0.4, tv, 0.63);   // 紙箱、綠抹布
+  for (const [u, r] of [[tu + 0.6, 0.3], [tu + 1.4, 0.26]]) put.geo(steel2, new THREE.CylinderGeometry(r, r * 0.6, 0.22, 16), u, tv, 0.34);   // 大鋼盆
+  put.geo(white, new THREE.CylinderGeometry(0.26, 0.23, 0.55, 14), tu - 0.9, tv + A * 0.75, 0.275);    // 白色桶子（粉紅垃圾袋）
+  put.geo(mat('wool', '#f2c8d8'), new THREE.CylinderGeometry(0.25, 0.25, 0.02, 14), tu - 0.9, tv + A * 0.75, 0.56);
+  put(black, 0.3, 0.3, 0.02, 2.0, D * 0.9, 0.55); put(M.grey(), 0.04, 0.04, 0.55, 2.0, D * 0.9, 0);   // 圓凳
 }
 
 /** 依名稱、種類挑布置 */
