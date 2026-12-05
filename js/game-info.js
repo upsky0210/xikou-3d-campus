@@ -12,6 +12,7 @@ export function makeGameInfo(T) {
     swim: [['節奏划水', 'Rhythm Swim'], 'campus-swim-best', (v) => T(`挑戰準確率 ${v}%`, `Challenge accuracy ${v}%`)],
     zhuyin: [['注音符號大闖關', 'Zhuyin Challenge'], 'campus-zhuyin-best', (v) => T(`過了 ${v} 關`, `${v} level${v > 1 ? 's' : ''} cleared`)],
     baseball: [['樂樂棒球', 'T-Ball'], 'campus-baseball-best', (v) => T(`${v} 分`, `${v} runs`)],
+    tug: [['運動會拔河', 'Tug of War'], 'campus-tug-best', (v) => T(`最快 ${v} 秒獲勝`, `Fastest win: ${v}s`)],
     colors: [['顏色對對碰', 'Color Match'], 'campus-colors-best', (v) => T(`最少翻 ${v} 次`, `Fewest flips: ${v}`)],
     paint: [['著色本', 'Coloring Book'], 'campus-paint-count', (v) => T(`畫了 ${v} 張`, `${v} drawing${v > 1 ? 's' : ''}`)],
     glider: [['蜜袋鼯能吃嗎？', 'Can Sugar Gliders Eat It?'], 'campus-glider-food-best', ans],

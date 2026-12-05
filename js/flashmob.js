@@ -5,10 +5,11 @@
    - 只在自己的畫面上播，不會同步給線上的同學
    本機測試：網址加 ?flashmob 會直接開始；或在主控台打 __flashmob.start() */
 import * as THREE from 'three';
-import { makeBlockPerson, mergeStatic } from './blocks.js?v=368';
-import { buildArch } from './field.js?v=368';
-import { SPORTS_DAY_ON } from './event-dates.js?v=368';
-import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark } from './app.js?v=368';
+import { makeCrowd, TUG, makeRope } from './crowd.js?v=369';
+import { SPOTS } from './blocks.js?v=369';
+import { buildArch } from './field.js?v=369';
+import { SPORTS_DAY_ON } from './event-dates.js?v=369';
+import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark } from './app.js?v=369';
 
 const C = window.CAMPUS, S = C.PX_PER_M, [OX, OY] = C.ORIGIN, TR = C.outdoor.track;
 const FX = (TR.center[0] - OX) / S, FZ = (TR.center[1] - OY) / S, FB = TR.size[1] / S / 2;   // 操場中心、南北半寬
@@ -24,55 +25,21 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(RING.r - 0.18, RING.r, 40).ro
 const dot = new THREE.Mesh(new THREE.CircleGeometry(RING.r - 0.18, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.18, depthWrite: false }));
 ring.position.set(RING.x, 0.07, RING.z); dot.position.set(RING.x, 0.065, RING.z);
 const sign = makeLabel('🎵', T('站上來看看', 'Step in!'), RING.x, 2.4, RING.z, { bg: '#d6202a', h: 0.7 });
-const marker = new THREE.Group(); marker.add(ring, dot, sign); scene.add(marker);
+const marker = new THREE.Group(); marker.name = 'flashmobMarker'; marker.add(ring, dot, sign); scene.add(marker);
 
-/* ---- 小朋友：一起畫（InstancedMesh）——男生、女生各做一個樣本，每個部位的小方塊先合併，
-   之後所有小朋友的同一個部位一次畫完：不管幾個人，整群只要幾十次繪圖（平板也跑得動）。
-   每個小朋友本身只是一組看不見的「骨架」（身體＋左右手腳的轉軸），動作照樣轉骨架，每張畫面再把位置抄到 InstancedMesh */
-const MAXK = 48, LIMBS = ['armL', 'armR', 'legL', 'legR'];
-const protos = {};
-function proto(gender) {
-  if (protos[gender]) return protos[gender];
-  const p = makeBlockPerson(gender);
-  for (const [k, v] of Object.entries(p.userData.limbs)) v.name = k;
-  const groups = []; p.traverse((x) => { if (x.isGroup) groups.push(x); });
-  for (const grp of groups) {
-    for (const m of grp.children.filter((x) => x.isMesh && !x.visible)) grp.remove(m);
-    mergeStatic(grp.children.filter((x) => x.isMesh && !Array.isArray(x.material)), grp, 1000);
-  }
-  const parts = [], pivots = {};
-  for (const k of LIMBS) pivots[k] = p.userData.limbs[k].position.clone();
-  p.traverse((m) => {
-    if (!m.isMesh || !m.visible) return;
-    m.updateMatrix();
-    const inst = new THREE.InstancedMesh(m.geometry, m.material, MAXK);
-    inst.count = 0; inst.frustumCulled = false; inst.castShadow = false; inst.receiveShadow = false;
-    root.add(inst);
-    parts.push({ inst, local: m.matrix.clone(), limb: m.parent === p ? null : m.parent.name });
-  });
-  return (protos[gender] = { parts, pivots });
+/* ---- 拔河場地（小遊戲在 js/games/tug.js，走到繩子東端按 F）：平常繩子放在地上；地上紅色中線、兩條白色勝負線 ---- */
+{
+  const r = makeRope(TUG.half * 2 + 1); r.name = 'tugRopeStatic';
+  r.position.set(TUG.x, 0.05, TUG.z); r.children[2].visible = false;   // 放在地上：紅布條的尾巴先收起來
+  scene.add(r);
+  const line = (x, w, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, 0.062, TUG.z); scene.add(m); };
+  line(TUG.x, 0.1, '#d8302c'); line(TUG.x - TUG.win, 0.08, '#ffffff'); line(TUG.x + TUG.win, 0.08, '#ffffff');
+  SPOTS.push({ kind: 'tug', name: '拔河', x: TUG.x + TUG.half - 0.3, z: TUG.z, r: 1.8, floorY: 0 });
 }
-function kid(gender) {
-  const P = proto(gender), g = new THREE.Group();
-  g.userData.limbs = {};
-  for (const k of LIMBS) { const pv = new THREE.Group(); pv.position.copy(P.pivots[k]); g.add(pv); g.userData.limbs[k] = pv; }
-  g.userData.gender = gender;
-  return g;
-}
-const M4 = new THREE.Matrix4();
-function syncKids(list) {                                          // 把每個骨架的位置、姿勢抄到 InstancedMesh
-  for (const gender of ['boy', 'girl']) {
-    const P = protos[gender]; if (!P) continue;
-    let i = 0;
-    for (const k of list) {
-      if (k.g.userData.gender !== gender) continue;
-      k.g.updateMatrixWorld(true);
-      for (const pt of P.parts) pt.inst.setMatrixAt(i, M4.multiplyMatrices(pt.limb ? k.g.userData.limbs[pt.limb].matrixWorld : k.g.matrixWorld, pt.local));
-      i++;
-    }
-    for (const pt of P.parts) { pt.inst.count = i; pt.inst.instanceMatrix.needsUpdate = true; }
-  }
-}
+
+/* ---- 小朋友：一起畫（crowd.js） ---- */
+const crowd = makeCrowd(48), kid = (gender) => crowd.kid(gender);
+const syncKids = (list) => crowd.sync(list);
 
 /* ---- 萬國旗：三條橫過隊伍上方的彩色三角旗 ---- */
 function bunting() {
@@ -155,7 +122,7 @@ function start() {
   const deco = new THREE.Group(); deco.add(bunting());
   if (!SPORTS_DAY_ON) buildArch(deco, FX + 0.5, FZ + FB - 0.9, null);   // 體育表演會期間拱門本來就在
   deco.scale.y = 0.02; root.add(deco);
-  root.visible = true; marker.visible = false;
+  root.visible = crowd.group.visible = true; marker.visible = false;
   const labels = floors[1].labels.visible; floors[1].labels.visible = false;                                // 名牌（「操場」大牌子）先收起來，才不會擋住隊伍
   show = { t: 0, kids, deco, mode, zoom: cam.zoom, labels };
   if (mode !== 'third') setMode('third');
@@ -170,7 +137,7 @@ function stop() {
   if (show.mode !== 'third' && mode === 'third') setMode(show.mode);
   cam.zoom = show.zoom;
   floors[1].labels.visible = show.labels;
-  show = null; root.visible = false; marker.visible = true; cool = 60;
+  show = null; root.visible = crowd.group.visible = false; marker.visible = true; cool = 60;
 }
 function tick(dt) {
   const t = performance.now() / 1000;

@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=368';
+import { poolWater } from './extras.js?v=369';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -88,7 +88,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       hello: ['🏀 鄧老師：同學要多運動唷！', '🏀 鄧老師：一起來打球吧！'],
       // 隨機出現：操場北邊那座籃球場，或活動中心（4F）的球場
       places: [
-        { floor: '1F', where: '操場籃球場', game: true, at: () => { const T = D.outdoor.track; return [mx(T.center[0]) + 3, mz(T.center[1]) - 5.3, Math.PI]; } },
+        { floor: '1F', where: '操場籃球場', game: true, at: () => { const T = D.outdoor.track; return [mx(T.center[0]) + 11, mz(T.center[1]) - 4.6, Math.PI]; } },   // 12-05 往東移到籃框附近，讓出球場中間（健康操圈圈、拔河）
         { floor: '4F', where: '活動中心', game: true, at: () => { const r = rooms.find((x) => x.name === '活動中心'); return [r.cx - 2, r.cz + 1.5, Math.PI / 2]; } },
       ],
       at() { return this.places[0].at(); },

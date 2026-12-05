@@ -361,6 +361,7 @@ const TEES = {
   recorder: { bg: '#4b2486', fg: '#efe6d4', ink: '#1f1d2b', draw: recorderPrint },
   dance: { bg: '#f6dde3', fg: '#d6202a', ink: '#141414', draw: dancePrint },
   swimteam: { bg: '#1b8fd2', fg: '#f4b41f', ink: '#141414', trim: '#123f86', draw: swimPrint },
+  pe: { bg: '#f6f6f3', fg: '#ffffff', draw: () => {} },          // 運動會的白色 T 恤（拔河）：素面，配黑色短褲
 };
 //   游泳隊：藍色（淺色多邊形、亮點、下襬比較深），深藍圓領和袖口。左胸圓形「SWIMMING TEAM」鯊魚徽章，
 //           背後黃色咧嘴大笑的鯊魚衝浪花＋書法「溪口泳隊」（「泳」是黃色，黑字描白邊）
@@ -577,7 +578,7 @@ export function makeBlockPerson(gender = 'boy') {
   const navy = cloth('#1d2b57'), girl = gender === 'girl';
   const outfit = [];                                         // [方塊, 制服材質, { 服裝: 材質（null＝藏起來；沒寫＝跟制服一樣） }]
   const dress = (mesh, alt) => { outfit.push([mesh, mesh.material, alt]); return mesh; };
-  const teeKinds = girl ? ['basketball', 'basketball-black', 'basketball-white', 'recorder', 'dance', 'swimteam'] : ['basketball', 'recorder', 'dance', 'swimteam'];
+  const teeKinds = girl ? ['basketball', 'basketball-black', 'basketball-white', 'recorder', 'dance', 'swimteam', 'pe'] : ['basketball', 'recorder', 'dance', 'swimteam', 'pe'];
   const teeSide = Object.fromEntries(teeKinds.map((k) => [k, cloth(TEES[k].bg)]));
   const teeTrim = Object.fromEntries(teeKinds.map((k) => [k, TEES[k].trim ? cloth(TEES[k].trim) : null]));   // 圓領、袖口另外一個顏色（游泳隊）
   const tees = (f) => Object.fromEntries(teeKinds.map((k) => [k, f(k)]));   // 每一套隊服各用什麼材質
