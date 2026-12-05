@@ -3,8 +3,8 @@
    同步：每個人只送自己的 { h: 投進沒（'1' 進、'0' 沒進，一球一個字）, e: 最後一球差多少 }；對方電腦照著重播那一球。
    單數局邀請的人（a）先投，雙數局被邀請的人（b）先投。 */
 import * as THREE from 'three';
-import { SPOTS } from '../blocks.js?v=372';
-import { T, isWalkable, groundAt, act, powerBox, ball, resetPose, spotFloor, startShot, shoot, toast, placeAt, AVATAR_SCALE } from '../app.js?v=372';
+import { SPOTS } from '../blocks.js?v=373';
+import { T, isWalkable, groundAt, act, powerBox, ball, resetPose, spotFloor, startShot, shoot, toast, placeAt, scene, AVATAR_SCALE } from '../app.js?v=373';
 
 const N = 5, EXTRA = 3;                                  // 一人 5 球；平手加賽最多 3 輪（一人一球）
 const TURN_SEC = 45, WARN_SEC = 30, WAIT_SEC = 60;       // 輪到自己多久不投就結束（30 秒先提醒）；等對方多久沒動靜就結束
@@ -29,6 +29,53 @@ export function spots(v) {
   if (![at(off), at(-off)].every((p) => isWalkable(f, p.x, p.z, 0.3))) off = 0.45;
   const mk = (p) => ({ ...p, yaw: Math.atan2(-(sp.x - p.x), -(sp.z - p.z)), h: groundAt(f, p.x, p.z) });
   return { sp, f, a: mk(at(off)), b: mk(at(-off)) };
+}
+
+/** 場地在哪裡（觀戰用；y＝看板的高度：籃框上面） */
+export function where(v) { const sp = hoops().find((s) => vid(s) === v); return sp && { f: spotFloor(sp), x: sp.x + sp.fx * 2, z: sp.z + sp.fz * 2, y: sp.y + 0.9 }; }
+/** 選手開始時站哪裡（本機測試觀戰用） */
+export function seat(v, role) { const S = spots(v); return S && { x: S[role].x, z: S[role].z, yaw: S[role].yaw }; }
+/** 觀戰看板：各投進幾球 */
+export function board(m, nameOf) {
+  const h = (u) => { const x = m.p?.[u]?.h; return typeof x === 'string' && /^[01]{0,8}$/.test(x) ? hits(x) : 0; };
+  return `🏀 ${nameOf(m.a)} ${h(m.a)}：${h(m.b)} ${nameOf(m.b)}`;
+}
+/** 觀戰：誰多投了一球，就畫一顆球從他手上飛到籃框（進了往下掉、沒進彈出去） */
+export function watch(m0) {
+  const S = spots(m0.v); if (!S) return null;
+  const sp = S.sp, rim = new THREE.Vector3(sp.x, sp.y, sp.z);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.12 * 1.6, 12, 8), new THREE.MeshLambertMaterial({ color: '#e8772e' }));
+  b.visible = false; scene.add(b);
+  const seen = { a: -1, b: -1 }, queue = [];
+  let m = m0, cur = null;
+  const data = (x) => {
+    m = x;
+    for (const r of ['a', 'b']) {
+      const h = m.p?.[m[r]]?.h; if (typeof h !== 'string' || !/^[01]{0,8}$/.test(h)) continue;
+      if (seen[r] < 0) { seen[r] = h.length; continue; }                // 剛走過來：之前投的不重播
+      if (h.length < seen[r]) seen[r] = 0;                               // 新的一局
+      while (seen[r] < h.length) queue.push({ r, made: h[seen[r]++] === '1' });
+    }
+  };
+  data(m0);
+  return {
+    data,
+    tick(dt) {
+      if (!cur) { if (!queue.length) { b.visible = false; return; } cur = { ...queue.shift(), t: 0 }; }
+      cur.t += dt;
+      const P = S[cur.r], from = new THREE.Vector3(P.x, S.f.y + P.h + 2.0 * AVATAR_SCALE, P.z), T1 = 0.9;
+      b.visible = true;
+      if (cur.t < T1) {                                                  // 飛到籃框（拋物線）
+        const k = cur.t / T1; b.position.lerpVectors(from, rim, k); b.position.y += Math.sin(k * Math.PI) * 1.3;
+      } else if (cur.made) {                                             // 進了：穿過籃網往下掉
+        const k = Math.min(1, (cur.t - T1) / 0.5); b.position.set(rim.x, rim.y - k * (rim.y - S.f.y - groundAt(S.f, rim.x, rim.z) - 0.15), rim.z);
+      } else {                                                           // 沒進：碰到籃框彈出去
+        const k = Math.min(1, (cur.t - T1) / 0.6); b.position.set(rim.x + sp.fx * k * 1.2, rim.y + Math.sin(k * Math.PI) * 0.5 - k * k * 1.6, rim.z + sp.fz * k * 1.2);
+      }
+      if (cur.t > T1 + 0.8) cur = null;
+    },
+    stop() { b.removeFromParent(); b.geometry.dispose(); b.material.dispose(); },
+  };
 }
 
 /** 這一局比完了沒：first＝先投的人的結果、second＝後投的 */

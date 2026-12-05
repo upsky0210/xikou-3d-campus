@@ -29,8 +29,8 @@ const TNAME = `newData.isString() && newData.val().length >= 3 && newData.val().
 const NAME = `newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && (auth.token.name === newData.val() || auth.token.name === newData.val() + newData.val() || auth.token.name === newData.val() + ' ' + newData.val())`;
 
 // ---- 找同學比賽（一對一）：js/match-net.js ----
-// 比賽代號（之後加 tug|swim|bad|pp）；要跟 js/match-net.js 的 GAMES 一樣
-const GAMES = 'shoot';
+// 比賽代號：投籃、拔河、游泳、羽球、桌球；要跟 js/match-net.js 的 GAMES 一樣
+const GAMES = 'shoot|tug|swim|bad|pp';
 const GAME_OK = `newData.isString() && newData.val().matches(/^(${GAMES})$/)`;
 const MATCH_ON = "root.child('online/config/match').val() !== false";            // 管理員可以關掉比賽（沒有這一欄＝開）
 const ID_RE = '/^[A-Za-z0-9_-]{6,64}$/', VENUE_RE = '/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/';
@@ -95,7 +95,7 @@ const rules = {
       // 紀錄：每次說話、動作記一筆，只有管理員讀得到、刪得掉（網站每次開管理面板會清掉 190 天前的）
       log: {
         '.read': ADMIN,
-        '.indexOn': ['t'],
+        '.indexOn': ['t', 'k'],                                   // k：管理面板「📊 比賽次數」只抓比賽的紀錄
         $id: {
           '.write': `(newData.exists() && !data.exists() && newData.child('u').val() === auth.uid && (${CAN})) || (!newData.exists() && (${ADMIN}))`,
           '.validate': "$id.matches(/^[0-9]+_[A-Za-z0-9]+$/) && newData.hasChildren(['u', 'n', 'k', 'f', 't'])",
@@ -134,10 +134,11 @@ const rules = {
         },
       },
       // 比賽：online/match/{編號} { a 邀請的人, b 被邀請的人, g 比賽, s 亂數種子, v 場地, t 時間, p: { uid: 自己的即時狀態 } }
-      //   被邀請的人答應時建立（要有對應的邀請）；兩位選手才讀得到；任何一位都可以整場刪掉（離開、斷線）
+      //   被邀請的人答應時建立（要有對應的邀請）；兩位選手、和在線上的人（觀戰：走到場地旁邊看得到球）讀得到，但不能列出全部比賽；
+      //   任何一位選手都可以整場刪掉（離開、斷線）
       match: {
         $id: {
-          '.read': "auth != null && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)",
+          '.read': `auth != null && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid || (${CAN}))`,
           '.write': `auth != null && ((!data.exists() && newData.child('b').val() === auth.uid && (${CAN}) && ${MATCH_ON} && root.child('online/inv/' + auth.uid + '/' + newData.child('a').val() + '/g').val() === newData.child('g').val()) || (!newData.exists() && (data.child('a').val() === auth.uid || data.child('b').val() === auth.uid)))`,
           '.validate': `$id.matches(${ID_RE}) && newData.hasChildren(['a', 'b', 'g', 's', 'v', 't']) && newData.child('a').val() !== newData.child('b').val()`,
           a: { '.validate': 'newData.isString() && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())' },

@@ -411,6 +411,7 @@
   #online .muted { margin: 4px 0 8px; } #online .muted button { margin: 2px 2px 0 0; }
   #online .lg { max-height: 200px; font-size: 13px; line-height: 1.4; }
   #onlineBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 11; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+  body:has(#swim:not([hidden])) #onlineBar { display: none; }   /* 游泳（跟老師、跟同學比賽）的按鈕在下面：說話、動作先收起來 */
   #onlineBar > * { pointer-events: auto; }
   #onlineBar .row2 { display: flex; gap: 8px; }
   #onlineBar .iconbtn.m.on { background: var(--accent); color: #fff; } #onlineBar .iconbtn[disabled] { opacity: .5; }
@@ -562,6 +563,7 @@
   #swim .top b { color: #1f6fb2; }
   #swim .lane { position: relative; height: 8px; margin: 7px 14px 4px 6px; border-radius: 4px; background: repeating-linear-gradient(90deg, #d63a3a 0 8px, #f2f2f2 8px 16px); }
   #swim .lane i { position: absolute; top: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 16px; transition: left .2s linear; }
+  #swim .lane i.op { top: -3px; font-size: 13px; opacity: .7; filter: hue-rotate(150deg); }   /* 游泳比賽：對方游到哪 */
   #swim .lane::after { content: '🏁'; position: absolute; right: -14px; top: 50%; transform: translateY(-55%); font-size: 13px; }
   #swim .track { position: relative; height: 54px; margin: 6px 0 2px; border-radius: 12px; background: linear-gradient(#bfe6fb, #8fd0f2); overflow: hidden; }
   #swim .ring { position: absolute; left: 12%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #1f6fb2; }
@@ -1073,9 +1075,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=372" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=372"></script>
-<script src="js/pano-data.js?v=372"></script>
+<script src="js/boot.js?v=373" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=373"></script>
+<script src="js/pano-data.js?v=373"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>

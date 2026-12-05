@@ -1,9 +1,9 @@
 /* 直笛記憶、節奏划水
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
 import * as THREE from 'three';
-import { poolWater } from '../extras.js?v=372';
-import { faceTeacher } from './common.js?v=372';
-import { D, T, BASE, rectM, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, limbs, resetPose, gameState, fmtSec } from '../app.js?v=372';
+import { poolWater } from '../extras.js?v=373';
+import { faceTeacher } from './common.js?v=373';
+import { D, T, BASE, rectM, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, limbs, resetPose, gameState, fmtSec } from '../app.js?v=373';
 
 /* ---------------- 直笛記憶：在音樂教室二遇到小瑜老師，老師吹一段，你照順序吹回去（每過一關多一個音） ----------------
    用直笛最先學的五個音 Sol La Si 高音Do 高音Re；點按鈕或按 1～5。吹錯了老師會再吹一次（兩顆愛心），第二次錯就結束，記錄最高關數。 */
@@ -225,34 +225,49 @@ function updateSwimDrops(dt) {
   }
 }
 const swimQ = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], AXIS_X = new THREE.Vector3(1, 0, 0), AXIS_Y = new THREE.Vector3(0, 1, 0);
-function startSwim(n) {
+/** 水道、出發點、終點（跟同學比游泳 match-swim.js 也用）：f 樓層 */
+export function swimLanes(f) {
+  const P = poolWater(rectM(D.outdoor.pool));
+  return {
+    P, n: P.lanes,
+    laneZ: (lane) => P.z - P.d / 2 + (P.d / P.lanes) * (lane + 0.5),
+    waterY: f.y - BASE + 0.03,                                          // 戶外地面比一樓低 BASE，水面在地面上一點點
+    x0: P.x - P.w / 2 + 0.15, x1: P.x + P.w / 2 - 1.95,                 // 腳從 x0 出發；伸直的手碰到對面池壁就是終點
+    LEN: SWIM_LEN,
+  };
+}
+/* n：陳老師（NPC）；race：跟同學比賽（match-swim.js）{ f 樓層, lane 水道, oppLane 對方水道, opp 對方名字, onStroke(公尺), onArrive(秒, 準確率), quit() 按「結束」, onTick(dt) 每一格 }
+   比賽：沒有老師、直接用「挑戰」的拍子；match.js 倒數完呼叫回傳的 begin() 才跳水；結果、離開都交給 match.js */
+function startSwim(n, race = null) {
   stopAuto();
   const $ = (sel) => swimBox.querySelector(sel);
-  const f = n.f, P = poolWater(rectM(D.outdoor.pool));
-  const lane = 2, laneZ = P.z - P.d / 2 + (P.d / P.lanes) * (lane + 0.5);   // 第 3 水道：老師前面，鏡頭在南邊的池面上
-  const waterY = f.y - BASE + 0.03;                                     // 戶外地面比一樓低 BASE，水面在地面上一點點
-  const x0 = P.x - P.w / 2 + 0.15, x1 = P.x + P.w / 2 - 1.95;           // 腳從 x0 出發；伸直的手碰到對面池壁就是終點
-  const deck = { x: n.g.position.x + 0.8, z: laneZ };                    // 老師旁邊、水道前的池畔
+  const f = race ? race.f : n.f, W = swimLanes(f), P = W.P;
+  const lane = race ? race.lane : 2, laneZ = W.laneZ(lane);             // 跟老師游：第 3 水道（老師前面，鏡頭在南邊的池面上）
+  const waterY = W.waterY, x0 = W.x0, x1 = W.x1;
+  const deck = race ? { x: x0 - 0.9, z: laneZ } : { x: n.g.position.x + 0.8, z: laneZ };   // 水道前的池畔（跟老師游：老師旁邊）
   const YAW = -Math.PI / 2, prevMode = mode;                            // 往東游
-  const nL = n.g.userData.limbs;
+  const nL = n?.g.userData.limbs;
   let best = 0, md = null, phase = 'menu', t = 0, t0 = 0, beatT = 0;
   let dist = 0, shown = 0, cues = [], cur = 0, strokes = 0, hand = 'L', lastKind = '';
   let perfect = 0, good = 0, judged = 0, extra = 0, combo = 0, maxCombo = 0;
   const offs = [], presses = [], arm = { L: null, R: null };
   let roll = 0, rollGoal = 0, breathT = 0, kick = 0, dive = 0, dressed = null;
   try { best = +localStorage.getItem(SWIM_KEY) || 0; } catch { /* 私密模式 */ }
-  n.playing = true;
-  for (const k of ['armL', 'armR']) nL[k].rotation.set(0, 0, 0);    // 放下打招呼的手
+  if (n) {
+    n.playing = true;
+    for (const k of ['armL', 'armR']) nL[k].rotation.set(0, 0, 0);  // 放下打招呼的手
+  }
   if (mode === 'first') setMode('third');                              // 第一人稱看不到自己在游，先換成第三人稱
   placeAt(f, deck.x, deck.z, YAW); player.yaw = YAW + 0.6; player.pitch = -0.1;
   f.labels.visible = false;
-  n.g.rotation.y = Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z);
+  if (n) n.g.rotation.y = Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z);
 
   const msg = (text, cls = '') => { const m = $('.msg'); m.innerHTML = text; m.className = `msg ${cls}`; };
   const show = () => {
-    $('.md').textContent = md ? (md === 'practice' ? T('練習', 'Practice') : T('挑戰', 'Challenge')) : '';
+    $('.md').textContent = race ? T('比賽', 'Race') : md ? (md === 'practice' ? T('練習', 'Practice') : T('挑戰', 'Challenge')) : '';
     $('.dist').textContent = `${Math.min(SWIM_LEN, Math.floor(shown))} / ${SWIM_LEN} m`;
     $('.lane i').style.left = `${Math.min(100, shown / SWIM_LEN * 100)}%`;
+    if (race) return;                                                   // 比賽：下面那行顯示對方游到哪（match-swim.js 寫）
     $('.best').textContent = best ? T(`🏅 挑戰最佳：準確率 ${best}%`, `🏅 Best challenge: ${best}% accuracy`) : T('🏅 還沒有挑戰紀錄，加油！', '🏅 No challenge record yet. You can do it!');
   };
   const pulse = () => { const r = $('.ring'); r.classList.remove('pulse'); void r.offsetWidth; r.classList.add('pulse'); };
@@ -283,6 +298,7 @@ function startSwim(n) {
     dist += ok ? 1 : 0.35;
     swimSound('splash');
     swimSplash(avatar.position.x + 1.7, waterY + 0.05, laneZ + (k === 'L' ? -0.26 : 0.26), ok ? 7 : 3, ok ? 1 : 0.6);
+    race?.onStroke(Math.min(SWIM_LEN, dist));
   };
   const judge = (c, ok) => {
     c.done = true; cur++;
@@ -329,6 +345,12 @@ function startSwim(n) {
     phase = 'end';
     for (const c of cues) if (!c.done) c.el.remove();
     const sec = t - t0, ok = steady(), acc = accuracy();
+    if (race) {                                                         // 比賽：先報時間，輸贏等兩個人都到（match-swim.js）
+      msg(T(`🏁 到終點了！${sec.toFixed(1)} 秒・準確率 ${acc}%`, `🏁 Finished! ${sec.toFixed(1)} s · Accuracy ${acc}%`), 'ok'); show();
+      swimSound('whistle');
+      race.onArrive(sec, acc);
+      return;
+    }
     let line;
     if (md === 'challenge') {
       const rec = acc > best;
@@ -349,7 +371,7 @@ function startSwim(n) {
     md = m; phase = 'dive'; dive = 0;
     $('.modes').hidden = true; $('.pads').hidden = false;
     $('.track').classList.toggle('timed', m === 'challenge');
-    msg(`${n.name}：${SWIM_SAY.go}`);
+    msg(race ? T('跳水！', 'Dive!') : `${n.name}：${SWIM_SAY.go}`);
     show();
   };
   // 每一格畫面
@@ -366,11 +388,11 @@ function startSwim(n) {
       player.ride = y0 + (waterY - y0) * k + Math.sin(k * Math.PI) * 0.5;
       if (L) { L.armL.rotation.set(Math.PI * k, 0, 0); L.armR.rotation.set(Math.PI * k, 0, 0); }
       if (k > 0.85 && !beatT) { beatT = 1; swimSplash(player.x + 1.2, waterY + 0.05, laneZ, 12, 1.2); swimSound('splash'); }
-      if (k >= 1) { phase = 'ready'; beatT = 0; msg(T('預備…', 'Ready…')); nL.armR.rotation.set(-2.6, 0, 0.2); }
+      if (k >= 1) { phase = 'ready'; beatT = 0; msg(T('預備…', 'Ready…')); nL?.armR.rotation.set(-2.6, 0, 0.2); }
     } else if (phase === 'ready') {                                     // 老師舉手吹哨，出發
       beatT += dt;
       if (beatT > 1.0) {
-        nL.armR.rotation.set(0, 0, 0);
+        nL?.armR.rotation.set(0, 0, 0);
         swimSound('whistle'); phase = 'swim'; t0 = t; beatT = 0;
         msg(md === 'practice' ? T('照提示按，按對就往前游，不用急', 'Press what the circle shows. No rush!') : T('提示滑到圈圈時按！', 'Press when the icon reaches the circle!'));
       }
@@ -419,13 +441,14 @@ function startSwim(n) {
       const pitch = phase === 'dive' ? -Math.PI / 2 * dive : -Math.PI / 2;
       avatar.quaternion.copy(swimQ[0].setFromAxisAngle(AXIS_Y, YAW)).multiply(swimQ[1].setFromAxisAngle(AXIS_X, pitch)).multiply(swimQ[2].setFromAxisAngle(AXIS_Y, roll));
     }
-    n.g.rotation.y = Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z);   // 老師一直看著你游
+    if (n) n.g.rotation.y = Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z);   // 老師一直看著你游
   };
-  // 鏡頭：從池邊斜後方看，人在畫面上半部（下面是遊戲面板）
+  // 鏡頭：從池邊斜後方看，人在畫面上半部（下面是遊戲面板）；比賽時對方在隔壁水道，鏡頭停在中間
+  const camZ = race ? (laneZ + W.laneZ(race.oppLane)) / 2 : laneZ;
   const cam = () => {
     const ax = avatar.position.x;
-    camera.position.set(ax - 2.2, waterY + 3.0, laneZ + 5.0);
-    camera.lookAt(ax + 1.6, waterY - 1.2, laneZ + 0.8);
+    camera.position.set(ax - 2.2, waterY + 3.0, camZ + 5.0);
+    camera.lookAt(ax + 1.6, waterY - 1.2, camZ + 0.8);
   };
   const finish = () => {
     phase = 'done'; swimBox.hidden = true; $('.cues').innerHTML = '';
@@ -436,8 +459,9 @@ function startSwim(n) {
     player.ride = null; player.pitch = -0.1;
     placeAt(f, deck.x, deck.z, YAW); player.yaw = YAW + 0.6;              // 回到池畔（會順便把名牌放回來）
     if (prevMode === 'first') setMode('first');
-    nL.armR.rotation.set(0, 0, 0);
-    n.playing = false; act.busy = null; gameState.duel = null;
+    if (n) { nL.armR.rotation.set(0, 0, 0); n.playing = false; }
+    act.busy = null;
+    if (!race) gameState.duel = null;                                   // 比賽的結束由 match.js 管
   };
   const onKey = (e) => {
     const k = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', Space: 'B', ArrowUp: 'B', KeyW: 'B' }[e.code];
@@ -452,14 +476,30 @@ function startSwim(n) {
     .map(([k, c, key]) => `<button data-k="${k}" style="--c:${c}">${SWIM_CUE[k][0]}<small>${T(SWIM_CUE[k][1], SWIM_CUE[k][2])} ${key}</small></button>`).join('');
   $('.modes').querySelectorAll('button').forEach((b) => (b.onclick = () => begin(b.dataset.m)));
   $('.pads').querySelectorAll('button').forEach((b) => (b.onpointerdown = (e) => { e.preventDefault(); press(b.dataset.k); }));
-  $('.quit').onclick = () => gameState.duel?.quit();
-  gameState.duel = { quit() { const was = phase; finish(); toast(was === 'menu' ? T(`🏊 下次再來找${n.name}游泳！`, `🏊 Come back to swim with ${n.name}!`) : `${T('🏊 先上岸休息', '🏊 Out of the pool for now')}<br>${n.name}：${SWIM_SAY.quit}`); } };
-  act.busy = { label: '', tick, cam: () => { if (phase !== 'menu') cam(); } };   // 玩的時候不能走動；下水以後換成游泳的鏡頭
-  $('.modes').hidden = false; $('.pads').hidden = true; $('.cues').innerHTML = '';
+  $('.quit').onclick = () => (race ? race.quit() : gameState.duel?.quit());
+  const camOn = () => { if (phase !== 'menu') cam(); };
+  $('.lane .op')?.remove();
+  $('.modes').hidden = !!race; $('.pads').hidden = true; $('.cues').innerHTML = '';
   swimBox.hidden = false;
+  if (race) {                                                           // 比賽：站在池畔等倒數（match.js 的倒數會呼叫 tick、用這個鏡頭）
+    const op = document.createElement('i'); op.className = 'op'; op.textContent = '🏊'; op.style.left = '0%'; $('.lane').append(op);
+    msg(T(`🏊 跟${race.opp}比 ${SWIM_LEN} 公尺！倒數完跳水，跟著拍子按 ← → 空白鍵`, `🏊 ${SWIM_LEN} m race with ${race.opp}! Dive after the countdown, then press ← → Space on the beat`));
+    show();
+    return {
+      tick, cam: camOn,
+      begin() { begin('challenge'); act.busy = { label: '', tick: (dt) => { tick(dt); race.onTick?.(dt); }, cam: camOn }; },
+      opp(d) { op.style.left = `${Math.min(100, d / SWIM_LEN * 100)}%`; },
+      line(html) { $('.best').innerHTML = html; },
+      stop() { if (phase !== 'done') finish(); $('.lane .op')?.remove(); },
+    };
+  }
+  gameState.duel = { quit() { const was = phase; finish(); toast(was === 'menu' ? T(`🏊 下次再來找${n.name}游泳！`, `🏊 Come back to swim with ${n.name}!`) : `${T('🏊 先上岸休息', '🏊 Out of the pool for now')}<br>${n.name}：${SWIM_SAY.quit}`); } };
+  act.busy = { label: '', tick, cam: camOn };   // 玩的時候不能走動；下水以後換成游泳的鏡頭
   msg(`${n.name}：${SWIM_SAY.intro}`);
   show();
 }
+/** 跟同學比游泳（match-swim.js）：回傳 { tick, cam, begin(), opp(公尺), line(文字), stop() } */
+export const swimRace = (race) => startSwim(null, race);
 
 // app.js 依互動種類（spot.kind）呼叫
 export const play = {

@@ -2,10 +2,10 @@
    只有登入的溪口師生，而且按了「加入」才會被看到；按「離開」、關網頁、分頁放到背景 3 分鐘就消失。
    登入後由 auth.js 載入。沒加入之前不開即時連線（免費方案同時 100 個），只用一般的網路請求看一下有沒有開放、幾個人。 */
 import * as THREE from 'three';
-import { makeBlockPerson, animatePerson, mergeStatic } from './blocks.js?v=372';
-import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, AVATAR_SCALE } from './app.js?v=372';
-import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=372';
-import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=372';
+import { makeBlockPerson, animatePerson, mergeStatic } from './blocks.js?v=373';
+import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, groundAt, AVATAR_SCALE } from './app.js?v=373';
+import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=373';
+import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=373';
 
 const JOIN_KEY = 'campus-online';                            // 這台電腦上次加入的帳號（記 uid；換人登入不會自動加入）
 const MAX_BODY = 24, FAR = 45, LABEL_FAR = 16;               // 最多畫幾個人、多遠就不畫、名牌多遠就不顯示
@@ -111,8 +111,11 @@ frameHooks.push((dt) => {
       q.cur.yaw = turnTo(q.cur.yaw, q.to.yaw, Math.min(1, dt * 9));
     }
     if (!q.show) continue;
+    const fit = pin?.fit || q.card.o;                        // 比賽可以讓對手換衣服（游泳比賽穿泳裝）
+    if (q.g && q.fit !== fit) dropBody(q);
     if (!q.g) {
-      q.g = cloneBody(q.card.g, q.card.o); group.add(q.g);
+      q.g = cloneBody(q.card.g, fit); q.fit = fit; group.add(q.g);
+      q.g.rotation.order = 'YXZ';                            // 先轉方向，再往前趴／往後倒
       q.label = makeLabel(`${q.card.r === 't' ? '🧑‍🏫 ' : ''}${q.card.n}`, '', 0, 0, 0, { bg: q.card.r === 't' ? '#2d6a4f' : '#2f6fb5', h: 0.34 }); group.add(q.label);
     }
     const c = pin || q.cur;
@@ -122,7 +125,7 @@ frameHooks.push((dt) => {
       animatePerson(q.g, q.phase, q.amt);
     }
     const y = f.y + (c.h || 0);
-    q.g.position.set(c.x, y, c.z); q.g.rotation.y = c.yaw;
+    q.g.position.set(c.x, y, c.z); q.g.rotation.set(pin?.pitch || 0, c.yaw, pin?.roll || 0);
     if (q.act && !pin) { if (!pose(q.g, q.act.k, (performance.now() - q.act.t0) / 1000)) q.act = null; }
     q.label.position.set(c.x, y + 2.05 * AVATAR_SCALE, c.z);
     q.label.visible = mode !== 'bird' && q.d < LABEL_FAR;
@@ -257,7 +260,7 @@ function where() {
 const bar = document.createElement('div'); bar.id = 'onlineBar'; bar.hidden = true; document.body.appendChild(bar);
 bar.addEventListener('keydown', (e) => e.stopPropagation());
 const barCtx = { on: () => false, chat: () => true, say: async () => false, cfg: () => null, hidden: () => false };
-let menu = '', coolT = 0, matchUi = null;
+let menu = '', coolT = 0, matchUi = null, watchUi = null;
 function updateBar() {
   const on = barCtx.on();
   bar.hidden = !on; if (!on) { menu = ''; return; }
@@ -271,6 +274,7 @@ bar.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; b.blur();
   if (b.dataset.m) { menu = menu === b.dataset.m ? '' : b.dataset.m; updateBar(); return; }
   if (b.dataset.mx) { menu = ''; updateBar(); matchUi?.pick(b.dataset.mx); return; }
+  if (b.dataset.mp !== undefined) { matchUi?.menuPerson(b.dataset.mp); updateBar(); return; }   // 旁邊好幾個人：先選人
   if (!b.dataset.k) return;
   const k = b.dataset.k; menu = ''; coolT = Date.now() + SAY_GAP; updateBar(); setTimeout(updateBar, SAY_GAP + 50);
   if (await barCtx.say(k)) showMine(k); else { coolT = 0; toast(T('👥 現在送不出去，等一下再試', '👥 Could not send. Try again in a moment.')); updateBar(); }
@@ -294,7 +298,7 @@ const matchHost = {
   unpin(uid) {
     const q = people.get(uid); if (!q?.pin) return;
     q.pin = null; orderT = 0;
-    if (q.g) for (const l of Object.values(q.g.userData.limbs)) l.rotation.set(0, 0, 0);
+    if (q.g) { for (const l of Object.values(q.g.userData.limbs)) l.rotation.set(0, 0, 0); q.g.rotation.x = q.g.rotation.z = 0; }
   },
   body: (uid) => people.get(uid)?.g || null,
   refresh: () => updateBar(),
@@ -330,8 +334,13 @@ export function initOnline({ app, user, role, SDK, after }) {
     if (matchUi || matchLoad) return;
     matchLoad = true;
     try {
-      const M = await import('./match.js?v=372');
-      if (state === 'online' && !matchUi) matchUi = M.initMatch({ net: new MatchNet({ D, db, me: { uid: me.uid, n: me.n }, now: () => net.now(), floor: () => player.floor.id }), host: matchHost });
+      const [M, W] = await Promise.all([import('./match.js?v=373'), import('./match-watch.js?v=373')]);
+      if (state === 'online' && !matchUi) {
+        matchUi = M.initMatch({ net: new MatchNet({ D, db, me: { uid: me.uid, n: me.n }, now: () => net.now(), floor: () => player.floor.id }), host: matchHost });
+        // 觀戰：旁邊的場地有人在比賽，就看得到比分和球
+        const on = (p, cb) => D.onValue(D.ref(db, p), (x) => cb(x.val()), () => cb(null));
+        watchUi = W.initWatch({ src: { now: () => net.now(), venues: (cb) => on('online/venue', cb), match: (id, cb) => on(`online/match/${id}`, cb) }, host: matchHost, busy: () => !!matchUi?.playing });
+      }
     } catch (e) { console.warn('找同學比賽沒有載入', e); }
     matchLoad = false; updateBar();
   };
@@ -371,7 +380,7 @@ export function initOnline({ app, user, role, SDK, after }) {
         state = s; clearTimeout(slowT);
         if (s === 'connecting') slowT = setTimeout(() => toast(T('👥 連線比較久，可能是人數滿了或網路擋住，先自己逛逛吧', '👥 Connecting is taking a while. The server may be full or blocked.')), 12000);
         if (s === 'online') startMatch();
-        if (s === 'left') { matchUi?.stop(); matchUi = null; for (const uid of [...people.keys()]) setCard(uid, null); if (reason && reason !== 'user' && reason !== 'idle') toast('👥 ' + T(...(REASON[reason] || REASON.error))); }
+        if (s === 'left') { matchUi?.stop(); matchUi = null; watchUi?.stop(); watchUi = null; for (const uid of [...people.keys()]) setCard(uid, null); if (reason && reason !== 'user' && reason !== 'idle') toast('👥 ' + T(...(REASON[reason] || REASON.error))); }
         setBtn(); draw();
       },
     } });
@@ -436,7 +445,7 @@ export function initOnline({ app, user, role, SDK, after }) {
   });
 
   /* 管理員：總開關、開放對象、時段、測試名單、停用名單（規則只讓 online/admins 裡的帳號改） */
-  let testers = {}, blocked = {}, logRows = '';
+  let testers = {}, blocked = {}, logRows = '', statRows = '';
   const when = (t) => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   async function loadLog() {
     try {
@@ -444,6 +453,18 @@ export function initOnline({ app, user, role, SDK, after }) {
       snap.forEach((c) => { rows.unshift(c.val()); });
       logRows = rows.map((l) => `<li><span>${esc(when(l.t))} ${esc(l.n)}　${logText(l)}</span><small>${esc(floorName(l.f))}</small></li>`).join('') || '<li class="none">還沒有紀錄</li>';
     } catch (e) { logRows = '<li class="none">讀不到紀錄：' + esc(e.code || e) + '</li>'; }
+    drawAdmin();
+  }
+  // 📊 比賽次數：從紀錄算每種比賽開始了幾場（s_）、比完幾場（e_ 有比分的）；本週、全部（紀錄保存 KEEP_DAYS 天）
+  async function loadStats() {
+    try {
+      const get = (k) => D.get(D.query(D.ref(db, 'online/log'), D.orderByChild('k'), D.startAt(`${k}_`), D.endAt(`${k}_~`)));
+      const [s1, s2] = await Promise.all([get('s'), get('e')]), week = Date.now() - 7 * 864e5, n = {};
+      const row = (g) => (n[g] ||= { w: 0, all: 0, done: 0 });
+      s1.forEach((c) => { const l = c.val(), g = String(l.k).slice(2); if (!MATCH_GAMES[g]) return; row(g).all++; if (l.t >= week) row(g).w++; });
+      s2.forEach((c) => { const l = c.val(), g = String(l.k).slice(2); if (MATCH_GAMES[g] && l.r) row(g).done++; });
+      statRows = Object.keys(MATCH_GAMES).map((g) => { const x = n[g] || { w: 0, all: 0, done: 0 }; return `<li><span>${MATCH_GAMES[g].icon} ${esc(MATCH_GAMES[g].zh)}</span><small>本週 ${x.w} 場・全部 ${x.all} 場（比完 ${x.done} 場）</small></li>`; }).join('');
+    } catch (e) { statRows = '<li class="none">讀不到：' + esc(e.code || e) + '（規則要重貼一次）</li>'; }
     drawAdmin();
   }
   async function purgeLog() {                                  // 清掉太舊的（保存約一學期）
@@ -478,6 +499,7 @@ export function initOnline({ app, user, role, SDK, after }) {
       <div>測試名單<ul class="t">${Object.keys(testers).map((k) => `<li><span>${esc(k.replaceAll(',', '.'))}</span><button data-k="${esc(k)}">移除</button></li>`).join('') || '<li class="none">還沒有人</li>'}</ul>
       <span class="row"><input class="mail" type="email" placeholder="學校帳號 email"><button class="add">加入</button></span></div>
       <div><button class="logbtn">📜 看紀錄（最近 50 筆）</button><ul class="lg">${logRows}</ul><small>每次打開管理面板，會自動清掉 ${KEEP_DAYS} 天前的紀錄。</small></div>
+      <div><button class="statbtn">📊 比賽次數</button><ul class="lg">${statRows}</ul>${statRows ? `<small>「全部」是 ${KEEP_DAYS} 天內的紀錄；不分輸贏，也沒有排行榜。</small>` : ''}</div>
       ${Object.keys(blocked).length ? `<div>停用的帳號<ul class="b">${Object.entries(blocked).map(([u, nm]) => `<li><span>${esc(nm)}</span><button data-u="${esc(u)}">解除</button></li>`).join('')}</ul></div>` : ''}`;
     a.querySelector('.stage').value = c.stage; a.querySelector('.chat').value = c.chat === false ? '0' : '1'; a.querySelector('.match').value = c.match === false ? '0' : '1';
     a.querySelector('.sw').onclick = () => save({ on: !c.on });
@@ -491,6 +513,7 @@ export function initOnline({ app, user, role, SDK, after }) {
       document.activeElement?.blur?.(); D.set(D.ref(db, `online/testers/${emailKey(m)}`), true).catch((e) => toast('加入失敗：' + esc(e.code || e)));
     };
     a.querySelector('.logbtn').onclick = loadLog;
+    a.querySelector('.statbtn').onclick = loadStats;
     a.querySelectorAll('.t [data-k]').forEach((b) => { b.onclick = () => D.remove(D.ref(db, `online/testers/${b.dataset.k}`)); });
     a.querySelectorAll('.b [data-u]').forEach((b) => { b.onclick = () => D.remove(D.ref(db, `online/blocked/${b.dataset.u}`)); });
   }
@@ -508,7 +531,7 @@ export function demo(n) {
 }
 /* 本機測試「找同學比賽」（網址再加 &matchbot）：右邊 1.6 公尺站一個假同學「陳小華」，用假網路（match-bot.js）跟你比；主控台用 __matchBot 控制 */
 export async function matchDemo() {
-  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=372'), import('./match.js?v=372')]);
+  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=373'), import('./match.js?v=373')]);
   const uid = 'mbot', at = { f: player.floor, x: player.x + 1.6, z: player.z };
   setCard(uid, { n: '陳小華', r: 's', g: 'girl', o: 'uniform', f: at.f.id });
   const stand = () => setPos(uid, player.floor === at.f ? { x: at.x, z: at.z, yaw: Math.PI / 2, walk: false, h: 0 } : null);
@@ -517,4 +540,38 @@ export async function matchDemo() {
   const net = new BotNet({ me: { uid: 'me', n: '我' }, bot: { uid, n: '陳小華', at: () => at } });
   matchUi = M.initMatch({ net, host: matchHost });
   window.__matchBot = net; updateBar();
+  // 觀戰測試：__matchBot.watchDemo('bad') → 旁邊最近的場地有兩個假同學在比賽（雙方都照遊戲的 botMove 出手），走過去看
+  const W = await import('./match-watch.js?v=373'), demoV = { list: {}, subs: new Set(), ms: new Set(), m: null };
+  const push = () => { for (const f of demoV.subs) f(); for (const f of demoV.ms) f(); };
+  const src = {
+    now: () => Date.now(),
+    venues(cb) { const f = () => cb({ ...demoV.list }); demoV.subs.add(f); f(); return () => demoV.subs.delete(f); },
+    match(id, cb) { const f = () => setTimeout(() => cb(demoV.m?.id === id ? structuredClone(demoV.m) : null), 150); demoV.ms.add(f); f(); return () => demoV.ms.delete(f); },
+  };
+  W.initWatch({ src, host: matchHost, busy: () => !!matchUi?.playing });
+  net.watchDemo = async (g = 'bad') => {
+    if (!MATCH_GAMES[g]) return `比賽代號：${Object.keys(MATCH_GAMES).join(' ')}`;
+    const mod = await import(`./games/${MATCH_GAMES[g].file}.js?v=373`);
+    const v = mod.venues({ f: player.floor, x: player.x, z: player.z }, g)[0], w = mod.where(v), go = Date.now() + 2500;
+    const m = demoV.m = { id: 'demo' + Date.now().toString(36), a: 'w1', b: 'w2', g, v, s: 4321, t: Date.now(), p: { w1: { r: 1, go, gr: 1 }, w2: { r: 1 } } };
+    demoV.list = { [v]: m.id };
+    [['w1', '林小安', 'boy'], ['w2', '張小美', 'girl']].forEach(([uid, n, gd], i) => {
+      setCard(uid, { n, r: 's', g: gd, o: 'uniform', f: w.f.id });
+      const at = mod.seat(v, i ? 'b' : 'a');
+      setPos(uid, { x: at.x, z: at.z, yaw: at.yaw, walk: false, h: groundAt(w.f, at.x, at.z) });
+    });
+    // 兩個假同學各自想下一步（跟 match-bot.js 一樣：排好時間，時間到再想一次）
+    const drive = (who, role) => {
+      const plan = () => { const mine = m.p[who], his = m.p[role === 'a' ? 'w2' : 'w1']; return mod.botMove(1, role, his, mine, { now: Date.now(), go, s: m.s, g }); };
+      const loop = () => {
+        if (demoV.m !== m) return;
+        const x = plan(); if (!x) { setTimeout(loop, 300); return; }
+        setTimeout(() => { if (demoV.m !== m) return; const y = plan(); if (y?.p) { m.p[who] = { ...y.p, r: 1, ...(role === 'a' ? { go, gr: 1 } : {}) }; push(); } loop(); }, Math.max(0, x.after));
+      };
+      loop();
+    };
+    drive('w1', 'a'); drive('w2', 'b'); push();
+    return `${v}（${Math.round(Math.hypot(w.x - player.x, w.z - player.z))} 公尺外，同一層：${w.f === player.floor}）`;
+  };
+  net.watchStop = () => { demoV.m = null; demoV.list = {}; push(); setCard('w1', null); setCard('w2', null); };
 }

@@ -8,6 +8,10 @@
    本機測試用的假網路在 match-bot.js（一樣的函式）。 */
 export const GAMES = {                                  // 代號要跟規則的 GAMES 一樣；file＝js/games/ 裡的檔名
   shoot: { icon: '🏀', zh: '投籃比賽', en: 'Shootout', ask: ['比投籃', 'a shootout'], file: 'match-shoot' },   // ask：選單上「邀請○○比投籃」
+  tug: { icon: '🪢', zh: '拔河比賽', en: 'Tug of war', ask: ['比拔河', 'a tug of war'], file: 'match-tug' },
+  swim: { icon: '🏊', zh: '游泳比賽', en: 'Swim race', ask: ['比游泳', 'a swim race'], file: 'match-swim' },
+  bad: { icon: '🏸', zh: '羽球對打', en: 'Badminton', ask: ['打羽球', 'play badminton'], file: 'match-rally' },
+  pp: { icon: '🏓', zh: '桌球對打', en: 'Table tennis', ask: ['打桌球', 'play table tennis'], file: 'match-rally' },
 };
 export const INV_WAIT = 15000;                          // 邀請等多久沒回就取消
 export const INV_GAP = 10000;                           // 兩次邀請至少隔幾毫秒（規則是 8000，留一點誤差）

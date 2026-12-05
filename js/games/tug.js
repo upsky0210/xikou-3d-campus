@@ -2,18 +2,20 @@
    北邊籃球場靠司令臺那半邊，地上放著一條麻繩。走到繩子東端按 F：你加入白隊（白色 T 恤），對面是紅隊（紅色 polo 制服）。
    哨音倒數 3、2、1、嗶！之後狂按 F／空白鍵（手機點橘色按鈕）用力拉：按越快力氣越大。
    繩子中間的紅布條被拉過自己這邊的白線就贏；紅隊會不定時「一、二、拉！」突然加力。最多 30 秒，時間到看紅布條在哪邊。
-   贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。 */
+   贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。
+   跟同學比拔河（match-tug.js）也用這裡的繩子、小朋友、聲音、姿勢、鏡頭（export 出去）。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=372';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=372';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=373';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=373';
 
-const KEY = 'campus-tug-best', LIMIT = 30, GAP = 0.78;
-const crowd = makeCrowd(9);
-const rope = makeRope(TUG.half * 2 + 1); rope.visible = false; scene.add(rope);
+const KEY = 'campus-tug-best', GAP = 0.78;
+export const LIMIT = 30;
+export const crowd = makeCrowd(9);
+export const rope = makeRope(TUG.half * 2 + 1); rope.visible = false; scene.add(rope);
 
 /* ---- 聲音：哨子、倒數嗶聲、贏／輸的小音效 ---- */
 let ac = null;
-const tone = (f, len, type = 'sine', vol = 0.12, t0 = 0, vib = 0) => {
+export const tone = (f, len, type = 'sine', vol = 0.12, t0 = 0, vib = 0) => {
   try {
     ac ||= new (window.AudioContext || window.webkitAudioContext)();
     const s = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
@@ -23,23 +25,23 @@ const tone = (f, len, type = 'sine', vol = 0.12, t0 = 0, vib = 0) => {
     o.connect(g).connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
   } catch { /* 沒有聲音就算了 */ }
 };
-const whistle = (len) => tone(2900, len, 'sine', 0.1, 0, 36);
-const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.45 : 0.14, 'square', 0.06, i * 0.13));
-const aww = () => [392, 370, 349, 330].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, i * 0.2));
+export const whistle = (len) => tone(2900, len, 'sine', 0.1, 0, 36);
+export const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.45 : 0.14, 'square', 0.06, i * 0.13));
+export const aww = () => [392, 370, 349, 330].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, i * 0.2));
 
 /* ---- 姿勢 ---- */
-function holdRope(L, lean, step, t) {                              // 雙手往前抓繩子、前腳踩出去
+export function holdRope(L, lean, step, t) {                              // 雙手往前抓繩子、前腳踩出去
   L.armL.rotation.set(-1.3 + lean * 0.6, 0, 0.12); L.armR.rotation.set(-1.3 + lean * 0.6, 0, -0.12);
   L.legL.rotation.set(-0.55 + Math.sin(t) * step, 0, 0); L.legR.rotation.set(0.25 - Math.sin(t) * step, 0, 0);
 }
-function pullPose(g, lean, step, t) { g.rotation.x = lean; holdRope(g.userData.limbs, lean, step, t); }   // 身體往後倒
-function cheerPose(g, t) {                                          // 贏了：雙手舉高跳起來
+export function pullPose(g, lean, step, t) { g.rotation.x = lean; holdRope(g.userData.limbs, lean, step, t); }   // 身體往後倒
+export function cheerPose(g, t) {                                          // 贏了：雙手舉高跳起來
   const L = g.userData.limbs;
   g.rotation.x = 0; L.legL.rotation.set(0, 0, 0); L.legR.rotation.set(0, 0, 0);
   L.armR.rotation.set(0, 0, 2.6 + Math.sin(t * 9) * 0.2); L.armL.rotation.set(0, 0, -2.6 - Math.sin(t * 9) * 0.2);
   return Math.abs(Math.sin(t * 7)) * 0.3;
 }
-function sitPose(g, k) {                                            // 輸了：一屁股坐在地上
+export function sitPose(g, k) {                                            // 輸了：一屁股坐在地上
   const L = g.userData.limbs;
   g.rotation.x = 0.25 * k;
   L.legL.rotation.set(-1.45 * k, 0, 0); L.legR.rotation.set(-1.35 * k, 0, 0);
@@ -47,28 +49,49 @@ function sitPose(g, k) {                                            // 輸了：
   return -0.5 * AVATAR_SCALE * k;
 }
 
-function startTug() {
-  const f = floors[1];
-  const many = !matchMedia('(pointer: coarse)').matches && renderer.shadowMap.enabled, n = many ? 9 : 6;
-  const staticRope = scene.getObjectByName('tugRopeStatic');
-  // 兩隊：白隊（你）在東邊、面向西；紅隊在西邊、面向東。一左一右交錯站在繩子兩側
-  const team = (side, outfit, count) => Array.from({ length: count }, (_, i) => {
-    const g = crowd.kid(Math.random() < 0.5 ? 'girl' : 'boy', outfit, AVATAR_SCALE * (0.9 + Math.random() * 0.12));
-    const x0 = side * (side > 0 ? 2.0 : 1.2) + side * i * GAP, z0 = (i % 2 ? -0.27 : 0.27) * (side > 0 ? -1 : 1);
-    g.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-    return { g, x0, z0, side, ph: Math.random() * 6, k: 0.85 + Math.random() * 0.3 };
-  });
-  const mine = team(1, 'pe', n - 1), opp = team(-1, 'uniform', n), all = [...mine, ...opp];   // 白隊少一個小朋友，加上你剛好一樣多（公平）
-  const me = { x0: 1.2, z0: 0.27 };
-  // 鏡頭：第三人稱，從南邊側面看過去（看得到兩隊），拉遠一點；健康操的 🎵 圈圈先收起來
+/** 每隊幾個人：電腦 9 人；手機、平板、自動關陰影的電腦 6 人 */
+export const teamSize = () => (!matchMedia('(pointer: coarse)').matches && renderer.shadowMap.enabled ? 9 : 6);
+/** 一隊小朋友：side 1＝白隊（東邊、面向西）、-1＝紅隊（西邊、面向東）；first＝第一個小朋友離中間多遠（前面有真人就站 2.0）。一左一右交錯站在繩子兩側 */
+export const makeTeam = (side, outfit, count, first) => Array.from({ length: count }, (_, i) => {
+  const g = crowd.kid(Math.random() < 0.5 ? 'girl' : 'boy', outfit, AVATAR_SCALE * (0.9 + Math.random() * 0.12));
+  const x0 = side * first + side * i * GAP, z0 = (i % 2 ? -0.27 : 0.27) * (side > 0 ? -1 : 1);
+  g.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+  return { g, x0, z0, side, ph: Math.random() * 6, k: 0.85 + Math.random() * 0.3 };
+});
+/** 拔河的場面：鏡頭第三人稱從南邊側面看（看得到兩隊），拉遠一點；健康操的 🎵 圈圈、實景小圖示先收起來；換上會動的繩子。回傳「還原」 */
+export function stage(side = 1) {
+  const f = floors[1], staticRope = scene.getObjectByName('tugRopeStatic');
   const saved = { mode, zoom: cam.zoom, labels: f.labels.visible };
   if (mode !== 'third') setMode('third');
-  player.yaw = 0.2; player.pitch = 0.1; cam.zoom = saved.zoom * 2.4;   // 從南邊側面看（像照片）
+  player.yaw = 0.2 * side; player.pitch = 0.1; cam.zoom = saved.zoom * 2.4;   // 從南邊側面看（像照片）
   f.labels.visible = false;
-  avatar.rotation.order = 'YXZ'; avatar.rotation.y = Math.PI / 2;
+  avatar.rotation.order = 'YXZ'; avatar.rotation.y = side * Math.PI / 2;
   const mob = scene.getObjectByName('flashmobMarker'); if (mob) mob.visible = false;
   const panoIcons = f.group.children.filter((o) => o.isSprite && o.userData.pano); for (const o of panoIcons) o.userData.hide = true;   // 實景 📷 小圖示會擋住鏡頭（app.js 每格會重設 visible，所以用 hide 旗標）
-  staticRope.visible = false; rope.visible = true; crowd.group.visible = true;
+  if (staticRope) staticRope.visible = false;
+  rope.visible = true; crowd.group.visible = true;
+  return () => {
+    crowd.clear(); crowd.group.visible = false; rope.visible = false; if (staticRope) staticRope.visible = true; if (mob) mob.visible = true; for (const o of panoIcons) o.userData.hide = false;
+    avatar.rotation.x = 0; resetPose(); player.jump = 0;
+    player.yaw = side * Math.PI / 2; player.pitch = 0;               // 鏡頭轉到身後（面向繩子），不會貼著健康操的牌子
+    cam.zoom = saved.zoom; if (saved.mode !== 'third' && mode === 'third') setMode(saved.mode);
+    f.labels.visible = saved.labels;
+  };
+}
+/** 兩隊用力拉：kW、kR＝白隊、紅隊這一秒按了幾下；s＝{ x 紅布條往東移了多少, w 速度 }（跟同學比賽時，邀請的人電腦算、對方照著畫） */
+export function stepRope(s, kW, kR, dt) {
+  const fW = 0.6 + Math.min(12, kW) * 0.28, fR = 0.6 + Math.min(12, kR) * 0.28;
+  const want = Math.max(-0.9, Math.min(0.9, (fW - fR) * 0.4));
+  s.w += (want - s.w) * Math.min(1, dt * 4); s.x += s.w * dt;
+  return s;
+}
+
+function startTug() {
+  const n = teamSize();
+  // 兩隊：白隊（你）在東邊、面向西；紅隊在西邊、面向東
+  const mine = makeTeam(1, 'pe', n - 1, 2.0), opp = makeTeam(-1, 'uniform', n, 1.2), all = [...mine, ...opp];   // 白隊少一個小朋友，加上你剛好一樣多（公平）
+  const me = { x0: 1.2, z0: 0.27 };
+  const restore = stage(1);
 
   let best = 0; try { best = +localStorage.getItem(KEY) || 0; } catch { /* 私密模式 */ }
   const aiBase = 1.8 + Math.random() * 0.5;                            // 紅隊每一局力氣不太一樣
@@ -80,11 +103,7 @@ function startTug() {
     player.x = TUG.x + me.x0 + p; player.z = TUG.z + me.z0;
   };
   const finish = (msg) => {
-    crowd.clear(); crowd.group.visible = false; rope.visible = false; staticRope.visible = true; if (mob) mob.visible = true; for (const o of panoIcons) o.userData.hide = false;
-    avatar.rotation.x = 0; resetPose();
-    player.yaw = Math.PI / 2; player.pitch = 0;                     // 鏡頭轉到身後（面向繩子），不會貼著健康操的牌子
-    cam.zoom = saved.zoom; if (saved.mode !== 'third' && mode === 'third') setMode(saved.mode);
-    f.labels.visible = saved.labels;
+    restore();
     act.busy = null; gameState.duel = null;
     if (msg) toast(msg);
   };

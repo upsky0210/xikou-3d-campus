@@ -1,8 +1,8 @@
 /* 羽球、桌球、投籃比賽、樂樂棒球
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
 import * as THREE from 'three';
-import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=372';
-import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot } from '../app.js?v=372';
+import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=373';
+import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot } from '../app.js?v=373';
 
 /* ---------------- 羽球小遊戲：在操場或活動中心遇到會打羽球的老師，就可以跟老師對打 ----------------
    架起球網、學生站到 6 公尺外；左右移動接球（A D／← →／搖桿），羽毛球飛到身邊時按 F／空白鍵（手機按橘色按鈕）揮拍。
@@ -12,7 +12,8 @@ const BADMINTON_KEY = 'campus-badminton-best';
 const shuttle = makeShuttle(); shuttle.scale.setScalar(1.8); shuttle.visible = false; scene.add(shuttle);
 const myRacket = makeRacket(), npcRacket = makeRacket();
 for (const r of [myRacket, npcRacket]) { r.position.set(0, -0.6, 0); r.rotation.x = Math.PI; }   // 接在手上，當成手臂的延伸
-const badmintonNet = (() => {
+/** 羽球網（中心在原點、網子沿 x 軸）；跟同學比羽球（match-rally.js）也用 */
+export function makeNet() {
   const g = new THREE.Group();
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 32;
   const c = cv.getContext('2d'); c.strokeStyle = 'rgba(25,25,25,.9)';
@@ -26,16 +27,17 @@ const badmintonNet = (() => {
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.55, 0.06), pole); p.position.set(sx * 3.08, 0.775, 0); g.add(p); }
   g.visible = false; scene.add(g);
   return g;
-})();
-// 羽球／桌球共用的參數（startBadminton 的第二個參數）
-const BAD = { D: 6, Dmin: 3.5, net: badmintonNet, mine: myRacket, theirs: npcRacket, ball: shuttle, key: BADMINTON_KEY, icon: '🏸', ballName: '羽毛球', ballNameEn: 'shuttlecock',
+}
+const badmintonNet = makeNet();
+// 羽球／桌球共用的參數（startBadminton 的第二個參數）；跟同學比賽（match-rally.js）也照這些數字
+export const BAD = { D: 6, Dmin: 3.5, net: badmintonNet, mine: myRacket, theirs: npcRacket, ball: shuttle, key: BADMINTON_KEY, icon: '🏸', ballName: '羽毛球', ballNameEn: 'shuttlecock',
   myH: 1.2, npcH: 1.95, arc: 2.0, T0: 1.65, Tmin: 0.85, spread: 2.2, side: 2.6, speed: 4.6, reach: 1.0, smash: '殺球' };
 
 /* ---------------- 桌球：在三年五班遇到林老師，說「好啊」就一起瞬間移動到 B1 桌球教室那張球桌開打 ----------------
    跟羽球一樣左右移動、球飛到身邊時揮拍；打完（或按結束）兩個人一起回到教室 */
 const ppBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
 ppBall.visible = false; scene.add(ppBall);
-const makePaddle = () => {                                             // 桌球拍：一面紅、一面黑，木頭握把
+export const makePaddle = () => {                                             // 桌球拍：一面紅、一面黑，木頭握把
   const g = new THREE.Group();
   // 拍面朝前後（從學生背後、老師正面都看得到整個圓；側著的話只剩一條線）；方塊人手大，拍子做大一點
   for (const [col, z] of [['#d32f2f', 0.012], ['#222222', -0.012]]) {
@@ -49,6 +51,8 @@ const makePaddle = () => {                                             // 桌球
 const myPaddle = makePaddle(), npcPaddle = makePaddle();
 // B1 那張比賽用的球桌（furniture.js tableTennisHall 也在 u=8.7、v=2.5 放了一張）
 const ppTable = () => { const r = rooms.find((x) => x.name === '桌球教室'); return { f: r.f, x: (r.m.x1 + r.m.x2) / 2 + 2.5, z: r.m.z1 + WALL_T / 2 + 0.02 + 8.7 }; };
+export const PP = { D: 4.7, Dmin: 4.7, net: null, key: 'campus-pingpong-best', icon: '🏓', ballName: '桌球', ballNameEn: 'ball',
+  myH: 0.95, npcH: 0.95, arc: 0.32, T0: 1.05, Tmin: 0.6, spread: 0.6, side: 0.9, speed: 3.2, reach: 0.65, smash: '殺球', pp: true };
 function startPingpong(n) {
   stopAuto();
   const home = { f: n.f, pos: n.g.position.clone(), yaw: n.yaw, px: player.x, pz: player.z, pyaw: player.yaw };
@@ -57,8 +61,7 @@ function startPingpong(n) {
   // 瞬間移動：老師站球桌西邊、面向東；學生由 startBadminton 放到球桌東邊
   placeNPC(n, tb.f, tb.x - 2.35, tb.z, -Math.PI / 2);
   n.label.visible = false;
-  startBadminton(n, { ...BAD, D: 4.7, Dmin: 4.7, net: null, mine: myPaddle, theirs: npcPaddle, ball: ppBall, key: 'campus-pingpong-best', icon: '🏓', ballName: '桌球', ballNameEn: 'ball',
-    myH: 0.95, npcH: 0.95, arc: 0.32, T0: 1.05, Tmin: 0.6, spread: 0.6, side: 0.9, speed: 3.2, reach: 0.65, smash: '殺球', pp: true,
+  startBadminton(n, { ...BAD, ...PP, mine: myPaddle, theirs: npcPaddle, ball: ppBall,
     onStop() {
       setTimeout(() => {                                               // 打完：一起回教室
         placeNPC(n, home.f, home.pos.x, home.pos.z, home.yaw); n.label.visible = true;
