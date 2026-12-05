@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=365';
-import { trafficBasement } from './basement.js?v=365';
-import { hallThemeWall, hallXmas } from './hall.js?v=365';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=365';
+import { Batch, mat, SPOTS } from './blocks.js?v=366';
+import { trafficBasement } from './basement.js?v=366';
+import { hallThemeWall, hallXmas } from './hall.js?v=366';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=366';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -3781,7 +3781,8 @@ function tableTennisHall(put, fr) {
   put(mat('wool', '#e8e2c8'), 0.5, 0.12, 0.6, 7.6, W / 2 - 0.08, 1.4); put(mat('wool', '#e8e2c8'), 0.5, 0.12, 0.6, 8.3, W / 2 - 0.08, 1.4);
 }
 
-// 1F 幼兒園中央廚房（依照片 12-05）：u 由北往南、A = 東（窗外是校外）、D = 西（走廊）
+// 1F 幼兒園中央廚房（依照片 12-05）：u 由北往南、A = 西（走廊那面，門在北端冰箱旁）、D = 東
+//   （12-05 使用者指正門的位置：整組左右對調，下面註解寫的「東、西」要對調著看）
 //   北牆：不鏽鋼層架、烘碗機（門半開）、六門營業用冰箱、公布欄、通往戶外的白色鋁門（上面冷氣）
 //   東牆：一整排鐵窗（兩扇裝抽風扇）、窗下不鏽鋼流理臺＋大水槽、牆上掛砧板（綠、紅）、剪刀、洗手乳、對講機
 //   南牆：大灶台（炒鍋、湯鍋）＋排油煙罩、電磁爐、蒸箱、雙層烤箱（第二個油煙罩）、捲筒紙巾架
@@ -3796,12 +3797,15 @@ function kinderKitchen(put, fr) {
   put(mat('wool', '#3a3d40'), 6.0, 0.3, 0.018, L * 0.5, A * 1.3, 0);                          // 排水溝蓋（長條）
   for (let i = 0; i < 20; i++) put(mat('wool', '#7c8186'), 0.03, 0.28, 0.02, L * 0.5 - 2.9 + i * 0.3, A * 1.3, 0);
   // 白磁磚牆（貼一層，蓋住原本牆色）
-  put(tile, L - 0.1, 0.02, 2.8, L / 2, A * (s - 0.01), 0); put(tile, L - 0.1, 0.02, 2.8, L / 2, D * (s - 0.01), 0);
-  put(tile, 0.02, W, 2.8, 0.01, 0, 0); put(tile, 0.02, W, 2.8, L - 0.01, 0, 0);
+  const du0 = 0.5, du1 = 2.1;                                                              // 走廊門（北端）的位置：磁磚、流理臺要讓開
+  put(tile, du0 - 0.05, 0.02, 2.8, (0.05 + du0) / 2, A * (s - 0.01), 0, true); put(tile, L - 0.05 - du1, 0.02, 2.8, (du1 + L - 0.05) / 2, A * (s - 0.01), 0, true);
+  put(tile, du1 - du0, 0.02, 0.6, (du0 + du1) / 2, A * (s - 0.01), 2.2, true);
+  put(tile, L - 0.1, 0.02, 2.8, L / 2, D * (s - 0.01), 0, true);
+  put(tile, 0.02, W, 2.8, 0.01, 0, 0, true); put(tile, 0.02, W, 2.8, L - 0.01, 0, 0, true);
 
   /* ---- 東牆：鐵窗、抽風扇、流理臺、水槽 ---- */
   const wv = A * (s - 0.03);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 1; i < 6; i++) {                                                             // 第一扇窗的位置是門
     const u = 1.1 + i * (L - 2.4) / 5, ww = (L - 2.4) / 5 - 0.12;
     put(sky, ww, 0.02, 1.0, u, wv, 1.6); put(frame, ww + 0.08, 0.04, 0.06, u, wv, 2.6); put(frame, ww + 0.08, 0.04, 0.06, u, wv, 1.56);
     put(frame, 0.05, 0.04, 1.0, u, wv, 1.6); put(frame, ww, 0.04, 0.04, u, wv, 2.1);
@@ -3811,9 +3815,9 @@ function kinderKitchen(put, fr) {
     }
   }
   const cv = A * (s - 0.38);
-  put(steel, 2.6, 0.7, 0.85, 2.1, cv, 0); put(steel, 2.6, 0.06, 0.12, 2.1, A * (s - 0.06), 0.85);   // 北段備料臺＋擋水板
-  for (const u of [1.2, 2.0]) put(mat('wool', '#2c5fc8'), 0.55, 0.72, 0.02, u, cv, 0.86);           // 藍色抹布
-  for (const u of [2.5, 2.8]) put(steel2, 0.25, 0.25, 0.14, u, cv + A * 0.15, 0.86);               // 吐司模
+  put(steel, 1.1, 0.7, 0.85, 2.85, cv, 0); put(steel, 1.1, 0.06, 0.12, 2.85, A * (s - 0.06), 0.85);   // 北段備料臺＋擋水板（門旁邊開始）
+  for (const u of [2.6]) put(mat('wool', '#2c5fc8'), 0.55, 0.72, 0.02, u, cv, 0.86);           // 藍色抹布
+  for (const u of [2.95, 3.25]) put(steel2, 0.25, 0.25, 0.14, u, cv + A * 0.15, 0.86);               // 吐司模
   put.geo(mat('wool', '#f2f4f0'), new THREE.CylinderGeometry(0.14, 0.12, 0.13, 14), 3.0, cv - A * 0.05, 0.92);
   put.geo(mat('wool', '#8bd06a'), new THREE.SphereGeometry(0.12, 10, 8), 3.0, cv - A * 0.05, 0.98);   // 洗好的生菜
   put(steel, 3.6, 0.75, 0.85, 5.2, cv, 0); put(steel, 3.6, 0.06, 0.4, 5.2, A * (s - 0.06), 0.85);   // 大水槽區（高擋水板）
@@ -3831,9 +3835,9 @@ function kinderKitchen(put, fr) {
   put(mat('wool', '#d43a32'), 0.4, 0.03, 0.5, 6.4, A * (s - 0.05), 1.05);
   put(M.grey(), 0.15, 0.04, 0.3, 2.9, A * (s - 0.04), 1.2);
   for (const u of [4.9, 6.9]) put(white, 0.14, 0.1, 0.24, u, A * (s - 0.07), 1.25);
-  put(mat('wool', '#e9e4d6'), 0.08, 0.08, 0.25, 0.5, A * (s - 0.06), 1.35); put(mat('wool', '#e9e4d6'), 0.12, 0.08, 0.22, 0.7, A * (s - 0.06), 1.3);
+  put(mat('wool', '#e9e4d6'), 0.08, 0.08, 0.25, 2.35, A * (s - 0.06), 1.35); put(mat('wool', '#e9e4d6'), 0.12, 0.08, 0.22, 2.55, A * (s - 0.06), 1.3);
   // 綠色標籤：水果砧板、生食砧板、生食刀具、調味料
-  for (const u of [1.3, 6.2, 7.3, 8.3]) put(mat('wool', '#cde8c4'), 0.4, 0.02, 0.1, u, A * (s - 0.03), 1.75);
+  for (const u of [2.8, 6.2, 7.3, 8.3]) put(mat('wool', '#cde8c4'), 0.4, 0.02, 0.1, u, A * (s - 0.03), 1.75);
 
   /* ---- 南牆：大灶台、電磁爐、蒸箱、雙層烤箱、兩個油煙罩 ---- */
   const su = L - 0.5;
@@ -3892,10 +3896,8 @@ function kinderKitchen(put, fr) {
   for (let i = 0; i < 4; i++) put(mat('wool', ['#bfe0f4', '#f6e7a0', '#f4c2c2', '#c8e6b0'][i]), 0.035, 0.3, 0.35, 0.04, A * 1.8 + (i % 2) * 0.38, 1.18 + Math.floor(i / 2) * 0.42);
   put(black, 0.4, 0.4, 0.04, 0.4, A * 2.05, 0.55); put(M.grey(), 0.04, 0.04, 0.7, 0.4, A * 2.05, 0);   // 推車
   put(mat('wool', '#c9a873'), 0.4, 0.25, 0.45, 0.3, A * 2.4, 0.75);                                     // 紙箱
-  const dv = A * (s - 0.65);
-  put(white, 0.06, 0.95, 2.1, 0.03, dv, 0); put(mat('wool', '#b58a6a'), 0.07, 0.6, 0.65, 0.03, dv, 1.25); put(mat('wool', '#b58a6a'), 0.07, 0.6, 0.45, 0.03, dv, 0.2);   // 白色鋁門（上下格柵）
-  put(M.grey(), 0.08, 0.04, 0.04, 0.06, dv - A * 0.38, 1.0);
-  put(white, 0.25, 1.0, 0.3, 0.13, dv, 2.25); put(mat('wool', '#6a6e72'), 0.02, 0.9, 0.06, 0.26, dv, 2.3);   // 門上冷氣
+  // 白色鋁門＝走廊門（真的門洞在西牆北端，campus-data 的 doorAt），門上冷氣
+  put(white, 1.0, 0.25, 0.3, (du0 + du1) / 2, A * (s - 0.14), 2.3); put(mat('wool', '#6a6e72'), 0.9, 0.02, 0.06, (du0 + du1) / 2, A * (s - 0.27), 2.35);
   put(white, 0.25, 0.9, 0.3, 0.13, A * 1.8, 2.45);                                                    // 冰箱上方分離式冷氣
 
   /* ---- 中間：推車、L 形工作台、籃子、桶子 ---- */
@@ -3965,7 +3967,7 @@ function furnishRoom(room, fr, put) {
   if (n.includes('活動中心')) return gym(put, fr);
   if (n.includes('舞蹈') || n.includes('律動')) return danceRoom(put, fr, room);
   if (n === '會議室' && room.no === '111') return meetingRoom(put, fr, room);   // 1F 會議室依照片
-  if (n === '幼兒園中央廚房') return kinderKitchen(put, fr);
+  if (n === '幼兒園中央廚房') return kinderKitchen(put, { ...fr, away: -fr.away });   // 左右對調：A 側＝走廊（門）
   if (t === 'office') return office(put, fr, n, room);
   if (n === '星星班' || n === '太陽班') return kinderClass(...flipU(put, fr));   // 白板在南牆（使用者 10-27 說明）
   if (n === '月亮班' || n === '彩虹班') return kinderClass(put, fr);   // 依星星班照片
