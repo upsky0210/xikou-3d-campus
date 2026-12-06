@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=373';
-import { trafficBasement } from './basement.js?v=373';
-import { hallThemeWall, hallXmas } from './hall.js?v=373';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=373';
+import { Batch, mat, SPOTS } from './blocks.js?v=374';
+import { trafficBasement } from './basement.js?v=374';
+import { hallThemeWall, hallXmas } from './hall.js?v=374';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=374';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -1597,7 +1597,7 @@ function parentsRoom(put, fr, room) {
   officeChair(put, du2 + 0.1, dv2 + 0.6, 0, -1, '#2a5ab0');                     // 藍色辦公椅（坐在桌子南邊、面向北）
   officeChair(put, 0.8, S - 0.95, 1, 0, '#8a8e94');                            // 灰色高背辦公椅
   // 南端西邊地上的提袋
-  for (const [c, dv] of [['#e06a9a', -0.2], ['#3ab08a', 0.15], ['#f0f0f0', 0.45]]) put(mat('wool', c), 0.3, 0.3, 0.4, 0.75, S - 1.9 + dv, 0, true);
+  for (const [c, dv] of [['#e06a9a', -0.2], ['#3ab08a', 0.15], ['#f0f0f0', 0.45]]) put(mat('wool', c), 0.3, 0.3, 0.4, 0.3, S - 1.9 + dv, 0, true);   // 靠牆放（離牆太遠會跟事務機桌夾出一條走不出來的小縫）
   parentsLedge(put, N, du + 0.85, L + 0.17);                                 // 走廊那面的窗台（擺飾）
 }
 // 家長會北牆外（走廊那面）的磁磚窗台（使用者 11-20 照片）：轉盤「要這樣說」、「溪口超強！」「溪口啾甘心」「I ♥ 溪口」牌子、
@@ -3129,6 +3129,7 @@ function cloudClass(put, fr) {
     for (const du of [-0.45, 0.45]) for (const k of [-1, 1]) kidChair(u + du, D * 2.0 + k * 0.55);
     put(mat('wool', '#f5d040'), 0.5, 0.3, 0.12, u, D * 2.0, 0.54);              // 裝在袋子裡的黃色衣服
   }
+  put.block(3.6, 6.2, D * 2.36, D * 3.1, 1);                                    // 長桌和西牆格子櫃中間只有 70 公分、又擺小椅子：整條算擋住（不然椅子中間有走不出來的小縫）
   kidTable(2.8, D * 0.6, 0.7, 1.1);                                            // 白色桌（綠色矮櫃旁）
   // 綠色收邊的矮木櫃（中間一長排，放蒙特梭利托盤）
   shelf(4.6, D * 0.4, 2.6, 0.5);
