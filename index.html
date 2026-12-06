@@ -423,6 +423,13 @@
   #matchCard .hd { font-size: 16px; } #matchCard p { margin: 4px 0 8px; } #matchCard .big { font-size: 26px; font-weight: 800; } #matchCard .res b { font-size: 20px; }
   #matchCard .tm { position: relative; height: 10px; margin: 8px 0 10px; background: #e6dcc4; border: 2px solid #2b2b2b; } #matchCard .tm i { position: absolute; left: 0; top: 0; bottom: 0; background: #e0a32a; }
   #matchCard .btns { display: flex; gap: 8px; justify-content: center; }
+  /* 🚨 防災演練（js/drill.js） */
+  #drillCard { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 14; width: min(380px, calc(100vw - 24px)); padding: 14px 16px; background: #fbf6ea; color: #2b2b2b; border: 3px solid #b3261e; box-shadow: 6px 6px 0 rgba(0,0,0,.25); font-size: 15px; line-height: 1.55; text-align: center; }
+  #drillCard .hd { font-size: 18px; font-weight: 800; color: #b3261e; } #drillCard .big { font-size: 24px; font-weight: 800; } #drillCard p { margin: 6px 0 10px; }
+  #drillCard .chk { list-style: none; margin: 6px 0; padding: 0; text-align: left; } #drillCard .chk li { margin: 3px 0; }
+  #drillCard .btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  #drillCard button { flex: 1; font: inherit; font-weight: 700; padding: 8px 10px; background: #fff; color: #2b2b2b; border: 2px solid #2b2b2b; cursor: pointer; } #drillCard button.go { background: #b3261e; color: #fff; }
+  #drillHud { position: fixed; top: calc(var(--topbot, 76px) + 8px); left: 50%; transform: translateX(-50%); z-index: 12; max-width: calc(100vw - 24px); padding: 8px 14px; background: rgba(179,38,30,.92); color: #fff; font-weight: 700; font-size: 15px; line-height: 1.45; text-align: center; border: 2px solid #2b2b2b; pointer-events: none; } #drillHud small { font-weight: 600; opacity: .9; }
   #matchCard button { flex: 1; font: inherit; font-weight: 700; font-size: 15px; padding: 8px 10px; background: #fff; color: #2b2b2b; border: 2px solid #2b2b2b; border-radius: 0; text-shadow: none; box-shadow: none; cursor: pointer; }
   #matchCard button.go { background: #2f6fb5; color: #fff; } #matchCard button[disabled] { opacity: .6; cursor: default; }
   #onlineBar .kb { opacity: .8; } @media (pointer: coarse) { #onlineBar .kb { display: none; } }
@@ -761,6 +768,7 @@
   <button class="iconbtn" id="avatarBtn" aria-label="選擇角色" data-en-aria="Choose character" data-en="👕 Avatar">👕 角色</button>
   <button class="iconbtn" id="loginBtn" hidden>🔑 登入</button>
   <button class="iconbtn" id="passBtn" aria-label="校園護照" data-en-aria="Campus passport">📒<span data-en=" Passport"> 護照</span></button>
+  <button class="iconbtn" id="drillBtn" aria-label="防災演練" data-en-aria="Safety drill">🚨<span data-en=" Drill"> 演練</span></button>
   <div class="timeWrap">
     <button class="iconbtn" id="timeBtn" aria-label="時間" data-en-aria="Time of day" aria-haspopup="true" aria-expanded="false"><i>☀️</i><span> 中午</span></button>
     <div class="seg timeMenu" id="timeMenu" role="menu" aria-label="時間" data-en-aria="Time of day" hidden></div>
@@ -1075,9 +1083,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=374" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=374"></script>
-<script src="js/pano-data.js?v=374"></script>
+<script src="js/boot.js?v=375" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=375"></script>
+<script src="js/pano-data.js?v=375"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>

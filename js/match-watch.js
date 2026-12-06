@@ -3,12 +3,12 @@
    資料：online/venue（場地 → 比賽編號；在線上的人都讀得到）→ 只有旁邊的場地才去讀那一場（online/match/{編號}），最多同時看 2 場。
    自己在比賽的時候不看別人的。每種比賽的 where(場地)、board(比賽, 名字) 看板文字、watch(比賽, 時間) 畫球，寫在 js/games/match-*.js。
    src：{ now() 伺服器時間, venues(cb) 回傳「不看了」, match(編號, cb) 回傳「不看了」}（本機測試：online.js matchDemo 的假資料） */
-import { T, player, scene, makeLabel, frameHooks, mode } from './app.js?v=374';
-import { GAMES } from './match-net.js?v=374';
+import { T, player, scene, makeLabel, frameHooks, mode } from './app.js?v=375';
+import { GAMES } from './match-net.js?v=375';
 
 const NEAR = 25, MAX = 2;
 const loads = {};
-const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=374`).catch((e) => { delete loads[g]; throw e; }));
+const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=375`).catch((e) => { delete loads[g]; throw e; }));
 
 /* host：{ name(uid) 名字 }；busy()：我自己在比賽嗎 */
 export function initWatch({ src, host, busy }) {
