@@ -4,12 +4,12 @@
          跟著阿喵老師走到操場（不語、不跑、不推、不回頭）→ 司令臺前集合、清點人數、看結果。
    兩種玩法：🧒 我來演練（你是其中一個學生：自己按 F 趴下、自己走到操場；跑步、推擠、超過老師、離開隊伍會被提醒）
              ▶️ 自動播放（評鑑展示：全部自動，你排在隊伍最後面，鏡頭跟著走）。
-   暫定：老師、廣播的話（SAY）等阿喵老師改寫；疏散路線是找路自動算的（前門出去 → 中庭 → 穿堂 → 操場），
+   暫定：老師、廣播的話（SAY）等阿喵老師改寫；疏散路線（ROOMS 的 via：前門 → 敬業樓南側走廊 → 東側走廊 → 操場，不穿過中庭），
          之後換成學校實際的動線；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, NPCS, findPath } from './app.js?v=375';
-import { makeCrowd } from './crowd.js?v=375';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, NPCS, findPath } from './app.js?v=376';
+import { makeCrowd } from './crowd.js?v=376';
 
 /* ---- 暫定的話（等阿喵老師改寫；🐱 是老師、📢 是學校廣播） ---- */
 const SAY = {
@@ -36,6 +36,9 @@ const ROOMS = {
     tDuck: { u: 0.75, v: -1.9 },                   // 老師地震時躲在講桌旁
     aisle: 2.05,                                   // 前面的走道（白板和電腦島中間）
     door: 0,                                       // 從哪扇門出去（room.doorPts 的第幾個：前門）
+    // 疏散路線（暫定）：只走走廊，不穿過中庭——前門出來往東走敬業樓南側走廊 → 東北角轉彎，沿幼兒園教室前的走廊往南 → 東南角出口到操場 →
+    //   從拔河麻繩東邊繞過去，到集合位置。每兩點中間用找路接起來（世界座標，公尺）
+    via: [[23.7, -7.5], [23.7, 32.5], [12, 43.8]],
     mine: { u: 3.43, v: 0.63 },                    // 你的位子（南邊那座電腦島北側、前面數來第 2 個）
   },
 };
@@ -171,9 +174,12 @@ function start(id, demo, from = null) {
   // 集合位置、從前門外面到集合位置的路（找路自動算，暫定）
   const C = window.CAMPUS, PX = C.PX_PER_M, [OX, OY] = C.ORIGIN, st = C.outdoor.stage;
   const A = [((st[0] + st[2]) / 2 - OX) / PX, (st[3] - OY) / PX + ASSEMBLY.ahead];
-  const road = findPath(f, outPt[0], outPt[1], A[0], A[1]);
-  if (!road) { toast(T('找不到去操場的路 😅', 'Could not find the way to the field 😅')); return; }
-  const common = [inPt, outPt, ...road.pts.slice(1)];
+  const legs = [outPt, ...cfg.via, A], common = [inPt, outPt];
+  for (let i = 1; i < legs.length; i++) {
+    const road = findPath(f, ...legs[i - 1], ...legs[i]);
+    if (!road) { toast(T('找不到去操場的路 😅', 'Could not find the way to the field 😅')); return; }
+    common.push(...road.pts.slice(1));
+  }
 
   // 小朋友（手機、平板少一點）
   const coarse = matchMedia('(pointer: coarse)').matches;

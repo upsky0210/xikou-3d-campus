@@ -5,11 +5,11 @@
    - 只在自己的畫面上播，不會同步給線上的同學
    本機測試：網址加 ?flashmob 會直接開始；或在主控台打 __flashmob.start() */
 import * as THREE from 'three';
-import { makeCrowd, TUG, makeRope } from './crowd.js?v=375';
-import { SPOTS } from './blocks.js?v=375';
-import { buildArch } from './field.js?v=375';
-import { SPORTS_DAY_ON } from './event-dates.js?v=375';
-import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark } from './app.js?v=375';
+import { makeCrowd, TUG, makeRope } from './crowd.js?v=376';
+import { SPOTS } from './blocks.js?v=376';
+import { buildArch } from './field.js?v=376';
+import { SPORTS_DAY_ON } from './event-dates.js?v=376';
+import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark, gameState } from './app.js?v=376';
 
 const C = window.CAMPUS, S = C.PX_PER_M, [OX, OY] = C.ORIGIN, TR = C.outdoor.track;
 const FX = (TR.center[0] - OX) / S, FZ = (TR.center[1] - OY) / S, FB = TR.size[1] / S / 2;   // 操場中心、南北半寬
@@ -145,7 +145,8 @@ function tick(dt) {
     ringMat.opacity = 0.45 + Math.sin(t * 3) * 0.25;
     sign.position.y = 2.4 + Math.sin(t * 2) * 0.08;
     cool = Math.max(0, cool - dt);
-    const onField = player.floor === floors[1] && mode !== 'bird' && !act.busy;
+    marker.visible = !gameState.duel;                                  // 防災演練、比賽中：圈圈收起來，也不會觸發
+    const onField = player.floor === floors[1] && mode !== 'bird' && !act.busy && !gameState.duel;
     const now = onField && Math.hypot(player.x - RING.x, player.z - RING.z) < RING.r;
     if (now && !inside && cool <= 0) start();
     else if (now && !inside) toast(T('🎵 小朋友去喝水了，等一下再來跳～', '🎵 The kids are taking a water break. Try again in a minute!'));
