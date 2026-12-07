@@ -282,6 +282,12 @@
   #chooser .choices button:hover { transform: translateY(-3px); }
   #chooser .choices button.on { outline: 4px solid #d32f2f; }
   #chooser .choices button[hidden] { display: none; }
+  #chooser .tryon { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -4px 0 10px; font-size: 14px; font-weight: 700; color: #6a3fb5; }
+  #chooser .tryon[hidden] { display: none; }
+  #chooser .tryon select { font: inherit; font-weight: 600; padding: 4px 6px; max-width: 60%; }
+  #tryBadge { position: fixed; left: 50%; bottom: calc(var(--botbar, 0px) + 14px); transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: rgba(106,63,181,.92); color: #fff; font-weight: 700; font-size: 14px; border: 2px solid #2b2b2b; }
+  #tryBadge[hidden] { display: none; }
+  #tryBadge button { font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
   #chooser .choices img { width: 100%; max-width: 200px; aspect-ratio: 4 / 5; object-fit: contain; }
   .style-pick { display: flex; gap: 8px; margin-top: 6px; }
   .style-pick button { flex: 1; padding: 8px; background: #eef1f4; }
@@ -960,6 +966,7 @@
   </div>
 </div>
 
+<div id="tryBadge" hidden><span><span data-en="🧪 Trying on: ">🧪 試穿中：</span><b></b><small data-en=" (only you see it)">（只有你看得到）</small></span><button type="button" data-en="End">結束</button></div>
 <div id="chooser" hidden>
   <div class="card-wrap">
     <div class="guide" data-en="FIELD GUIDE · <b>Xikou Campus Guide</b>">FIELD GUIDE · <b>溪口國小校園導覽</b></div>
@@ -972,6 +979,7 @@
       <button data-gender="girl"><img alt="女學生" data-en-alt="Girl"><b data-en="Girl">女學生</b></button>
       <button data-gender="self" hidden><img alt="我的分身" data-en-alt="My avatar"><b data-en="My avatar">我的分身</b></button>
     </div>
+    <div class="tryon" hidden><span data-en="🧪 Try on (only you can see it):">🧪 試穿（只有你看得到）：</span><select aria-label="試穿老師造型" data-en-aria="Try on a teacher"></select></div>
     <div class="keys" data-en="Tap the ground or minimap: walk there　<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>Shift</kbd> run, <kbd>Space</kbd> jump)<br>Drag: look around　<kbd>M</kbd> bird's-eye　<kbd>V</kbd> first/third person　<kbd>C</kbd> change character　<kbd>/</kbd> find a room　<kbd>F</kbd> interact">
       點地面或小地圖：自動走過去　<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走路（<kbd>Shift</kbd> 跑、<kbd>空白</kbd> 跳）<br>
       拖曳畫面：轉頭　<kbd>M</kbd> 鳥瞰　<kbd>V</kbd> 第一／第三人稱　<kbd>C</kbd> 換角色　<kbd>/</kbd> 找教室　<kbd>F</kbd> 互動
@@ -1085,9 +1093,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=378" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=378"></script>
-<script src="js/pano-data.js?v=378"></script>
+<script src="js/boot.js?v=379" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=379"></script>
+<script src="js/pano-data.js?v=379"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>

@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=378';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=378';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=378';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=378';
-import { buildCampusWall } from './wall.js?v=378';
-import { makeNPCS } from './npcs.js?v=378';
-import { makeGameInfo } from './game-info.js?v=378';
-import { SPORTS_DAY_ON } from './event-dates.js?v=378';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=378';
+import { PanoViewer } from './pano.js?v=379';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=379';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=379';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=379';
+import { buildCampusWall } from './wall.js?v=379';
+import { makeNPCS } from './npcs.js?v=379';
+import { makeGameInfo } from './game-info.js?v=379';
+import { SPORTS_DAY_ON } from './event-dates.js?v=379';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=379';
 
 /* =========================================================
  * 溪口國小 3D 校園
@@ -1677,6 +1677,7 @@ avatar.scale.setScalar(AVATAR_SCALE);
 scene.add(avatar);
 
 function swapAvatar(next) {
+  if (!next.userData.tryId) { const bd = document.getElementById('tryBadge'); if (bd) bd.hidden = true; }
   next.scale.setScalar(AVATAR_SCALE);
   next.rotation.copy(avatar.rotation);
   next.position.copy(avatar.position);
@@ -1685,7 +1686,7 @@ function swapAvatar(next) {
   avatar.traverse((o) => { o.geometry?.dispose(); });
   avatar = next;
   scene.add(avatar);
-  document.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('on', b.dataset.gender === (next.userData.npcId ? 'self' : next.userData.gender)));
+  document.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('on', !next.userData.tryId && b.dataset.gender === (next.userData.npcId ? 'self' : next.userData.gender)));
 }
 function setGender(gender) {
   try { localStorage.setItem(AVATAR_KEY, gender); } catch { /* 私密模式，忽略 */ }
@@ -1703,10 +1704,40 @@ function makeSelfBody(n) {
   Object.assign(g.userData, { gender: savedGender() || 'boy', npcId: n.id, setOutfit() {} });   // gender 只給連線用（名牌規則要有）；衣服不換
   return g;
 }
+// 🧪 試穿模式（只有管理員）：可以換成任何一位老師的造型，但只改自己的畫面——
+//   線上照樣送本人的分身編號（npcId＝本人；沒綁就是學生造型），學生和別的老師看不到，原 NPC 也不會出現「本人在線上」。不記在電腦裡，重新整理就結束。
+let canTry = false;
+function setTryOn(on) {
+  canTry = !!on;
+  const box = document.querySelector('#chooser .tryon');
+  if (!box) return;
+  box.hidden = !canTry;
+  if (canTry && !box.dataset.ready) {
+    box.querySelector('select').innerHTML = `<option value="">${T('選一位老師…', 'Pick a teacher…')}</option>` + NPCS.filter((n) => n.id).map((n) => `<option value="${n.id}">${n.id.slice(4)} ${n.name}（${n.title}）</option>`).join('');
+    box.dataset.ready = '1';
+  }
+  if (!canTry && avatar.userData.tryId) endTry();
+}
+function tryOn(id) {
+  const n = canTry && NPCS.find((x) => x.id === id);
+  if (!n) return;
+  const real = avatar.userData.tryId ? avatar.userData.realId : avatar.userData.npcId || null;
+  const g = makeBlockNPC(n.look);
+  Object.assign(g.userData, { gender: savedGender() || 'boy', npcId: real, realId: real, tryId: n.id, setOutfit() {} });
+  swapAvatar(g);
+  document.querySelectorAll('#chooser [data-gender]').forEach((b) => b.classList.remove('on'));
+  const bd = document.getElementById('tryBadge');
+  bd.querySelector('b').textContent = n.name; bd.hidden = false;
+}
+function endTry() {
+  document.getElementById('tryBadge').hidden = true;
+  if (!avatar.userData.tryId) return;
+  if (staffNpc && wantSelf()) swapAvatar(makeSelfBody(staffNpc)); else setGender(savedGender() || 'boy');
+}
 function useSelf(on) {
   try { localStorage.setItem(SELF_KEY, on ? '1' : '0'); } catch { /* 私密模式，忽略 */ }
   if (on && staffNpc) swapAvatar(makeSelfBody(staffNpc));
-  else if (avatar.userData.npcId) setGender(savedGender() || 'boy');
+  else if (avatar.userData.npcId || avatar.userData.tryId) setGender(savedGender() || 'boy');
 }
 function setStaffLook(id) {
   const n = id ? NPCS.find((x) => x.id === id) : null;
@@ -1714,7 +1745,8 @@ function setStaffLook(id) {
   staffNpc = n || null;
   const sb = document.querySelector('#chooser [data-gender="self"]');
   if (sb) { sb.hidden = !staffNpc; sb.querySelector('img').src = staffNpc ? selfPreview() : ''; }
-  if (staffNpc && wantSelf()) { useSelf(true); toast(T(`🧑‍🏫 換成你的分身「${staffNpc.name}」了<br><small>想用學生造型：按上方「角色」選男／女學生</small>`, `🧑‍🏫 You are now your own avatar, ${staffNpc.name}.<br><small>To play as a student, open Character and pick Boy or Girl.</small>`)); }
+  if (avatar.userData.tryId) { if (avatar.userData.realId !== (staffNpc?.id || null)) endTry(); }   // 試穿中：不打斷
+  else if (staffNpc && wantSelf()) { useSelf(true); toast(T(`🧑‍🏫 換成你的分身「${staffNpc.name}」了<br><small>想用學生造型：按上方「角色」選男／女學生</small>`, `🧑‍🏫 You are now your own avatar, ${staffNpc.name}.<br><small>To play as a student, open Character and pick Boy or Girl.</small>`)); }
   else if (!staffNpc && avatar.userData.npcId) setGender(savedGender() || 'boy');
 }
 function setOutfit(kind, bbGirl) {
@@ -1796,6 +1828,7 @@ function openChooser({ firstTime = false } = {}) {
 document.getElementById('chooser').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gender]');
   const ch = e.currentTarget;
+  if (e.target.closest('.tryon')) return;                      // 試穿選單（change 事件另外處理）
   const ob = e.target.closest('[data-outfit]');
   if (ob) { setOutfit(ob.dataset.outfit); showOutfitPreviews(); return; }
   const gb = e.target.closest('[data-bbgirl]');
@@ -3925,7 +3958,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=378`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=379`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -5961,6 +5994,13 @@ document.getElementById('loading').remove();
 document.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('on', b.dataset.gender === savedGender()));
 document.getElementById('changeAvatar').onclick = () => { document.getElementById('help').hidden = true; openChooser(); };
 document.getElementById('avatarBtn').onclick = () => openChooser();
+document.querySelector('#chooser .tryon select').addEventListener('change', (e) => {
+  const id = e.target.value; e.target.value = '';
+  if (!id) return;
+  tryOn(id); document.getElementById('chooser').hidden = true;
+  toast(T('🧪 試穿中：只有你自己看得到<br><small>線上的人看到的還是你本人</small>', '🧪 Trying on: only you can see this<br><small>Others online still see you as yourself</small>'));
+});
+document.querySelector('#tryBadge button').onclick = () => endTry();
 
 /* ---------------- 首頁封面（參考 DSLab）：用自己的 3D 模型拍一張等角全景，配上紙條標籤 ---------------- */
 
@@ -6114,11 +6154,11 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109（&auto：選單先指到「自動播放」）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=378').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=379').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
-export { NPCS, findPath, busyNow, setStaffLook, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
+export { NPCS, findPath, busyNow, setStaffLook, setTryOn, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
 window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalkable, renderer, scene, togglePerf, applyQuality, rooms, floors, player, nav, navigateTo, placeAt, cat, viewer, panoScenes, openPano, setMode, findPath, camera, orbit, keys, auto, walkTo, stairs, climbStairs, cam, camBlocked, act, SPOTS, doAction,
@@ -6127,6 +6167,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalk
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=378').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=378').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=378').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=379').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=379').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=379').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
