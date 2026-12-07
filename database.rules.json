@@ -42,6 +42,14 @@
           ".validate": "newData.val() === true"
         }
       },
+      "staffLook": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        "$key": {
+          ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && auth.token.email.toLowerCase().replace('.', ',') === $key",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+          ".validate": "newData.isString() && newData.val().matches(/^3DS-[0-9]{3}$/)"
+        }
+      },
       "blocked": {
         ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
         "$uid": {
@@ -72,6 +80,9 @@
           },
           "t": {
             ".validate": "newData.val() === now"
+          },
+          "k": {
+            ".validate": "auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) && newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val()"
           },
           "$other": {
             ".validate": false

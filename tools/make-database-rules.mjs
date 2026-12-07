@@ -61,6 +61,11 @@ const rules = {
         '.read': ADMIN,
         $key: { '.read': `${SCHOOL} && ${KEY} === $key`, '.write': ADMIN, '.validate': 'newData.val() === true' },
       },
+      // 老師分身：信箱 → NPC 固定編號（3DS-三位數，js/npcs.js 的 id）。只有管理員能寫；老師只讀得到自己那一格，學生讀不到
+      staffLook: {
+        '.read': ADMIN,
+        $key: { '.read': `${SCHOOL} && ${KEY} === $key`, '.write': ADMIN, '.validate': 'newData.isString() && newData.val().matches(/^3DS-[0-9]{3}$/)' },
+      },
       blocked: {
         '.read': ADMIN,
         $uid: { '.read': 'auth != null && auth.uid === $uid', '.write': ADMIN, '.validate': 'newData.isString() && newData.val().length <= 40' },
@@ -76,6 +81,7 @@ const rules = {
           o: { '.validate': 'newData.isString() && newData.val().length <= 24 && newData.val().matches(/^[-a-z]+$/)' },
           f: { '.validate': 'newData.isString() && newData.val().matches(/^[B1-5][1F]$/)' },
           t: { '.validate': 'newData.val() === now' },
+          k: { '.validate': `${TEACHER} && newData.val() === root.child('online/staffLook/' + ${KEY}).val()` },   // 老師分身：只能是綁在自己信箱的編號（沒有這一欄＝學生造型）
           $other: { '.validate': false },
         },
       },

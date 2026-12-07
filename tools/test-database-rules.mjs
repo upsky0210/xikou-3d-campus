@@ -173,6 +173,23 @@ for (const [full, given, want] of [['陳大明', '', '大明老師'], ['陳大�
   ok(!can(() => db.write(t2, { [P('t2')]: card({ n: '老師', r: 't' }) })), '不能只寫「老師」');
   ok(!can(() => db.write(stu, { [P('s1')]: card({ n: '王小明老師' }) })) && !can(() => db.write(stu, { [P('s1')]: card({ n: '小明老師' }) })), '學生不能加「老師」');
 }
+console.log('【老師分身（staffLook、k）】');
+{
+  const db = fresh(), t3 = A('t3', 'mei.lin@skps.tp.edu.tw', '林小美'), look = (a) => '/online/staffLook/' + emailKey(a.token.email);
+  ok(!can(() => db.write(t3, { [look(t3)]: '3DS-010' })) && !can(() => db.write(stu, { [look(stu)]: '3DS-010' })), '老師、學生不能自己綁分身');
+  ok(can(() => db.write(boss, { [look(t3)]: '3DS-010' })), '管理員可以綁分身');
+  ok(!can(() => db.write(boss, { [look(tea)]: '010' })) && !can(() => db.write(boss, { [look(tea)]: '3DS-1' })) && !can(() => db.write(boss, { [look(tea)]: 10 })), '編號格式要是 3DS-三位數');
+  ok(db.canRead(t3, look(t3)) && !db.canRead(t3, look(tea)) && !db.canRead(stu, look(t3)), '老師只讀得到自己那一格，學生讀不到');
+  ok(!db.canRead(t3, '/online/staffLook') && !db.canRead(stu, '/online/staffLook') && db.canRead(boss, '/online/staffLook'), '整張對照表只有管理員看得到');
+  ok(can(() => db.write(t3, { [P('t3')]: card({ n: '小美老師', r: 't', k: '3DS-010' }) })), '老師用自己的分身加入');
+  ok(can(() => db.write(t3, { [P('t3')]: card({ n: '小美老師', r: 't' }) })), '老師也可以不用分身（學生造型）');
+  ok(!can(() => db.write(t3, { [P('t3')]: card({ n: '小美老師', r: 't', k: '3DS-066' }) })), '老師不能用別人的分身');
+  ok(!can(() => db.write(tea, { [P('t1')]: card({ n: '林老師', r: 't', k: '3DS-010' }) })), '沒綁分身的老師不能帶編號');
+  db.write(boss, { [look(stu)]: '3DS-020' }, true);
+  ok(!can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-020' }) })), '學生帳號就算被綁了也不能用分身');
+  db.write(boss, { [look(t3)]: null });
+  ok(!can(() => db.write(t3, { [P('t3')]: card({ n: '小美老師', r: 't', k: '3DS-010' }) })), '管理員取消綁定後就不能用');
+}
 console.log('【開關、時段、名單】');
 {
   const db = fresh();
