@@ -96,6 +96,11 @@ function staticChecks() {
   const noInfo = kinds.filter((k) => !new RegExp(`[\\s,{]${k}: \\[\\[`).test(infoSrc));
   noLabel.length ? bad('這些小遊戲在 app.js 沒有互動提示文字（sp.kind === …）：' + noLabel.join('、')) : ok(`${kinds.length} 種老師小遊戲都有互動提示文字`);
   noInfo.length ? bad('這些小遊戲在 game-info.js 沒有名稱：' + noInfo.join('、')) : ok(`${kinds.length} 種老師小遊戲都有護照名稱`);
+  // 每位老師的固定編號（3DS-三位數，綁人不綁職務；老師分身用它對信箱）：每位都要有、不能重複
+  const heads = [...src('npcs.js').matchAll(/^ {6}(?:id: '([^']*)', )?name: '([^']*)', title: '([^']*)'/gm)];
+  const noId = heads.filter((m) => !/^3DS-\d{3}$/.test(m[1] || '')).map((m) => `${m[2]}（${m[3]}）`);
+  const dupId = [...new Set(heads.map((m) => m[1]).filter((v, i, a) => v && a.indexOf(v) !== i))];
+  noId.length ? bad('這些老師沒有固定編號（id: 3DS-000）：' + noId.join('、')) : dupId.length ? bad('老師編號重複：' + dupId.join('、')) : ok(`${heads.length} 位老師都有固定編號、沒有重複`);
 }
 
 /* ---------------- 本機網站＋無畫面瀏覽器 ---------------- */

@@ -12,16 +12,18 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=376';
+import { poolWater } from './extras.js?v=377';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
   // 思源樓（D）教室門在東、教室前後對調：黑板在南，老師站在黑板前面、面向學生（北）
   const D_CLASS_FRONT = (r) => [r.cx - 0.6, r.m.z2 - 1.6, 0];
   const ANGELA_OFFICE = { x: (r) => r.cx + 1.2, z: (r) => r.cz + 3.3 };   // 南邊黑板前那條走道（辦公桌之間太窄，猜拳時學生站不下）
+  // id：老師的固定編號（3DS-三位數）。照 115 學年教職員名單第一次發號，之後跟著人走：換班級、換職務都不改；
+  //     新老師接著往後發（目前發到 3DS-086），老師調走就停用、不再發給別人。老師分身用它對到信箱（對照表不放在這裡）。
   return [
     {
-      name: '呂老師', title: '體育老師', game: 'badminton',
+      id: '3DS-061', name: '呂老師', title: '體育老師', game: 'badminton',
       hello: '🏃‍♀️ 呂老師：嗨！今天也要來操場動一動喔！',
       // 操場北側直道、起跑線旁，面向球場
       at: () => {
@@ -54,7 +56,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '體育老師', game: 'swim',
+      id: '3DS-060', name: '陳老師', title: '體育老師', game: 'swim',
       hello: '🏊 陳老師：游泳前記得先暖身，下水要聽哨音喔！',
       // 游泳館裡：泳池西端的池畔（比較寬），面向泳池
       at: () => { const P = poolWater(rectM(D.outdoor.pool)); return [P.x - P.w / 2 - 1.6, P.z, -Math.PI / 2]; },
@@ -84,7 +86,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '鄧老師', title: '體育組長', game: 'shootout',
+      id: '3DS-013', name: '鄧老師', title: '體育組長', game: 'shootout',
       hello: ['🏀 鄧老師：同學要多運動唷！', '🏀 鄧老師：一起來打球吧！'],
       // 隨機出現：操場北邊那座籃球場，或活動中心（4F）的球場
       places: [
@@ -118,7 +120,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '阿喵老師', title: '電腦老師',
+      id: '3DS-066', name: '阿喵老師', title: '電腦老師',
       hello: [
         '🐱 阿喵老師：要專心上課唷！',
         '😾 阿喵老師兇巴巴恰北北！',
@@ -153,7 +155,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '小瑜老師', title: '音樂老師', game: 'recorder',
+      id: '3DS-055', name: '小瑜老師', title: '音樂老師', game: 'recorder',
       hello: ['🎵 小瑜老師：今天一起來吹直笛吧！', '🎶 小瑜老師：上課前先把直笛擦乾淨唷！', '👍 小瑜老師：唱得很好聽，讚！',
         '🎵 小瑜老師：要不要來玩直笛記憶？老師吹一段，你照著吹回去！'],
       // 3 樓音樂教室二（304）前面、鋼琴旁邊（11-03 前後鏡射：電視、鋼琴在東邊，階梯在西邊），面向學生（西）；在這裡可以玩直笛記憶
@@ -188,7 +190,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '五年四班導師', game: 'badminton',
+      id: '3DS-043', name: '陳老師', title: '五年四班導師', game: 'badminton',
       hello: ['🏸 陳老師：下課一起來打羽球吧！', '🏸 陳老師：五年四班的同學，作業交了沒？', '🐿️ 陳老師：小聲一點，蜜袋鼯在睡覺喔！'],
       // 隨機出現：4 樓五年四班（418 室）教室前面（至善樓教室前後對調，黑板在南）面向學生，
       //   或 4F 活動中心東半邊（面向西，可以打羽球；教室裡不行）
@@ -222,7 +224,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Ashley 老師', title: '輔導組長', game: 'words',
+      id: '3DS-017', name: 'Ashley 老師', title: '輔導組長', game: 'words',
       hello: ['📝 Ashley 老師：要不要和 Ashley 老師練習背單字？', '📝 Ashley 老師：要不要和 Ashley 老師練習背單字？<br>💬 有心事也可以來輔導室找我聊聊喔！',
         '📝 Ashley 老師：要不要和 Ashley 老師練習背單字？<br>🐹 練完可以去輔導室看倉鼠羞羞喔！'],
       // 隨機出現：3 樓輔導室（327）外面的走廊（兩扇門中間，面向走廊），或 2 樓英語教室一（210）前面講台旁（面向學生）；兩個地方都可以練單字
@@ -256,7 +258,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '哈囉老師', title: '美勞老師', game: 'paint',
+      id: '3DS-054', name: '哈囉老師', title: '美勞老師', game: 'paint',
       hello: ['🎨 哈囉老師：哈囉～今天想畫什麼動物呢？', '🎨 哈囉老師：顏色沒有對錯，大膽塗上你喜歡的顏色！',
         '🖍️ 哈囉老師：要不要來幫小動物穿上新衣服？', '🎨 哈囉老師：哈囉哈囉！美勞教室今天開張囉～'],
       // 3 樓美勞教室（311）前面講台旁，面向學生（東）；在這裡可以玩著色
@@ -291,7 +293,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Poyen 老師', title: '五年一班導師', game: 'rps',
+      id: '3DS-040', name: 'Poyen 老師', title: '五年一班導師', game: 'rps',
       rpsTalk: { start: '來猜拳吧！先贏兩局的人獲勝！', win: '好厲害！記得睡午覺，下午才有精神哦！', lose: '再接再厲！先去睡個午覺養精神吧！' },
       hello: ['😴 Poyen 老師：小朋友，睡午覺，下午才有精神哦！', '😴 Poyen 老師：小朋友，睡午覺，下午才有精神哦！<br>✂️ 要不要來猜個拳？'],
       // 4 樓五年一班（413 室）教室前面、電視旁邊（勤學樓教室黑板在西邊），面向學生（東）；老師桌在南邊，站北邊一點
@@ -325,7 +327,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '邱老師', title: '註冊組長', game: 'glider',
+      id: '3DS-009', name: '邱老師', title: '註冊組長', game: 'glider',
       hello: ['🌱 邱老師：我們來觀察植物！', '🐿️ 邱老師：要愛護小動物唷！', '🐿️ 邱老師：要愛護小動物唷！<br>你知道蜜袋鼯能吃什麼、不能吃什麼嗎？'],
       // 隨機出現：1 樓教務處（花花、泡泡就是她養的；站在櫃台後面、粉紅椅子那排桌子北邊的走道，面向門口，學生在櫃台外就能跟她玩），
       //   或 3 樓思科教室前面；兩個地方都可以玩
@@ -359,7 +361,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '張校長', title: '校長', game: 'throw',
+      id: '3DS-001', name: '張校長', title: '校長', game: 'throw',
       throwAt: () => [-22.5, 72.5],                                       // 操場遊樂場（螺旋、直管溜滑梯）西邊的草地
       hello: ['😊 張校長：小朋友好！', '👍 張校長：你好棒！今天也要開開心心學習喔！', '🌟 張校長：遇到困難不要怕，努力就是最棒的！',
         '📚 張校長：多讀書、多運動，健康又快樂！', '🤝 張校長：有禮貌、會幫助別人，就是溪口的好孩子！'],
@@ -397,7 +399,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Teacher Angela', title: '英文老師', game: 'rps',
+      id: '3DS-058', name: 'Teacher Angela', title: '英文老師', game: 'rps',
       hello: ['🔤 Teacher Angela：快樂學英文！Happy English!', '👍 Teacher Angela：說得很標準，你好棒！Good job!',
         "✂️ Teacher Angela：Let's play rock-paper-scissors! 要不要來猜拳？"],
       rpsTalk: { start: 'Rock, paper, scissors! 先贏兩局的人獲勝！', win: 'Wow, you win! 說得很標準、猜拳也好厲害，你好棒！', lose: 'I win! 沒關係，再接再厲，Keep trying!' },
@@ -433,7 +435,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Joanne 老師', title: '英文老師', game: 'listen',
+      id: '3DS-059', name: 'Joanne 老師', title: '英文老師', game: 'listen',
       hello: ["👋 Joanne 老師：Hello! I'm Teacher Joanne. 一起來練英文聽力吧！", '👂 Joanne 老師：Listen carefully! 仔細聽，你一定聽得懂！',
         "😊 Joanne 老師：How are you today? 回答 I'm fine, thank you! 就對了～", "💧 Joanne 老師：Don't forget to drink water! 下課記得喝水喔！"],
       // 隨機出現：3 樓英語教室二（310）前面講台旁，或 2 樓科任教師辦公室（Teacher Angela 也會出現在那裡，Joanne 站在她北邊）；兩個地方都可以玩聽力
@@ -467,7 +469,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '六年三班導師', game: 'units',
+      id: '3DS-047', name: '陳老師', title: '六年三班導師', game: 'units',
       hello: ['🏠 陳老師：我家有 100 坪，回家像爬山！', '🤔 陳老師：試試看，再想一想，是這樣算的嗎…', '📏 陳老師：公分、公尺、公里，單位不一樣，差很多喔！',
         '⚖️ 陳老師：算數學要先看清楚單位，再開始算！', '📐 陳老師：要不要來挑戰「數學單位量詞大考驗」？'],
       // 4 樓思源樓六年三班（603 室）教室前面，面向學生
@@ -501,7 +503,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '姚姚老師', title: '教學組長', game: 'geo',
+      id: '3DS-008', name: '姚姚老師', title: '教學組長', game: 'geo',
       hello: ['📚 姚姚老師：上課要專心聽，不懂的地方要舉手問老師喔！', '🗺️ 姚姚老師：臺灣雖然不大，卻有高高的山、長長的河，還有好多種地形！',
         '⛰️ 姚姚老師：臺灣最高的山是玉山，你去過嗎？', '🌊 姚姚老師：要不要來挑戰「臺灣地理大考驗」？五大山脈、五大地形、三大河流都考喔！'],
       // 1 樓教務處門口（東牆那扇門外面的走廊）：站在門的南邊、貼著牆，不擋住進出的門，面向走廊
@@ -534,7 +536,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '雅雅老師', title: '輔導老師', game: 'mood',
+      id: '3DS-064', name: '雅雅老師', title: '輔導老師', game: 'mood',
       hello: ['💗 雅雅老師：每天都要保持好心情喔！', '💬 雅雅老師：不開心的事情，都可以來跟我說～', '🫶 雅雅老師：每一種心情都是正常的，說出來會比較輕鬆。',
         '🌈 雅雅老師：要不要來做「情緒覺察」？看看今天的心情是什麼顏色！'],
       // 隨機出現：3 樓輔導室（327）裡面（長桌東邊的空地），或 3 樓諮商室（309）外面的走廊；兩個地方都可以做情緒覺察
@@ -568,7 +570,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '方老師', title: '圖書館管理員', game: 'library',
+      id: '3DS-079', name: '方老師', title: '圖書館管理員', game: 'library',
       // 話很少，每一句都很短
       hello: ['📚 方老師：記得要準時還書唷！', '🆕 方老師：有新的書籍入館囉！', '🤫 方老師：圖書館請小聲～', '📖 方老師：要不要幫我整理圖書館？'],
       // 1 樓圖書館（103）：借還櫃台旁邊的空地
@@ -602,7 +604,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '吳老師', title: '音樂老師', game: 'notes',
+      id: '3DS-056', name: '吳老師', title: '音樂老師', game: 'notes',
       hello: ['🎵 吳老師：認識自己，接納自己。', '🌱 吳老師：積極學習，喜樂成長！', '🎶 吳老師：音樂可以讓心情變得很好喔～',
         '🎼 吳老師：要不要來玩音符小遊戲？看看你認不認得這些音符！'],
       // 3 樓音樂教室一（303）前面
@@ -635,7 +637,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '專輔老師', game: 'weather',
+      id: '3DS-065', name: '林老師', title: '專輔老師', game: 'weather',
       hello: ['🌤️ 林老師：生命中的裂痕，都是為了讓光可以照入。', '🌈 林老師：下雨的日子，後面也會有彩虹喔。', '💬 林老師：不管今天是晴天還是雨天，都可以來跟我說說。',
         '☁️ 林老師：要不要來玩「心情晴雨天」？看看今天心裡的天氣是什麼！'],
       // 3 樓輔導室（327）外面的走廊（門在西邊，走廊在輔導室西側）
@@ -668,7 +670,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '五年三班導師', game: 'factor',
+      id: '3DS-042', name: '林老師', title: '五年三班導師', game: 'factor',
       hello: ['🌟 林老師：你今天也很努力，老師都有看到喔！', '💪 林老師：錯了沒關係，再試一次就會更進步！', '😊 林老師：相信自己，你一定做得到！',
         '🔢 林老師：要不要來挑戰因數與倍數？'],
       // 4 樓勤學樓五年三班（415 室）：跟五年二班同一排、黑板在西邊，老師站講台旁、面向東邊的學生
@@ -702,7 +704,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林護理師', title: '健康中心護理師', game: 'healthqa',
+      id: '3DS-078', name: '林護理師', title: '健康中心護理師', game: 'healthqa',
       hello: ['🌳 林護理師：多到戶外活動，看看遠方～', '🦷 林護理師：餐後漱口要潔牙～', '🧊 林護理師：記得還冰敷罐！', '🚶 林護理師：走廊不奔跑！',
         '🩺 林護理師：要不要來玩健康 Q&A？'],
       // 1 樓勤學樓健康中心（120 室，門在北邊）：站在西北角接待櫃台的東邊，面向房間裡面（東邊）
@@ -737,7 +739,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '張老師', title: '四年一班導師', game: 'food6',
+      id: '3DS-035', name: '張老師', title: '四年一班導師', game: 'food6',
       hello: ['🐢 張老師：慢慢來比較快！', '🌟 張老師：相信自己，你一定可以的！', '💛 張老師：你每一次的努力，老師都有看到喔！',
         '🥗 張老師：要不要來玩「健康六大類食物」？看看你認識幾種食物！'],
       // 3 樓思源樓四年一班（314 室）：跟四年二班同一排，老師站講台旁、面向學生
@@ -771,7 +773,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '趙老師', title: '四年三班導師', game: 'twpuzzle',
+      id: '3DS-037', name: '趙老師', title: '四年三班導師', game: 'twpuzzle',
       hello: ['📚 趙老師：認真學習，專心做事！', '✏️ 趙老師：上課專心聽，下課開心玩！', '💪 趙老師：做事情要有始有終，一步一步完成！',
         '🗺️ 趙老師：要不要來拼立體臺灣？看看臺灣的山和平原在哪裡！'],
       // 3 樓勤學樓四年三班（318 室）：跟四年四班同一排、黑板在西邊，老師站講台旁、面向東邊的學生
@@ -805,7 +807,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '莊老師', title: '四年四班導師', game: 'arith',
+      id: '3DS-038', name: '莊老師', title: '四年四班導師', game: 'arith',
       hello: ['📚 莊老師：要按時交作業喔！', '🚶 莊老師：走廊上不要奔跑！', '✏️ 莊老師：作業寫得不錯，字有慢慢變好看了！',
         '🏃 莊老師：有空要多運動，可以去操場跑跑步！', '🧮 莊老師：要不要來練習整數的四則運算？'],
       // 3 樓思源樓四年四班（319 室）：跟三年一班同一排、黑板在西邊，老師站講台旁、面向東邊的學生
@@ -839,7 +841,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '四年五班導師', game: 'punct',
+      id: '3DS-039', name: '林老師', title: '四年五班導師', game: 'punct',
       hello: ['✏️ 林老師：再算一次試試看！', '🌟 林老師：小朋友做得很好唷！', '💪 林老師：寫錯了擦掉再來，沒關係，每一次都會更好！',
         '✍️ 林老師：要不要來玩標點符號的遊戲？'],
       // 3 樓思源樓四年五班（320 室）：跟四年四班同一排、黑板在西邊，老師站講台旁、面向東邊的學生
@@ -872,7 +874,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '三年二班導師', game: 'length',
+      id: '3DS-031', name: '陳老師', title: '三年二班導師', game: 'length',
       hello: ['🌈 陳老師：每天進步一點點，就很了不起喔！', '🙋 陳老師：遇到不會的，舉手問老師就好，不用怕！', '💖 陳老師：你笑起來好可愛，今天也要開開心心的！',
         '📏 陳老師：要不要來猜猜看，生活中的東西有多長？'],
       // 3 樓思源樓三年二班（322 室）：跟三年一班同一排、黑板在西邊，老師站講台旁、面向東邊的學生
@@ -905,7 +907,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '黃老師', title: '四年二班導師', game: 'decimal',
+      id: '3DS-036', name: '黃老師', title: '四年二班導師', game: 'decimal',
       hello: ['😊 黃老師：快樂開心每一天！', '🌞 黃老師：早安！今天也要笑咪咪的喔～', '🔢 黃老師：0.5 和 0.45 哪個比較大？想一想再回答！',
         '📐 黃老師：要不要來玩小數點的遊戲？'],
       // 3 樓思源樓四年二班（315 室）：思源樓教室黑板在南，老師站講台旁、面向學生
@@ -938,7 +940,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '楊老師', title: '潛能老師', game: 'shapes',
+      id: '3DS-053', name: '楊老師', title: '潛能老師', game: 'shapes',
       hello: ['🌱 楊老師：每一顆小種子，都有長成大樹的力量！', '😄 楊老師：慢慢來沒關係，我們一步一步來～', '👏 楊老師：你今天好棒，給自己拍拍手！',
         '🔷 楊老師：要不要來玩「形狀顏色對對碰」？'],
       // 3 樓潛能教室四（306）
@@ -971,7 +973,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '吳老師', title: '潛能老師', game: 'quickpick',
+      id: '3DS-051', name: '吳老師', title: '潛能老師', game: 'quickpick',
       hello: ['🌷 吳老師：慢慢來沒關係，老師會等你～', '💛 吳老師：你願意試試看，就已經很棒了！', '🌱 吳老師：答錯也沒關係，我們再想一次就好。', '👏 吳老師：你看，你又進步一點點了！',
         '👀 吳老師：要不要來玩「眼明手快找一找」？'],
       // 3 樓潛能教室三（306）：一進門旁邊、推車白板和小桌中間的空地，斜斜面向門口（不站在推車白板後面）
@@ -1015,7 +1017,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '趙老師', title: '二年一班導師', game: 'times',
+      id: '3DS-026', name: '趙老師', title: '二年一班導師', game: 'times',
       hello: ['🤝 趙老師：希望大家都能和同學友善互動喔！', '😊 趙老師：看到同學需要幫忙，記得伸出手幫一下喔！', '🗣️ 趙老師：有話好好說，說「請、謝謝、對不起」喔！',
         '✖️ 趙老師：要不要來練習九九乘法？'],
       // 2 樓思源樓二年一班（214 室）：黑板在南邊，跟其他思源樓班級一樣站講台旁
@@ -1055,7 +1057,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '二年三班導師', game: 'coins',
+      id: '3DS-028', name: '陳老師', title: '二年三班導師', game: 'coins',
       hello: ['🙂 陳老師：慢慢做，一題一題來就好。', '📒 陳老師：今天的作業有寫完嗎？寫完記得再檢查一次。', '👍 陳老師：你有認真想，這樣就很好。',
         '🪙 陳老師：要不要來練習數錢幣？'],
       // 2 樓勤學樓二年三班（218 室）：黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1093,7 +1095,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '白老師', title: '二年二班導師', game: 'pop',
+      id: '3DS-027', name: '白老師', title: '二年二班導師', game: 'pop',
       hello: ['⏰ 白老師：快快快～我們動作快一點，你一定可以的！', '👍 白老師：做得好！好，下一個，馬上來！', '💪 白老師：錯了沒關係，趕快再試一次就對了！',
         '🫧 白老師：要不要來玩「英文泡泡快快戳」？'],
       // 2 樓思源樓二年二班（215 室）：黑板在南，老師站講台、面向北邊的學生（跟其他思源樓班級一樣）
@@ -1128,7 +1130,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '李老師', title: '實習老師', game: 'shootout',
+      id: '3DS-086', name: '李老師', title: '實習老師', game: 'shootout',
       hello: ['💪 李老師：每一次練習，都是在為更好的自己熱身！', '🏀 李老師：下課要不要一起去操場比投籃？', '😊 李老師：我是實習老師，請多多指教！',
         '🏃 李老師：跑跳之前，記得先暖身喔！'],
       // 2 樓勤學樓一年一班（220 室）：實習老師站在教室後面看大家上課；按 F 一起瞬間移動到操場籃球場比投籃（跟鄧老師一樣），玩完再回教室
@@ -1163,7 +1165,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '顏老師', title: '一年二班導師', game: 'tones',
+      id: '3DS-023', name: '顏老師', title: '一年二班導師', game: 'tones',
       hello: ['💗 顏老師：以愛築基，用耐心陪伴你們成長！', '✨ 顏老師：點亮童心，跟孩子一同前進～', '😊 顏老師：慢慢來沒關係，老師陪你一起練習！',
         '🔤 顏老師：一聲平平、二聲往上、三聲彎彎、四聲往下，要不要來玩注音聲調大挑戰？'],
       // 2 樓勤學樓一年二班（221 室）：跟一年一班一樣，老師站講台旁、面向學生
@@ -1196,7 +1198,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '黃老師', title: '三年一班導師', game: 'add4',
+      id: '3DS-030', name: '黃老師', title: '三年一班導師', game: 'add4',
       hello: ['🎯 黃老師：做事要專心、細心、還要有耐心喔！', '😊 黃老師：算數學不用急，一位一位慢慢來～', '✏️ 黃老師：算完記得驗算，細心就不會粗心！',
         '➕ 黃老師：要不要來挑戰四位數的加減法？'],
       // 3 樓勤學樓三年一班（321 室）：跟一年二班一樣的教室，老師站講台旁、面向學生
@@ -1229,7 +1231,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '駱老師', title: '五年五班導師', game: 'rhetoric',
+      id: '3DS-044', name: '駱老師', title: '五年五班導師', game: 'rhetoric',
       hello: ['📖 駱老師：今天的國語課文，你讀熟了嗎？', '✏️ 駱老師：寫作文時加一點修辭，句子就會變得好生動喔！',
         '😊 駱老師：五年五班的大家，下課記得多喝水！', '🔍 駱老師：要不要來當修辭小偵探？'],
       // 4 樓至善樓五年五班（419 室）：教室前後對調、黑板在南，老師站講台、面向北邊的學生（跟五年四班一樣）
@@ -1262,7 +1264,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '李老師', title: '五年二班導師', game: 'perim',
+      id: '3DS-041', name: '李老師', title: '五年二班導師', game: 'perim',
       hello: ['🌱 李老師：我也是新老師，我們一起學習、一起進步！', '😊 李老師：有不懂的地方儘管問，問問題一點都不丟臉！', '📏 李老師：周長是繞一圈的長度，面積是裡面有多大，別搞混囉～',
         '📐 李老師：要不要來挑戰周長和面積？'],
       // 4 樓勤學樓五年二班（414 室）：黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1300,7 +1302,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '方老師', title: '資料組長', game: 'weave',
+      id: '3DS-016', name: '方老師', title: '資料組長', game: 'weave',
       hello: ['🌟 方老師：每一件作品都是獨一無二的，你的也是！', '💪 方老師：做錯沒關係，重來一次又多學會一招！', '👏 方老師：你今天又比昨天進步一點點了，真棒！',
         '🧵 方老師：要不要來編一個紙杯墊？'],
       // 隨機出現：3 樓輔導室外走廊（南邊那扇門再過去一點，面向走廊北邊），或 3 樓美勞教室（東邊展示架前、面向長桌）
@@ -1334,7 +1336,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '吳老師', title: '實習老師', game: 'gomoku',
+      id: '3DS-085', name: '吳老師', title: '實習老師', game: 'gomoku',
       hello: ['🙋 吳老師：我是來實習的吳老師，請大家多多指教！', '⚫ 吳老師：我的專長是圍棋，今天先來下簡單的五子棋吧！', '⚪ 吳老師：一邊連線，也要一邊擋對手喔！',
         '🤔 吳老師：要不要來下一盤五子棋？'],
       // 4 樓勤學樓六年五班（412 室）：導師丁老師在前面講台，實習老師站教室後面、面向黑板（跟一年一班的李老師一樣）
@@ -1367,7 +1369,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳主任', title: '輔導主任', game: 'cut',
+      id: '3DS-005', name: '陳主任', title: '輔導主任', game: 'cut',
       hello: ['👍 陳主任：你很棒唷，繼續努力！', '💪 陳主任：加加油，你一定可以的！', '🌟 陳主任：慢慢來，你已經做得很好了！',
         '✂️ 陳主任：要不要來剪紙？猜猜打開以後是什麼樣子！'],
       // 3 樓輔導室（327）裡面：南邊那扇門進來的空地，面向辦公室
@@ -1400,7 +1402,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '吳老師', title: '特教組長', game: 'nature',
+      id: '3DS-018', name: '吳老師', title: '特教組長', game: 'nature',
       // 暫定台詞（使用者說她很有耐心和愛心），等使用者確認
       hello: ['🌱 吳老師：慢慢來，老師等你。', '💛 吳老師：不會沒關係，我們一起想一想。', '🤗 吳老師：每個人都有自己的步調，你已經很棒了。',
         '🔬 吳老師：要不要來玩「自然小觀察」？答錯也沒關係喔！'],
@@ -1434,7 +1436,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Jack 老師', title: '英文老師', game: 'prep',
+      id: '3DS-057', name: 'Jack 老師', title: '英文老師', game: 'prep',
       hello: ['🤫 Jack 老師：來，安靜囉～', '👀 Jack 老師：Eyes on me! 眼睛看老師這邊～', '👂 Jack 老師：Listen carefully! 仔細聽喔！',
         '✋ Jack 老師：Raise your hand! 想回答的請舉手！', '📍 Jack 老師：in、on、at 你分得清楚嗎？要不要來挑戰？'],
       // 3 樓英語教室二（310）前面講台旁（Joanne 老師站北邊），面向學生
@@ -1467,7 +1469,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '三年五班導師', game: 'pingpong',
+      id: '3DS-034', name: '林老師', title: '三年五班導師', game: 'pingpong',
       hello: ['🤫 林老師：請保持安靜～', '🤣 林老師：我昨天又夢到我在上數學課了🤣', '⛰️ 林老師：爬山很快樂喔！一起來爬山',
         '🏓 林老師：要不要一起去地下室打桌球？'],
       // 2 樓三年五班（226 室）教室前面（至善樓教室前後對調，黑板在南），面向學生
@@ -1500,7 +1502,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '丁丁老師', title: '自然老師', game: 'float',
+      id: '3DS-063', name: '丁丁老師', title: '自然老師', game: 'float',
       hello: ['🧪 丁丁老師：我們來做實驗吧！', '🤫 丁丁老師：請保持安靜，不要講話。', '🔬 丁丁老師：同學們跟我一起做！', '🛟 丁丁老師：要不要來做沉浮實驗？'],
       // 2 樓自然教室一（204）前面：站在白板和大實驗桌中間，隔著實驗桌面向學生（西）
       places: [
@@ -1532,7 +1534,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '竹竹老師', title: '自然老師', game: 'heat',
+      id: '3DS-062', name: '竹竹老師', title: '自然老師', game: 'heat',
       hello: ['📖 竹竹老師：上課要專心唷！', '🔍 竹竹老師：從細節觀察不同的地方！', '🌡️ 竹竹老師：要不要來玩熱脹冷縮？'],
       // 2 樓自然教室二（205）前面：跟自然教室一一樣的配置（白板在東），站在白板和大實驗桌中間，面向學生（西）
       places: [
@@ -1564,7 +1566,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '趙老師', title: '三年三班導師', game: 'punct',
+      id: '3DS-032', name: '趙老師', title: '三年三班導師', game: 'punct',
       hello: ['🌷 趙老師：慢慢來，不用急，老師等你。', '🌱 趙老師：一步一步走，你會越來越好的。', '🍀 趙老師：寫錯了沒關係，再讀一次，你就會發現了。',
         '✍️ 趙老師：我們慢慢讀一句話……要不要來玩標點符號？'],
       // 3 樓至善樓三年三班（325 室）：跟三年四班同一排、黑板在南，站教室前面、面向學生
@@ -1598,7 +1600,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '杜老師', title: '三年四班導師', game: 'ooxx',
+      id: '3DS-033', name: '杜老師', title: '三年四班導師', game: 'ooxx',
       hello: ['📖 杜老師：小朋友要專心上課唷！', '✏️ 杜老師：大家跟我一起念：專心寫、小心檢查！', '⭕ 杜老師：要不要跟老師玩 OOXX？'],
       // 3 樓三年四班（326 室）教室前面（至善樓教室前後對調，黑板在南），面向學生
       places: [
@@ -1630,7 +1632,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '陳老師', title: '生教組長', game: 'traffic',
+      id: '3DS-015', name: '陳老師', title: '生教組長', game: 'traffic',
       hello: ['🚶 陳老師：走廊上不要奔跑喔！', '🪜 陳老師：上下樓梯要靠右走，注意安全！', '🚦 陳老師：過馬路要看紅綠燈、走斑馬線！', '🚦 陳老師：要不要來挑戰「交通安全大考驗」？'],
       // 1 樓學務處：中間那條東西向走道，站在自己座位旁邊，面向東邊的走道
       places: [
@@ -1662,7 +1664,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '衛生組長', game: 'farm',
+      id: '3DS-014', name: '林老師', title: '衛生組長', game: 'farm',
       hello: ['🍱 林老師：營養午餐有青菜、有魚肉，均衡飲食身體好！', '🧹 林老師：保持環境整潔，垃圾要做好分類喔！', '🦷 林老師：吃完午餐記得刷牙！', '🌱 林老師：要不要跟我去 2 樓小田園種菜？'],
       // 1 樓學務處：東邊那條南北向走道（自己座位旁邊），面向北邊
       places: [
@@ -1695,7 +1697,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '高老師', title: '訓育組長', game: 'history',
+      id: '3DS-012', name: '高老師', title: '訓育組長', game: 'history',
       hello: ['📚 高老師：要認真學習唷！', '⚠️ 高老師：出去玩要注意安全！', '🗺️ 高老師：要不要來挑戰「臺灣史地大考驗」？'],
       // 1 樓學務處：西邊那扇北門進來，站在門和白板中間（辦公座位西邊），面向門口（北）
       places: [
@@ -1727,7 +1729,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '黃老師', title: '六年一班導師', game: 'fraction',
+      id: '3DS-045', name: '黃老師', title: '六年一班導師', game: 'fraction',
       hello: ['☝️ 黃老師：做事情要專心，一次做好一件事！', '🍣 黃老師：分數就像切壽司，切得越多塊，每一塊就越小喔！', '💪 黃老師：六年一班，加油！',
         '🧮 黃老師：老師在黑板上算了幾題分數，要不要來幫我檢查？'],
       // 4 樓思源樓六年一班（406 室）教室前面，面向學生
@@ -1760,7 +1762,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '蔡老師', title: '六年二班導師', game: 'blackjack',
+      id: '3DS-046', name: '蔡老師', title: '六年二班導師', game: 'blackjack',
       hello: ['✌️ 蔡老師：今天也要開開心心的喔！', '📝 蔡老師：作業寫完要記得檢查，再交給老師！', '🧸 蔡老師：同學之間要互相幫忙！',
         '🃏 蔡老師：要不要跟老師玩一局撲克牌 21 點？順便練習加法！'],
       // 4 樓思源樓六年二班（407 室）教室前面，面向學生
@@ -1793,7 +1795,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '戴老師', title: '六年四班導師', game: 'pingpong', ppBack: '流完汗記得喝水，休息一下再上課！',
+      id: '3DS-048', name: '戴老師', title: '六年四班導師', game: 'pingpong', ppBack: '流完汗記得喝水，休息一下再上課！',
       hello: ['📸 戴老師：笑一個！老師幫你拍張照～', '🏃 戴老師：下課多出去走走，運動流汗身體好！', '🙌 戴老師：六年四班，一起加油！',
         '🏓 戴老師：要不要一起去地下室打桌球？', '🎭 戴老師：偶爾換個造型，換個心情！'],
       // 4 樓勤學樓六年四班（411 室）：跟五年一班一樣黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1832,7 +1834,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '丁老師', title: '六年五班導師', game: 'colors',
+      id: '3DS-049', name: '丁老師', title: '六年五班導師', game: 'colors',
       hello: ['🖐️ 丁老師：嗨！給老師一個擊掌！', '🌈 丁老師：每個人都有自己的顏色，都很棒喔！', '📖 丁老師：上課前，先把課本準備好！',
         '🎨 丁老師：要不要來玩「顏色對對碰」？猜猜看兩種顏色混在一起會變成什麼！'],
       // 4 樓勤學樓六年五班（412 室）：黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1865,7 +1867,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '林老師', title: '一年一班導師', game: 'zhuyin',
+      id: '3DS-022', name: '林老師', title: '一年一班導師', game: 'zhuyin',
       hello: ['🎒 林老師：小朋友早安！今天也要乖乖上課喔！', '✋ 林老師：要發言先舉手，老師叫到再說話！', '🧼 林老師：吃飯前要記得洗手喔！',
         '🔤 林老師：ㄅㄆㄇ都學會了嗎？來玩「注音符號大闖關」！'],
       // 2 樓勤學樓一年一班（220 室）：黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1898,7 +1900,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '闕老師', title: '一年三班導師', game: 'life',
+      id: '3DS-024', name: '闕老師', title: '一年三班導師', game: 'life',
       hello: ['😊 闕老師：小朋友好！見到人要記得打招呼喔！', '🚶 闕老師：走廊上要慢慢走，不要奔跑！', '🦷 闕老師：吃完東西記得刷牙、漱口！',
         '🏠 闕老師：要不要來挑戰「生活大考驗」？看看你是不是生活小達人！'],
       // 2 樓勤學樓一年三班（222 室）：黑板在西邊，老師站講台旁、面向東邊的學生
@@ -1931,7 +1933,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '周周老師', title: '星星班老師', game: 'puzzle3d',
+      id: '3DS-073', name: '周周老師', title: '星星班老師', game: 'puzzle3d',
       hello: ['🐢 周周老師：慢慢來沒關係！', '🤝 周周老師：我們一起做，加油～', '🧩 周周老師：要不要來玩立體拼圖？'],
       // 1F 幼兒園星星班（125 室）：白板在南牆，站在白板前、面向北邊的教室，前面那張小矮桌放立體拼圖
       places: [
@@ -1963,7 +1965,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '小粉老師', title: '太陽班老師', game: 'stack',
+      id: '3DS-067', name: '小粉老師', title: '太陽班老師', game: 'stack',
       hello: ['☀️ 小粉老師：早安！今天也是陽光滿滿的一天喔～', '🐘 小粉老師：疊疊樂要慢慢放、輕輕放，倒了也沒關係，我們再試一次！', '🧸 小粉老師：玩完記得把玩具送回家，它們也要休息喔。'],
       // 1F 幼兒園太陽班（126 室）：白板在南牆，站在白板前、面向教室
       places: [{ floor: '1F', where: '太陽班', game: true, at: () => { const r = rooms.find((x) => x.name === '太陽班'); return [r.cx + 0.3, r.m.z2 - 1.35, 0]; } }],
@@ -1993,7 +1995,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '雅如老師', title: '彩虹班老師', game: 'cubes',
+      id: '3DS-074', name: '雅如老師', title: '彩虹班老師', game: 'cubes',
       hello: ['🌈 雅如老師：歡迎來彩虹班！你最喜歡哪一個顏色呢？', '🧊 雅如老師：方塊可以疊高高、也可以排長長，想一想要怎麼拼？', '🙋 雅如老師：有不會的地方，舉手問老師就好囉。'],
       // 1F 幼兒園彩虹班（122 室）：白板在西牆，站在白板前、面向教室（東）
       places: [{ floor: '1F', where: '彩虹班', game: true, at: () => { const r = rooms.find((x) => x.name === '彩虹班'); return [r.m.x1 + 1.35, r.cz + 0.3, -Math.PI / 2]; } }],
@@ -2023,7 +2025,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '何何老師', title: '月亮班老師', game: 'beads',
+      id: '3DS-069', name: '何何老師', title: '月亮班老師', game: 'beads',
       hello: ['🌙 何何老師：你好呀，月亮班的小朋友都很有耐心喔。', '📿 何何老師：串珠要一顆一顆來，紅色、黃色、再一顆紅色……你發現規律了嗎？', '😴 何何老師：午睡時間到了就要安靜躺好，養足精神再來玩。'],
       // 1F 幼兒園月亮班（123 室）：白板在西牆，站在白板前、面向教室（東）
       places: [{ floor: '1F', where: '月亮班', game: true, at: () => { const r = rooms.find((x) => x.name === '月亮班'); return [r.m.x1 + 1.35, r.cz + 0.3, -Math.PI / 2]; } }],
@@ -2053,7 +2055,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '喵喵老師', title: '彩虹班老師', game: 'fold',
+      id: '3DS-068', name: '喵喵老師', title: '彩虹班老師', game: 'fold',
       hello: ['🐱 喵喵老師：歡迎！今天我們來摺紙，你想摺什麼？', '📐 喵喵老師：角對角、邊對邊，壓平一點，作品會更漂亮喔。', '🎁 喵喵老師：做好的作品可以帶回家送給爸爸媽媽。'],
       // 1F 幼兒園彩虹班：站在後面（東牆）綠色布告欄前、面向教室（西），跟雅如老師分開站
       places: [{ floor: '1F', where: '彩虹班', game: true, at: () => { const r = rooms.find((x) => x.name === '彩虹班'); return [r.m.x2 - 1.35, r.cz - 0.6, Math.PI / 2]; } }],
@@ -2083,7 +2085,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '高阿姨', title: '幼兒園廚房', game: 'cook',
+      id: '3DS-083', name: '高阿姨', title: '幼兒園廚房', game: 'cook',
       hello: ['🍲 高阿姨：今天的菜很好吃喔，都要吃光光！', '🥬 高阿姨：青菜也要吃，不可以挑食，身體才會長高高。', '🧼 高阿姨：吃飯前記得先洗手，吃完把碗放回來，謝謝你！'],
       // 1F 幼兒園中央廚房：站在北邊大灶前、面向中間的備料台
       places: [{ floor: '1F', where: '幼兒園中央廚房', game: true, at: () => { const r = rooms.find((x) => x.name === '幼兒園中央廚房'); return [r.cx + 2.2, r.m.z1 + 1.75, Math.PI]; } }],
@@ -2113,7 +2115,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '小靜老師', title: '星星班老師', game: 'darkchess',
+      id: '3DS-071', name: '小靜老師', title: '星星班老師', game: 'darkchess',
       hello: ['⭐ 小靜老師：星星班的小朋友，今天也要閃閃發亮喔！', '🧸 小靜老師：玩具要輪流玩，大家一起分享～', '🤫 小靜老師：說話小小聲，耳朵仔細聽。', '♟️ 小靜老師：要不要跟老師下暗棋？翻翻看是什麼棋子！'],
       // 1F 幼兒園星星班：站在後面（北牆）綠色布告欄前、面向教室，跟前面的周周老師分開
       places: [{ floor: '1F', where: '星星班', game: true, at: () => { const r = rooms.find((x) => x.name === '星星班'); return [r.cx - 0.6, r.m.z1 + 1.42, Math.PI]; } }],
@@ -2143,7 +2145,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '小米老師', title: '月亮班老師', game: 'shrink',
+      id: '3DS-072', name: '小米老師', title: '月亮班老師', game: 'shrink',
       hello: ['🌙 小米老師：哈囉！今天心情怎麼樣呀？', '🖍️ 小米老師：慢慢塗，不要塗出線外喔～', '🙌 小米老師：做完記得把彩色筆蓋子蓋好喔！', '🔥 小米老師：要不要來做熱縮片？放進烤箱會變小喔！'],
       // 1F 幼兒園月亮班：站在後面（東牆）綠色布告欄前、面向教室（西），跟前面的何何老師分開
       places: [{ floor: '1F', where: '月亮班', game: true, at: () => { const r = rooms.find((x) => x.name === '月亮班'); return [r.m.x2 - 1.35, r.cz - 0.6, Math.PI / 2]; } }],
@@ -2173,7 +2175,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '禎禎老師', title: '太陽班老師', game: 'bugs',
+      id: '3DS-070', name: '禎禎老師', title: '太陽班老師', game: 'bugs',
       hello: ['☀️ 禎禎老師：早安！記得跟爸爸媽媽說再見了嗎？', '🧥 禎禎老師：天氣變涼了，出去玩要穿外套喔！', '🍱 禎禎老師：吃飯要細嚼慢嚥，吃完再去玩～', '🔍 禎禎老師：拿起放大鏡，草叢裡藏著什麼小昆蟲呢？'],
       // 1F 幼兒園太陽班：站在後面（北牆）綠色布告欄前、面向教室，跟前面的小粉老師分開
       places: [{ floor: '1F', where: '太陽班', game: true, at: () => { const r = rooms.find((x) => x.name === '太陽班'); return [r.cx - 0.6, r.m.z1 + 1.42, Math.PI]; } }],
@@ -2203,7 +2205,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '球球老師', title: '太陽班老師', game: 'shadow',
+      id: '3DS-075', name: '球球老師', title: '太陽班老師', game: 'shadow',
       hello: ['☀️ 球球老師：太陽班的小朋友最棒了！', '💧 球球老師：玩完要記得喝水、上廁所喔。', '🧹 球球老師：用完的東西要放回原來的地方喔～', '🔦 球球老師：影子黑黑的，你猜得出來是什麼嗎？'],
       // 1F 幼兒園太陽班（使用者 10-28 更正）：站在教室中間走道（小粉老師在前面、禎禎老師在後面），面向窗戶那邊的桌子
       places: [{ floor: '1F', where: '太陽班', game: true, at: () => { const r = rooms.find((x) => x.name === '太陽班'); return [r.cx - 0.5, r.m.z2 - 4.37, -Math.PI / 2]; } }],
@@ -2233,7 +2235,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: 'Anya 老師', title: '白雲班老師', game: 'animalcall',
+      id: '3DS-077', name: 'Anya 老師', title: '白雲班老師', game: 'animalcall',
       hello: ['👋 Anya 老師：哈囉～小朋友早安！今天我們一起玩好不好？', '🙌 Anya 老師：玩具玩完要跟它說再見，放回家喔～', '👏 Anya 老師：我們一起拍拍手～拍拍手！', '🐶 Anya 老師：汪汪汪～是誰在叫呀？一起來聽聽看！'],
       // 1F 幼兒園白雲班（2 歲專班）：站在教室前段靠窗那邊、面向門口（西）
       places: [{ floor: '1F', where: '白雲班', game: true, at: () => { const r = rooms.find((x) => x.name.startsWith('白雲班')); return [r.cx + 2.0, r.m.z1 + 2.2, Math.PI / 2]; } }],
@@ -2263,7 +2265,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      name: '欣欣老師', title: '白雲班老師', game: 'toyhome',
+      id: '3DS-076', name: '欣欣老師', title: '白雲班老師', game: 'toyhome',
       hello: ['😊 欣欣老師：早安～跟老師說早安！', '🙌 欣欣老師：洗手手，搓搓搓，沖沖水～', '😴 欣欣老師：吃飽飽、睡飽飽，長高高！', '🧺 欣欣老師：玩具要回家囉，幫它們找一樣顏色的籃子！'],
       // 1F 幼兒園白雲班：站在教室後段靠窗那邊、面向門口（西），跟 Anya 老師分開
       places: [{ floor: '1F', where: '白雲班', game: true, at: () => { const r = rooms.find((x) => x.name.startsWith('白雲班')); return [r.cx + 2.0, r.m.z2 - 1.8, Math.PI / 2]; } }],
