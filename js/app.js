@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=377';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=377';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=377';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=377';
-import { buildCampusWall } from './wall.js?v=377';
-import { makeNPCS } from './npcs.js?v=377';
-import { makeGameInfo } from './game-info.js?v=377';
-import { SPORTS_DAY_ON } from './event-dates.js?v=377';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=377';
+import { PanoViewer } from './pano.js?v=378';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=378';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=378';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=378';
+import { buildCampusWall } from './wall.js?v=378';
+import { makeNPCS } from './npcs.js?v=378';
+import { makeGameInfo } from './game-info.js?v=378';
+import { SPORTS_DAY_ON } from './event-dates.js?v=378';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=378';
 
 /* =========================================================
  * 溪口國小 3D 校園
@@ -1676,10 +1676,7 @@ avatar.userData.setOutfit(wearing(avatar.userData.gender));
 avatar.scale.setScalar(AVATAR_SCALE);
 scene.add(avatar);
 
-function setGender(gender) {
-  try { localStorage.setItem(AVATAR_KEY, gender); } catch { /* 私密模式，忽略 */ }
-  const next = makeBlockPerson(gender);
-  next.userData.setOutfit(wearing(gender));
+function swapAvatar(next) {
   next.scale.setScalar(AVATAR_SCALE);
   next.rotation.copy(avatar.rotation);
   next.position.copy(avatar.position);
@@ -1688,7 +1685,37 @@ function setGender(gender) {
   avatar.traverse((o) => { o.geometry?.dispose(); });
   avatar = next;
   scene.add(avatar);
-  document.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('on', b.dataset.gender === gender));
+  document.querySelectorAll('[data-gender]').forEach((b) => b.classList.toggle('on', b.dataset.gender === (next.userData.npcId ? 'self' : next.userData.gender)));
+}
+function setGender(gender) {
+  try { localStorage.setItem(AVATAR_KEY, gender); } catch { /* 私密模式，忽略 */ }
+  const next = makeBlockPerson(gender);
+  next.userData.setOutfit(wearing(gender));
+  swapAvatar(next);
+}
+// 老師分身（docs/老師分身規劃.md）：老師登入後，信箱綁了 NPC 編號（Firebase online/staffLook）就可以用那位老師的造型。
+//   online.js 讀到編號後呼叫 setStaffLook；選「我的分身」或男／女學生記在這台電腦（預設用分身）。分身不換衣服。
+const SELF_KEY = 'campus-self-look';
+let staffNpc = null;
+const wantSelf = () => { try { return localStorage.getItem(SELF_KEY) !== '0'; } catch { return true; } };
+function makeSelfBody(n) {
+  const g = makeBlockNPC(n.look);
+  Object.assign(g.userData, { gender: savedGender() || 'boy', npcId: n.id, setOutfit() {} });   // gender 只給連線用（名牌規則要有）；衣服不換
+  return g;
+}
+function useSelf(on) {
+  try { localStorage.setItem(SELF_KEY, on ? '1' : '0'); } catch { /* 私密模式，忽略 */ }
+  if (on && staffNpc) swapAvatar(makeSelfBody(staffNpc));
+  else if (avatar.userData.npcId) setGender(savedGender() || 'boy');
+}
+function setStaffLook(id) {
+  const n = id ? NPCS.find((x) => x.id === id) : null;
+  if (n === staffNpc) return;
+  staffNpc = n || null;
+  const sb = document.querySelector('#chooser [data-gender="self"]');
+  if (sb) { sb.hidden = !staffNpc; sb.querySelector('img').src = staffNpc ? selfPreview() : ''; }
+  if (staffNpc && wantSelf()) { useSelf(true); toast(T(`🧑‍🏫 換成你的分身「${staffNpc.name}」了<br><small>想用學生造型：按上方「角色」選男／女學生</small>`, `🧑‍🏫 You are now your own avatar, ${staffNpc.name}.<br><small>To play as a student, open Character and pick Boy or Girl.</small>`)); }
+  else if (!staffNpc && avatar.userData.npcId) setGender(savedGender() || 'boy');
 }
 function setOutfit(kind, bbGirl) {
   try { localStorage.setItem(OUTFIT_KEY, kind); if (bbGirl) localStorage.setItem(BB_GIRL_KEY, bbGirl); } catch { /* 私密模式，忽略 */ }
@@ -1728,10 +1755,28 @@ function avatarPreviews(outfit = 'uniform', bbGirl = 'black') {
   return out;
 }
 
+let selfShot = null;
+function selfPreview() {                                     // 「我的分身」的大頭照（跟男女學生同一個角度）
+  if (!staffNpc) return '';
+  if (selfShot?.id === staffNpc.id) return selfShot.url;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(240, 300);
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight('#ffffff', '#c9bfae', 1.6));
+  const d = new THREE.DirectionalLight('#ffffff', 1.4); d.position.set(-2, 3, -4); sc.add(d);
+  const cam = new THREE.PerspectiveCamera(30, 240 / 300, 0.1, 50);
+  cam.position.set(-1.9, 2.0, -4.2); cam.lookAt(0, 1.15, 0);
+  const p = makeBlockNPC(staffNpc.look);
+  p.userData.limbs.armR.rotation.x = -0.5; p.userData.limbs.armR.rotation.z = 0.5;
+  sc.add(p); r.render(sc, cam);
+  selfShot = { id: staffNpc.id, url: r.domElement.toDataURL('image/png') };
+  r.dispose(); r.forceContextLoss();
+  return selfShot.url;
+}
 const previewCache = {};
 function showOutfitPreviews() {
   const o = savedOutfit(), bg = savedBbGirl(), imgs = (previewCache[o + bg] ||= avatarPreviews(o, bg));
-  document.querySelectorAll('#chooser [data-gender] img').forEach((img) => { img.src = imgs[img.closest('[data-gender]').dataset.gender]; });
+  document.querySelectorAll('#chooser [data-gender] img').forEach((img) => { const g = img.closest('[data-gender]').dataset.gender; img.src = g === 'self' ? selfPreview() : imgs[g]; });
 }
 function openChooser({ firstTime = false } = {}) {
   const ch = document.getElementById('chooser');
@@ -1756,12 +1801,13 @@ document.getElementById('chooser').addEventListener('click', (e) => {
   const gb = e.target.closest('[data-bbgirl]');
   if (gb) { setOutfit('basketball', gb.dataset.bbgirl); showOutfitPreviews(); return; }
   if (b) {
-    setGender(b.dataset.gender);
+    if (b.dataset.gender === 'self') useSelf(true);
+    else { if (avatar.userData.npcId) useSelf(false); setGender(b.dataset.gender); }
     ch.hidden = true;
     if (ch.dataset.first) {
       // 第一次選好角色：從校門口出發
       setMode('third');
-      const kid = b.dataset.gender === 'girl' ? '👧' : '👦';
+      const kid = b.dataset.gender === 'self' ? '🧑‍🏫' : b.dataset.gender === 'girl' ? '👧' : '👦';
       if (coverGo) {                                            // 在封面點了某棟樓：直接到那裡
         const [f, x, z, yaw] = coverGo.go();
         placeAt(f, x, z, yaw);
@@ -2556,7 +2602,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') { changeFloor(-1); currentStair = undefined; }
   if (e.code === 'KeyM') setMode(mode === 'bird' ? 'third' : 'bird');
   if (e.code === 'KeyV' && mode !== 'bird') setMode(mode === 'first' ? 'third' : 'first');
-  if (e.code === 'KeyC') { const g = savedGender() === 'girl' ? 'boy' : 'girl'; setGender(g); toast(g === 'girl' ? '👧 換成女學生' : '👦 換成男學生'); }
+  if (e.code === 'KeyC') { const g = avatar.userData.npcId ? savedGender() || 'boy' : savedGender() === 'girl' ? 'boy' : 'girl'; if (avatar.userData.npcId) useSelf(false); setGender(g); toast(g === 'girl' ? '👧 換成女學生' : '👦 換成男學生'); }
   if (e.code === 'Space' && (act.busy?.badminton || act.busy?.mash)) { e.preventDefault(); if (!e.repeat) doAction(); return; }   // 打羽球：空白鍵也是揮拍
   if (e.code === 'Space' && mode !== 'bird' && player.jump === 0) { player.vy = 4.2; e.preventDefault(); }
   if (e.code === 'KeyF' && e.repeat) return;
@@ -3879,7 +3925,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=377`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=378`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -6068,11 +6114,11 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109（&auto：選單先指到「自動播放」）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=377').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=378').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
-export { NPCS, findPath, busyNow, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
+export { NPCS, findPath, busyNow, setStaffLook, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
 window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalkable, renderer, scene, togglePerf, applyQuality, rooms, floors, player, nav, navigateTo, placeAt, cat, viewer, panoScenes, openPano, setMode, findPath, camera, orbit, keys, auto, walkTo, stairs, climbStairs, cam, camBlocked, act, SPOTS, doAction,
@@ -6081,6 +6127,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, movePlacesNPC, isWalk
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=377').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=377').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=377').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=378').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=378').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=378').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

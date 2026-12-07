@@ -281,6 +281,7 @@
     background: linear-gradient(#cfe8ff, #eaf5ff); border-radius: 14px; font-size: 18px; transition: transform .15s; }
   #chooser .choices button:hover { transform: translateY(-3px); }
   #chooser .choices button.on { outline: 4px solid #d32f2f; }
+  #chooser .choices button[hidden] { display: none; }
   #chooser .choices img { width: 100%; max-width: 200px; aspect-ratio: 4 / 5; object-fit: contain; }
   .style-pick { display: flex; gap: 8px; margin-top: 6px; }
   .style-pick button { flex: 1; padding: 8px; background: #eef1f4; }
@@ -969,6 +970,7 @@
     <div class="choices">
       <button data-gender="boy"><img alt="男學生" data-en-alt="Boy"><b data-en="Boy">男學生</b></button>
       <button data-gender="girl"><img alt="女學生" data-en-alt="Girl"><b data-en="Girl">女學生</b></button>
+      <button data-gender="self" hidden><img alt="我的分身" data-en-alt="My avatar"><b data-en="My avatar">我的分身</b></button>
     </div>
     <div class="keys" data-en="Tap the ground or minimap: walk there　<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk (<kbd>Shift</kbd> run, <kbd>Space</kbd> jump)<br>Drag: look around　<kbd>M</kbd> bird's-eye　<kbd>V</kbd> first/third person　<kbd>C</kbd> change character　<kbd>/</kbd> find a room　<kbd>F</kbd> interact">
       點地面或小地圖：自動走過去　<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走路（<kbd>Shift</kbd> 跑、<kbd>空白</kbd> 跳）<br>
@@ -1083,9 +1085,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=377" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=377"></script>
-<script src="js/pano-data.js?v=377"></script>
+<script src="js/boot.js?v=378" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=378"></script>
+<script src="js/pano-data.js?v=378"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>
