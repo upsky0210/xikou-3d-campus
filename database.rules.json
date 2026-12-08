@@ -82,7 +82,7 @@
             ".validate": "newData.val() === now"
           },
           "k": {
-            ".validate": "(auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val()"
+            ".validate": "(auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).exists() && (newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val() || newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val() + 'b')"
           },
           "$other": {
             ".validate": false

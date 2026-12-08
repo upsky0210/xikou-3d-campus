@@ -81,7 +81,7 @@ const rules = {
           o: { '.validate': 'newData.isString() && newData.val().length <= 24 && newData.val().matches(/^[-a-z]+$/)' },
           f: { '.validate': 'newData.isString() && newData.val().matches(/^[B1-5][1F]$/)' },
           t: { '.validate': 'newData.val() === now' },
-          k: { '.validate': `(${TEACHER} || ${STUDENT}) && newData.val() === root.child('online/staffLook/' + ${KEY}).val()` },   // 分身：只能是管理員綁在自己信箱的編號（老師 NPC 或特別造型 3DS-901 起；沒有這一欄＝學生造型）
+          k: { '.validate': `(${TEACHER} || ${STUDENT}) && root.child('online/staffLook/' + ${KEY}).exists() && (newData.val() === root.child('online/staffLook/' + ${KEY}).val() || newData.val() === root.child('online/staffLook/' + ${KEY}).val() + 'b')` },   // 分身：只能是管理員綁在自己信箱的編號，或它的第二個造型（編號後面加 b，例如 3DS-901b）；沒有這一欄＝學生造型
           $other: { '.validate': false },
         },
       },

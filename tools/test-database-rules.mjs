@@ -188,6 +188,8 @@ console.log('【老師分身（staffLook、k）】');
   db.write(boss, { [look(stu)]: '3DS-020' }, true);
   ok(!can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-901' }) })), '學生不能用沒綁給自己的編號');
   ok(can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-020' }) })) && db.canRead(stu, look(stu)), '管理員綁給學生的分身（特別造型）學生可以用、讀得到自己那一格');
+  ok(can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-020b' }) })) && !can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-021b' }) })) && !can(() => db.write(stu, { [P('s1')]: card({ k: '3DS-020c' }) })), '第二個造型（編號加 b）只能用自己的');
+  ok(!can(() => db.write(tea, { [P('t1')]: card({ n: '林老師', r: 't', k: 'nullb' }) })), '沒綁的人不能用 nullb 鑽漏洞');
   db.write(boss, { [look(t3)]: null });
   ok(!can(() => db.write(t3, { [P('t3')]: card({ n: '小美老師', r: 't', k: '3DS-010' }) })), '管理員取消綁定後就不能用');
 }

@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=382';
+import { poolWater } from './extras.js?v=384';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -2332,6 +2332,34 @@ export const SPECIAL_LOOKS = [
         'SSSSMMMMMMMMSSSS',
         'SSSSSSSSSSSSSSSS',
       ],
+    },
+    // 第二個造型（只有綁到 3DS-901 的人能選）：他喜歡的狐狸耳騎士英雄（依使用者 12-08 給的公仔照片，方塊化簡）。
+    //   白色狐狸耳頭盔、橘色大眼罩、黑色戰鬥服、白胸甲和護肩、橘色護膝護脛、腰帶扣。
+    alt: {
+      id: '3DS-901b', name: '狐狸騎士',
+      look: {
+        skin: '#1a1a1c', hair: '#f2f2f0', top: '#1f1f22', pants: '#1f1f22', shoe: '#18181a',
+        longSleeve: true, calm: true, rider: { white: '#f2f2f0', accent: '#e8561c' },
+        pal: { W: '#f2f2f0', O: '#e8561c', Y: '#ffa733', K: '#1a1a1c' },
+        face: [
+          'WWWWWWOWWOWWWWWW',
+          'WWWWWOOWWOOWWWWW',
+          'WWWWOOWWWWOOWWWW',
+          'WWWOOWWWWWWOOWWW',
+          'WWOOWWWOOWWWOOWW',
+          'WOOWWWOOOOWWWOOW',
+          'WOYYYOOWWOOYYYOW',
+          'WOYYYYOWWOYYYYOW',
+          'WWOYYYOWWOYYYOWW',
+          'KWWOOOWKKWOOOWWK',
+          'KKWWWWKKKKWWWWKK',
+          'KKKKKKKKKKKKKKKK',
+          'KKKKKKKOOKKKKKKK',
+          'KKKKKKKKKKKKKKKK',
+          'KKKKKKKKKKKKKKKK',
+          'KKKKKKKKKKKKKKKK',
+        ],
+      },
     },
   },
 ];

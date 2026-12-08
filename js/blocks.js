@@ -1132,6 +1132,27 @@ export function makeBlockNPC(look) {
     return p;
   };
   const legL = leg(-1), legR = leg(1);
+  if (look.rider) {                                          // 英雄戰鬥服（rider: { white, accent }）：狐狸耳頭盔、白色胸甲和護肩、白護腕、黑手套、橘色護膝和護脛、腰帶扣
+    const wm = cloth(look.rider.white || '#f2f2f0'), am = cloth(look.rider.accent || '#e8561c'), km = cloth('#1a1a1c'), sm = new THREE.MeshLambertMaterial({ color: '#c9ced4', emissive: '#333' });
+    [-1, 1].forEach((sx) => {
+      const eg = new THREE.Group(); eg.position.set(sx * 0.14, 1.78 - NECK, 0.02); eg.rotation.z = -sx * 0.25; hg.add(eg);   // 三角形狐狸耳：下寬上尖
+      box(eg, 0.17, 0.1, 0.12, wm, 0, 0.05, 0); box(eg, 0.11, 0.09, 0.1, wm, 0, 0.14, 0); box(eg, 0.05, 0.07, 0.08, wm, 0, 0.22, 0);
+      box(eg, 0.05, 0.15, 0.01, am, 0, 0.12, -0.065);
+    });
+    box(g, 0.44, 0.26, 0.04, wm, 0, 1.16, -0.155);            // 胸甲
+    box(g, 0.05, 0.03, 0.045, am, 0.14, 1.06, -0.16); box(g, 0.08, 0.03, 0.045, am, -0.1, 1.27, -0.16);
+    box(g, 0.48, 0.05, 0.29, km, 0, 0.84, 0); box(g, 0.16, 0.09, 0.04, sm, 0, 0.84, -0.15); box(g, 0.06, 0.06, 0.045, am, 0, 0.84, -0.16);   // 腰帶、扣環
+    for (const a of [armL, armR]) {
+      box(a, 0.27, 0.13, 0.29, wm, 0, -0.03, 0);              // 護肩
+      box(a, 0.05, 0.08, 0.02, am, 0, -0.03, -0.15);
+      box(a, 0.21, 0.13, 0.23, wm, 0, -0.42, 0);              // 護腕
+      box(a, 0.17, 0.12, 0.19, km, 0, -0.63, 0);              // 黑手套
+    }
+    for (const l of [legL, legR]) {
+      box(l, 0.24, 0.13, 0.09, am, 0, -0.3, -0.1);            // 護膝
+      box(l, 0.23, 0.1, 0.24, am, 0, -0.5, 0);                // 護脛
+    }
+  }
 
   if (look.cat) {                                            // 尾巴：從背後往上翹（會擺動）
     const tail = new THREE.Group(); tail.position.set(0, 0.78, 0.13); g.add(tail);

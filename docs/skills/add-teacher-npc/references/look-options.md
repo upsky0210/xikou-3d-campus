@@ -50,6 +50,9 @@
 - `belt` 皮帶
 - `sandals` 涼鞋（露出腳、兩條寬帶，顏色用 `shoe`）
 
+## 英雄服
+`rider: { white, accent }`：狐狸耳頭盔、白胸甲和護肩、白護腕、黑手套、橘色護膝護脛、腰帶扣（臉用 `pal`／`face` 畫面罩，加 `calm: true` 才不會換成大笑臉）。範例：`npcs.js` 的 `SPECIAL_LOOKS` 3DS-901b。
+
 ## 手上拿的
 `holdL` / `holdR`：左右手拿東西，例如 `'bouquet'`、`'bubbles'`。可以用哪些值要看 blocks.js 的 `holdItem`。右手（`holdR`）會舉起來揮手打招呼，會甩動的東西（提袋、小布袋）放 `holdL`。
 
