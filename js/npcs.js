@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=380';
+import { poolWater } from './extras.js?v=382';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -2296,3 +2296,42 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
     },
   ];
 }
+
+/* 特別造型：不站在校園裡、只當分身用（家長、學生的專屬分身）。編號從 3DS-901 起，程式裡只寫編號和暱稱；
+ *   信箱對照放在 Firebase online/staffLook（只有管理員能寫），不寫進程式。 */
+export const SPECIAL_LOOKS = [
+  {
+    id: '3DS-901', name: 'Anson', title: '',
+    look: {
+      // 依照片（12-08）：黑色厚瀏海蓋過眉毛、露齒大笑；淡紫色 T 恤，右下角一個黑線小圖案（翅膀愛心）；黑色籃球褲。
+      // 照片陽光太大眼睛瞇著，使用者說眼睛沒那麼小，畫一般大小。鞋子照片沒拍到，先用深灰。
+      skin: '#f0cdb0', hair: '#15110f', top: '#d8d4f4', pants: '#1c1c1f', shoe: '#3a3a3a',
+      shortHair: true, shorts: true,
+      teeDraw: (c) => {
+        c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
+        const x = 72, y = 100;
+        c.beginPath(); c.moveTo(x, y + 6); c.bezierCurveTo(x - 9, y - 1, x - 4, y - 7, x, y - 2); c.bezierCurveTo(x + 4, y - 7, x + 9, y - 1, x, y + 6); c.stroke();   // 愛心
+        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + s * 6, y - 1 + i * 2); c.lineTo(x + s * (13 - i), y - 4 + i * 3); c.stroke(); }   // 翅膀
+      },
+      pal: { H: '#15110f', h: '#2a221d', S: '#f0cdb0', B: '#15110f', E: '#1e130d', W: '#ffffff', N: '#ddae8c', M: '#b04a44', T: '#ffffff' },
+      face: [
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHHHHHHHHHHHH',
+        'HHHHHhHHHHHhHHHH',
+        'HSHHSHHSHHSHHSHH',
+        'HSSSSSSSSSSSSSSH',
+        'SSBBBSSSSSSBBBSS',
+        'SSSEESSSSSSEESSS',
+        'SSSEESSSSSSEESSS',
+        'SSSSSSSSSSSSSSSS',
+        'SSSSSSSNNSSSSSSS',
+        'SSSSSSSSSSSSSSSS',
+        'SSSMMMMMMMMMMSSS',
+        'SSSMTTTTTTTTMSSS',
+        'SSSSMMMMMMMMSSSS',
+        'SSSSSSSSSSSSSSSS',
+      ],
+    },
+  },
+];

@@ -5,11 +5,11 @@
    - 只在自己的畫面上播，不會同步給線上的同學
    本機測試：網址加 ?flashmob 會直接開始；或在主控台打 __flashmob.start() */
 import * as THREE from 'three';
-import { makeCrowd, TUG, makeRope } from './crowd.js?v=380';
-import { SPOTS } from './blocks.js?v=380';
-import { buildArch } from './field.js?v=380';
-import { SPORTS_DAY_ON } from './event-dates.js?v=380';
-import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark, gameState } from './app.js?v=380';
+import { makeCrowd, TUG, makeRope } from './crowd.js?v=382';
+import { SPOTS } from './blocks.js?v=382';
+import { buildArch } from './field.js?v=382';
+import { SPORTS_DAY_ON } from './event-dates.js?v=382';
+import { T, scene, floors, player, mode, setMode, makeLabel, toast, frameHooks, AVATAR_SCALE, act, cam, renderer, passMark, gameState } from './app.js?v=382';
 
 const C = window.CAMPUS, S = C.PX_PER_M, [OX, OY] = C.ORIGIN, TR = C.outdoor.track;
 const FX = (TR.center[0] - OX) / S, FZ = (TR.center[1] - OY) / S, FB = TR.size[1] / S / 2;   // 操場中心、南北半寬

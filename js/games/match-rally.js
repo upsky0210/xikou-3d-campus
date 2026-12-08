@@ -6,9 +6,9 @@
                            ms 漏接幾次, v 處理到對方第幾球, o 我站在哪（左右） }；兩台電腦照同一個時間、同一條拋物線畫球。
    邀請、場地、再比一局、斷線都在 match.js；跟老師打的單人版在 sports.js（參數 BAD、PP 跟這裡一樣）。 */
 import * as THREE from 'three';
-import { makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=380';
-import { T, WALL_T, rooms, groundAt, scene, player, avatar, placeAt, keys, joy, act, limbs, resetPose } from '../app.js?v=380';
-import { BAD, PP, makeNet, makePaddle } from './sports.js?v=380';
+import { makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=382';
+import { T, WALL_T, rooms, groundAt, scene, player, avatar, placeAt, keys, joy, act, limbs, resetPose } from '../app.js?v=382';
+import { BAD, PP, makeNet, makePaddle } from './sports.js?v=382';
 
 const WIN = 5;                           // 先得 5 分
 const SERVE_SEC = 1.8;                   // 一分結束後多久自動發球
