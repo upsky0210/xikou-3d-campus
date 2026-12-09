@@ -1,25 +1,34 @@
 /* ---------------- 🚨 防災演練（地震）第一階段：1F 電腦教室一（109） ----------------
    規劃：docs/防災演練規劃.md。平常不載入，按上方「🚨 演練」或網址 ?drill=109（加 &auto＝直接自動播放）才載入。
    流程：上課 → 地震警報＋畫面搖晃（按 F 趴下、掩護、穩住）→ 搖晃停止 → 老師宣布疏散：起立、雙手護頭、到前門排成一列 →
-         跟著阿喵老師走到操場（不語、不跑、不推、不回頭）→ 司令臺前集合、清點人數、看結果。
+         跟著帶隊老師走到操場（不語、不跑、不推、不回頭）→ 司令臺前集合、清點人數、看結果。
    兩種玩法：🧒 我來演練（你是其中一個學生：自己按 F 趴下、自己走到操場；跑步、推擠、超過老師、離開隊伍會被提醒）
              ▶️ 自動播放（評鑑展示：全部自動，你排在隊伍最後面，鏡頭跟著走）。
-   暫定：老師、廣播的話（SAY）等阿喵老師改寫；疏散路線（ROOMS 的 via：前門 → 敬業樓南側走廊 → 東側走廊 → 操場，不穿過中庭），
+   暫定：老師、廣播的話（SAY）之後再改寫；疏散路線（ROOMS 的 via：前門 → 敬業樓南側走廊 → 東側走廊 → 操場，不穿過中庭），
          之後換成學校實際的動線；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, NPCS, findPath } from './app.js?v=387';
-import { makeCrowd } from './crowd.js?v=387';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath } from './app.js?v=388';
+import { makeCrowd } from './crowd.js?v=388';
+import { makeBlockNPC } from './blocks.js?v=388';
 
-/* ---- 暫定的話（等阿喵老師改寫；🐱 是老師、📢 是學校廣播） ---- */
+// 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
+const DRILL_TEACHER = {
+  skin: '#f0cfb6', hair: '#1e1a18', top: '#a9c8e8', collar: '#ffffff', pants: '#3a3d44', shoe: '#3a3a3a', shortHair: true, longSleeve: true,
+  pal: { H: '#1e1a18', h: '#2e2826', S: '#f0cfb6', E: '#22140e', W: '#ffffff', N: '#ddb096', M: '#b0584e', T: '#ffffff' },
+  face: ['HHHHHHHHHHHHHHHH', 'HHHHHHHHHHHHHHHH', 'HHHHHHHHHHHHHHHH', 'HHHHHHHHHHHHHHHH', 'HSSSSSSSSSSSSSSH', 'HSSSSSSSSSSSSSSH', 'HSSSSSSSSSSSSSSH',
+    'HSSEEESSSSEEESSH', 'HSSEWESSSSEWESSH', 'HSSSSSSSSSSSSSSH', 'HSSSSSSNNSSSSSSH', 'HSSSSSSSSSSSSSSH', 'HSSSMMMMMMMMSSSH', 'HSSSSMTTTTMSSSSH',
+    'HSSSSSMMMMSSSSSH', 'HSSSSSSSSSSSSSSH'],
+};
+/* ---- 暫定的話（🧑‍🏫 是帶隊老師（哪位老師、哪間教室都可以帶隊，所以不寫名字）、📢 是學校廣播） ---- */
 const SAY = {
   alarm: ['📢 廣播：地震！地震！請立刻趴下、掩護、穩住！', '📢 PA: Earthquake! Drop, cover and hold on now!'],
-  duck: ['🐱 阿喵老師：大家躲到桌子旁邊，雙手護住頭！', '🐱 Ms. Meow: Get down next to your desk and cover your head!'],
-  hold: ['🐱 阿喵老師：穩住，不要動，等搖晃停下來。', '🐱 Ms. Meow: Hold on. Stay still until the shaking stops.'],
+  duck: ['🧑‍🏫 老師：大家躲到桌子旁邊，雙手護住頭！', '🧑‍🏫 Teacher: Get down next to your desk and cover your head!'],
+  hold: ['🧑‍🏫 老師：穩住，不要動，等搖晃停下來。', '🧑‍🏫 Teacher: Hold on. Stay still until the shaking stops.'],
   stop: ['📢 廣播：地震停止了。請各班老師帶領學生，依疏散路線到操場集合。', '📢 PA: The shaking has stopped. Teachers, lead your classes to the field.'],
-  line: ['🐱 阿喵老師：大家起立，雙手護住頭，到前門排成一列，跟著老師走！', '🐱 Ms. Meow: Stand up, cover your head, line up at the front door and follow me!'],
-  count: ['🐱 阿喵老師：大家都到了嗎？我來點名…', '🐱 Ms. Meow: Is everyone here? Let me count…'],
-  done: ['🐱 阿喵老師：全班到齊，大家做得很好！', '🐱 Ms. Meow: Everyone is here. Well done, class!'],
+  line: ['🧑‍🏫 老師：大家起立，雙手護住頭，到前門排成一列，跟著老師走！', '🧑‍🏫 Teacher: Stand up, cover your head, line up at the front door and follow me!'],
+  count: ['🧑‍🏫 老師：大家都到了嗎？我來點名…', '🧑‍🏫 Teacher: Is everyone here? Let me count…'],
+  done: ['🧑‍🏫 老師：全班到齊，大家做得很好！', '🧑‍🏫 Teacher: Everyone is here. Well done, class!'],
 };
 const say = (k) => T(...SAY[k]);
 
@@ -202,9 +211,9 @@ function start(id, demo, from = null) {
   });
   // 你：自動播放時排在最後一個；自己演練時有自己的路（顯示黃線）
   const me = walker([...own(mine), ...common], slotAt(nSlots - 1)), meTr = me.tr;
-  // 阿喵老師（真的那位 NPC，演練完放回原處）
-  const tch = NPCS.find((n) => n.name === '阿喵老師');
-  const home = tch ? { f: tch.f, x: tch.g.position.x, z: tch.g.position.z, yaw: tch.yaw } : null;
+  // 帶隊老師：演練時臨時做一位（不是校園裡的哪位老師；任何老師在任何教室都可以帶隊），演練完拿掉
+  const tch = { name: T('老師', 'Teacher'), title: T('帶隊老師', 'Lead teacher'), look: DRILL_TEACHER, g: makeBlockNPC(DRILL_TEACHER) };
+  const home = null;
   const teacher = walker([W(cfg.teacher.u, cfg.teacher.v), W(1.2, 3.3), ...common], [A[0], A[1] - 0.2]), tTr = teacher.tr;
   if (tch) tch.playing = true;
 
@@ -327,7 +336,7 @@ function start(id, demo, from = null) {
       } else {
         if (Lm) headPose(Lm);                                         // 走路時雙手一直護著頭（腳照常擺）
         checkMe(dt);
-        hudText(`🚶 ${T('雙手護頭，跟著黃線和阿喵老師走到操場', 'Cover your head and follow the yellow line and Ms. Meow to the field')}　⏱ ${sec1(evacT)}<br><small>${T('不語・不跑・不推・不回頭', 'No talking · No running · No pushing · Don’t turn back')}</small>`);
+        hudText(`🚶 ${T('雙手護頭，跟著黃線和老師走到操場', 'Cover your head and follow the yellow line and your teacher to the field')}　⏱ ${sec1(evacT)}<br><small>${T('不語・不跑・不推・不回頭', 'No talking · No running · No pushing · Don’t turn back')}</small>`);
         if (!me.done && Math.hypot(player.x - myslot[0], player.z - myslot[1]) < 1.1) {
           me.done = true; stat.sec = evacT; mark.visible = false;
           act.busy = busy;
@@ -442,7 +451,7 @@ function start(id, demo, from = null) {
     if (act.busy === busy) act.busy = null;
     if (gameState.duel === duel) gameState.duel = null;
     avatar.rotation.x = 0; avatar.rotation.order = prevOrder; player.jump = 0; resetPose();
-    if (tch) { tch.playing = false; tch.g.rotation.x = 0; zero(tch.g.userData.limbs); if (home) placeNPC(tch, home.f, home.x, home.z, home.yaw); }
+    if (tch) { tch.g.parent?.remove(tch.g); tch.label?.parent?.remove(tch.label); }   // 臨時的帶隊老師拿掉
     if (goBack) placeAt(back.f, back.x, back.z, back.yaw);
     if (mode !== prevMode) setMode(prevMode);
   }
