@@ -917,9 +917,15 @@ export function makeBlockNPC(look) {
   if (look.buttons) for (const y of [0.92, 0.78]) box(g, 0.04, 0.04, 0.015, new THREE.MeshLambertMaterial({ color: look.buttons, emissive: '#5a4300' }), 0.09, y, -0.137);
   if (look.badge) look.badge.forEach((c, i) => box(g, 0.1, 0.018, 0.012, cloth(c), 0.13, 1.16 - i * 0.018, -0.136));   // 胸章
   if (look.hoodie) {                                        // 連帽 T：背後的帽子、白色抽繩、前面大口袋
-    box(g, 0.4, 0.2, 0.1, top, 0, 1.25, 0.17);
-    for (const x of [-0.06, 0.06]) box(g, 0.02, 0.16, 0.012, cloth(look.hoodie), x, 1.18, -0.136);
-    box(g, 0.3, 0.13, 0.015, cloth(look.pocket || '#a8161f'), 0, 0.8, -0.137);
+    if (look.openShirt) {                                   // 敞開的連帽外套（搭配 openShirt）：帽子是外套的顏色、抽繩垂在兩片前襟上、口袋分在左右兩片
+      box(g, 0.4, 0.2, 0.1, cloth(look.openShirt), 0, 1.25, 0.17);
+      for (const x of [-0.125, 0.125]) box(g, 0.02, 0.22, 0.012, cloth(look.hoodie), x, 1.15, -0.144);
+      if (look.pocket) for (const x of [-0.165, 0.165]) box(g, 0.1, 0.13, 0.012, cloth(look.pocket), x, 0.82, -0.143);
+    } else {
+      box(g, 0.4, 0.2, 0.1, top, 0, 1.25, 0.17);
+      for (const x of [-0.06, 0.06]) box(g, 0.02, 0.16, 0.012, cloth(look.hoodie), x, 1.18, -0.136);
+      box(g, 0.3, 0.13, 0.015, cloth(look.pocket || '#a8161f'), 0, 0.8, -0.137);
+    }
   }
   if (look.zip) box(g, 0.02, 0.5, 0.01, cloth(look.zip), 0, 1.0, -0.135);          // 外套拉鍊
   if (look.sushi) {                                         // 胸前的不織布壽司拼貼（淺藍底、鮭魚、玉子燒、海苔捲）
@@ -957,7 +963,7 @@ export function makeBlockNPC(look) {
   if (look.topStripes) for (const y of [0.86, 1.0, 1.14]) box(g, 0.47, look.stripeH || 0.035, 0.27, cloth(look.topStripes), 0, y, 0);   // 毛衣上的橫條紋（stripeH：條紋粗細）
   if (look.necklace) {                                      // 細繩項鍊：深色繩子繞過脖子到胸前，下面一顆圓墜子
     for (const sd of [-1, 1]) { const b = box(g, 0.015, 0.2, 0.01, cloth(look.necklace), sd * 0.05, 1.2, -0.135); b.rotation.z = sd * 0.35; }
-    box(g, 0.05, 0.05, 0.014, cloth('#1a1a1a'), 0, 1.07, -0.138);
+    box(g, 0.05, 0.05, 0.014, cloth(look.pendant || '#1a1a1a'), 0, 1.07, -0.138);   // pendant：墜子顏色
   }
   if (look.lanyard) {                                       // 識別證：掛繩斜斜到胸前、白色卡片
     for (const sd of [-1, 1]) { const b = box(g, 0.03, 0.3, 0.012, cloth(look.lanyard), sd * 0.075, 1.15, -0.136); b.rotation.z = sd * 0.25; }

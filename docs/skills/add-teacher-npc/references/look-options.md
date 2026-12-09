@@ -25,7 +25,7 @@
 - 格子布：`plaid: [底色, 寬格線, 細格線]`，上衣、袖子、裙子（`skirt`／`shortSkirt`）都用同一塊布（格子襯衫、格子洋裝）
 - 外套、背心：
   - `openShirt` 敞開穿的外套或襯衫（顏色）。`top` 會變成裡面那件。
-  - `zip` 拉鍊、`hoodie` 連帽（`pocket` 口袋顏色）
+  - `zip` 拉鍊、`hoodie` 連帽（`pocket` 口袋顏色）。`hoodie` 搭配 `openShirt` 就是敞開的連帽外套：帽子是外套色、抽繩在前襟、口袋分兩半（林老師）
   - `vest: [背心色, 滾邊色]`、`haori` 和服外褂
   - `heartJacket: { trim, heart }` 搭配 `openShirt`：前襟白邊、肩膀前面白色拼接、袖子白斜紋、散布小愛心（王老師）
 - 印字、圖案：
@@ -34,7 +34,7 @@
   - `teeImg: { front, back }` 班服圖片，放在 `site/img/…`，要使用者給的設計稿。
   - `print` 線條圖案、`bear` 小熊、`minis` 一排小圖案、`sushi`
 - 配件：
-  - `tie` 領帶、`badge` 胸章、`lanyard` 識別證、`necklace` 項鍊、`whistle` 哨子
+  - `tie` 領帶、`badge` 胸章、`lanyard` 識別證、`necklace` 項鍊（`pendant` 墜子顏色）、`whistle` 哨子
   - `shades` 領口的太陽眼鏡、`camera` 相機、`hanky` 手帕
   - `scarf: [主色, 垂下那端的顏色]` 圍巾、`scarfSpots` 豹紋斑點顏色
   - `neckerchief` 領巾、`bag` 斜背包顏色

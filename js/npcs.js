@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=385';
+import { poolWater } from './extras.js?v=386';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -513,10 +513,10 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       ],
       look: {
         // 依照片：黑色長直髮過肩（中分、額頭露出）、淺色細框眼鏡、露齒的笑容；黑色上衣（領口一圈小亮珠），
-        //   外面敞開穿黑色外套（白色拉鍊邊、肩膀白色拼接、袖子白條紋、散布白色小愛心）、淺粉紅色後背包、深藍色牛仔直筒褲、米白色運動鞋
-        //   （照片上的識別證依使用者交代不做）
+        //   外面敞開穿黑色外套（白色拉鍊邊、肩膀白色拼接、袖子白條紋、散布白色小愛心）、深藍色牛仔直筒褲、米白色運動鞋
+        //   （照片上的識別證、後背包依使用者交代不做）
         skin: '#f2d2bc', hair: '#141112', top: '#161618', pants: '#2a3a5e', shoe: '#ece6da',
-        longHair: true, longSleeve: true, openShirt: '#1c1c20', sleeve: '#1c1c20', heartJacket: { trim: '#f2f0ec' }, beadNeck: '#e8e8ee', backpack: '#ecc6c8',
+        longHair: true, longSleeve: true, openShirt: '#1c1c20', sleeve: '#1c1c20', heartJacket: { trim: '#f2f0ec' }, beadNeck: '#e8e8ee',
         pal: { H: '#141112', h: '#2a2426', S: '#f2d2bc', K: '#c09a9a', E: '#24140e', W: '#ffffff', B: '#efb0a8', N: '#e2b49e', M: '#bf5660', T: '#ffffff' },
         face: [
           'HHHHHHHHHHHHHHHH',
@@ -534,6 +534,43 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
           'HHSSSSSSSSSSSSHH',
           'HHSSMTTTTTTMSSHH',
           'HHHSSMMMMMMSSHHH',
+          'HHHHSSSSSSSSHHHH',
+        ],
+      },
+    },
+    {
+      id: '3DS-088', name: '林老師', title: '總務主任', game: 'finance',
+      hello: ['🔧 林老師：桌椅壞了、燈不亮，跟總務處說，我們馬上來處理！', '💡 林老師：隨手關燈、關水龍頭，省電省水大家一起來！',
+        '🌱 林老師：愛惜公物，學校就是我們大家共同的家喔！', '😊 林老師：每天開開心心來上學，就是主任最大的心願！',
+        '💰 林老師：要不要來挑戰「聰明理財小達人」？'],
+      // 1 樓總務處：站在中間兩區屏風座位北邊的空地（長桌東南邊），面向東邊北側那扇門
+      places: [
+        { floor: '1F', where: '總務處', game: true, at: () => { const r = rooms.find((x) => x.name === '總務處'); return [r.cx + 0.3, r.m.z2 - 6.1, -Math.PI / 2]; } },
+      ],
+      look: {
+        // 依照片：深棕色及肩直髮（旁分、順著臉）、溫柔的笑容（露一點牙）；深紫色羅紋上衣、銀色細項鍊（小墜子），
+        //   外面敞開穿藍色連帽刷毛外套（白色抽繩）、淺藍色直筒牛仔褲、銀色運動鞋
+        //   （照片上的識別證、背包依使用者交代不做；左手拿的手機太小沒做）
+        skin: '#f3d5c2', hair: '#2b1d19', top: '#4e3a66', pants: '#8fb0d4', shoe: '#c9cdd3',
+        lob: true, longSleeve: true, openShirt: '#3f82d2', sleeve: '#3f82d2', hoodie: '#f4f4f2', pocket: '#3a78c4',
+        necklace: '#c9ccd2', pendant: '#e4e6ea',
+        pal: { H: '#2b1d19', h: '#3d2a24', S: '#f3d5c2', E: '#24150f', W: '#ffffff', B: '#efb2a8', N: '#e3b8a2', M: '#c0606a', T: '#ffffff' },
+        face: [
+          'HHHHHHHHHHHHHHHH',
+          'HHHHHHHHHHHHHHHH',
+          'HHHHHHHHHhHHHHHH',
+          'HHHHHHHHSSSHHHHH',
+          'HHHHHHSSSSSSSHHH',
+          'HHHHSSSSSSSSSSHH',
+          'HHHSSSSSSSSSSSHH',
+          'HHSSSSSSSSSSSSHH',
+          'HHSEEWSSSSEEWSHH',
+          'HHSSSSSSSSSSSSHH',
+          'HHSSSSSNNSSSSSHH',
+          'HHBBSSSSSSSSBBHH',
+          'HHSSSSSSSSSSSSHH',
+          'HHSSSMTTTTMSSSHH',
+          'HHHSSSMMMMSSSHHH',
           'HHHHSSSSSSSSHHHH',
         ],
       },

@@ -1,9 +1,9 @@
 /* 幼兒園與各科老師的題庫小遊戲（kgPlay、mcGame）
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=385';
-import { useSheet, threeChoice } from './bank.js?v=385';
-import { p3dGroup, p3dImage } from './puzzle3d.js?v=385';
-import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=385';
+import { faceTeacher } from './common.js?v=386';
+import { useSheet, threeChoice } from './bank.js?v=386';
+import { p3dGroup, p3dImage } from './puzzle3d.js?v=386';
+import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=386';
 
 /* ---------------- 幼兒園小遊戲（共用一個面板 #kg）：動物疊疊樂（小粉老師）、空間方塊（雅如老師）、串珠遊戲（何何老師）、
    摺紙遊戲（喵喵老師）、炒菜遊戲（高阿姨）。每個遊戲只寫自己的玩法，開始／結束／Esc／紀錄交給 kgPlay ---------------- */
@@ -63,7 +63,7 @@ function kgPlay(n, G) {
   G.start(ctx);
 }
 const KG_GAMES = { get stack() { return KG_STACK; }, get cubes() { return KG_CUBES; }, get beads() { return KG_BEADS; }, get fold() { return KG_FOLD; }, get cook() { return KG_COOK; },
-  get darkchess() { return KG_DARKCHESS; }, get shrink() { return KG_SHRINK; }, get bugs() { return KG_BUGS; }, get animalcall() { return KG_ANIMALCALL; }, get toyhome() { return KG_TOYHOME; }, get shadow() { return KG_SHADOW; }, get farm() { return KG_FARM; }, get prep() { return KG_PREP; }, get mood() { return KG_MOOD; }, get library() { return KG_LIB; }, get notes() { return KG_NOTES; }, get weather() { return KG_WEATHER; }, get tones() { return KG_TONES; }, get add4() { return KG_ADD4; }, get perim() { return KG_PERIM; }, get factor() { return KG_FACTOR; }, get arith() { return KG_ARITH; }, get punct() { return KG_PUNCT; }, get length() { return KG_LENGTH; }, get healthqa() { return KG_HEALTH; }, get quickpick() { return KG_QUICK; }, get pop() { return KG_POP; }, get coins() { return KG_COINS; }, get times() { return KG_TIMES; }, get food6() { return KG_FOOD6; }, get rhetoric() { return KG_RHETORIC; }, get weave() { return KG_WEAVE; }, get go() { return KG_GO; }, get gomoku() { return KG_GOMOKU; }, get cut() { return KG_CUT; }, get decimal() { return KG_DECIMAL; }, get shapes() { return KG_SHAPES; }, get throw() { return KG_THROW; }, get units() { return KG_UNITS; }, get geo() { return KG_GEO; }, get reply() { return KG_REPLY; } };
+  get darkchess() { return KG_DARKCHESS; }, get shrink() { return KG_SHRINK; }, get bugs() { return KG_BUGS; }, get animalcall() { return KG_ANIMALCALL; }, get toyhome() { return KG_TOYHOME; }, get shadow() { return KG_SHADOW; }, get farm() { return KG_FARM; }, get prep() { return KG_PREP; }, get mood() { return KG_MOOD; }, get library() { return KG_LIB; }, get notes() { return KG_NOTES; }, get weather() { return KG_WEATHER; }, get tones() { return KG_TONES; }, get add4() { return KG_ADD4; }, get perim() { return KG_PERIM; }, get factor() { return KG_FACTOR; }, get arith() { return KG_ARITH; }, get punct() { return KG_PUNCT; }, get length() { return KG_LENGTH; }, get healthqa() { return KG_HEALTH; }, get quickpick() { return KG_QUICK; }, get pop() { return KG_POP; }, get coins() { return KG_COINS; }, get times() { return KG_TIMES; }, get food6() { return KG_FOOD6; }, get rhetoric() { return KG_RHETORIC; }, get weave() { return KG_WEAVE; }, get go() { return KG_GO; }, get gomoku() { return KG_GOMOKU; }, get cut() { return KG_CUT; }, get decimal() { return KG_DECIMAL; }, get shapes() { return KG_SHAPES; }, get throw() { return KG_THROW; }, get units() { return KG_UNITS; }, get geo() { return KG_GEO; }, get reply() { return KG_REPLY; }, get finance() { return KG_FINANCE; } };
 const kgCanvas = (ctx, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; ctx.stage.innerHTML = ''; ctx.stage.appendChild(cv); return cv; };
 
 /* ---- 九九乘法（趙老師，二年一班）：程式出題，一回 8 題、每題 4 個選項；前 3 題只出 2、3、5 的乘法。
@@ -1374,6 +1374,36 @@ const KG_REPLY = mcGame({
   key: 'campus-reply-best', title: ['🗣️ 英文對話接龍', '🗣️ English Q&A'], label: ['🗣️ 英文對話接龍…', '🗣️ English Q&A…'], icon: '🗣️', items: REPLY_ITEMS,
   intro: () => T('聽問句，選出最合適的回答！點圖示可以再聽一次。', 'Listen and pick the best answer! Tap the picture to hear it again.'),
   good: '對答如流，你可以跟外國朋友聊天了！', keep: '說錯也沒關係，多聽多說，下次一定更棒！',
+});
+
+/* ---- 聰明理財小達人（林老師，總務主任，1 樓總務處）：高年級社會的「理財、儲蓄、消費」：需要與想要、預算、利息、比價、發票、
+   消費者保護、機會成本、繳稅；三選一，一回 5 題 ---- */
+const FINANCE_ITEMS = [
+  { e: '🎒', q: '下面哪一個是「需要」，不是「想要」？', a: ['上學要用的鉛筆', '最新款的遊戲卡', '限量版公仔'], why: '生活或學習一定要用的東西是「需要」；有了會很開心、沒有也沒關係的是「想要」。先滿足需要，再考慮想要。' },
+  { e: '🏦', q: '把錢存在銀行，銀行會另外給你什麼？', a: ['利息', '手續費', '罰款'], why: '銀行用大家存的錢去放款，所以會付給存款的人「利息」。' },
+  { e: '📝', q: '「預算」是什麼意思？', a: ['事先計畫好錢要怎麼用', '把錢一次花光', '跟別人借錢來用'], why: '預算就是花錢前先想好：有多少錢、要買什麼、各花多少，才不會亂花。' },
+  { e: '🧴', q: '同一種洗髮精，哪一種買法最划算？', a: ['500 毫升賣 100 元', '200 毫升賣 50 元', '100 毫升賣 30 元'], why: '比「單位價格」：每毫升分別是 0.2 元、0.25 元、0.3 元，500 毫升那瓶最便宜（但也要用得完才划算喔）。' },
+  { e: '🐷', q: '每個月存 200 元零用錢，一年（12 個月）可以存多少？', a: ['2400 元', '1200 元', '2000 元'], why: '200 × 12 ＝ 2400 元。每個月存一點，一年下來就很可觀！' },
+  { e: '📈', q: '存 1000 元，年利率 1%，一年後大約可以拿到多少利息？', a: ['10 元', '100 元', '1 元'], why: '1000 × 1% ＝ 1000 × 0.01 ＝ 10 元。' },
+  { e: '🧮', q: '有 500 元預算，買了 180 元的書和 150 元的文具，還剩多少？', a: ['170 元', '230 元', '330 元'], why: '先算花了 180 ＋ 150 ＝ 330 元，再算 500 － 330 ＝ 170 元。' },
+  { e: '🧾', q: '買東西索取統一發票，有什麼好處？', a: ['可以對獎，也讓商店確實繳稅', '可以退回一半的錢', '下次買東西免費'], why: '統一發票可以對獎，政府也能確實收到商店該繳的稅，用來做公共建設。' },
+  { e: '💳', q: '用信用卡買東西，其實是怎麼一回事？', a: ['銀行先幫你付，之後要把錢還給銀行', '東西就不用付錢了', '商店會送你錢'], why: '信用卡是銀行先代付，之後一定要按時還錢；沒按時還還要付利息，所以不能亂刷。' },
+  { e: '🏷️', q: '食品包裝上的「有效日期」代表什麼？', a: ['在這天以前吃比較安全', '這天才做好', '這天開始打折'], why: '有效日期是建議在這天以前食用；買東西時記得看日期、成分和標示。' },
+  { e: '📢', q: '買到有問題的商品，可以向誰申訴？', a: ['消費者保護單位（例如撥 1950 專線）', '氣象局', '郵局'], why: '消費者有權利申訴，可以先找商店處理，也可以撥 1950 消費者服務專線。記得保留發票或收據。' },
+  { e: '🎁', q: '商店寫「買一送一」，聰明的消費者應該先做什麼？', a: ['想想自己是不是真的需要', '馬上多買幾組', '不看價錢直接買'], why: '再便宜，買了用不到也是浪費。先想「需不需要」，再比價。' },
+  { e: '🪙', q: '拿到零用錢，哪一種做法是好習慣？', a: ['先存下一部分，再計畫怎麼花', '拿到馬上花光', '全部借給同學'], why: '先存再花：拿到錢先存一部分，剩下的照計畫使用。' },
+  { e: '💵', q: '臺灣日常使用的錢叫做什麼？', a: ['新臺幣', '人民幣', '日圓'], why: '臺灣使用的貨幣是新臺幣（NT$），由中央銀行發行。' },
+  { e: '🍪', q: '只有 100 元，買了漫畫就買不了餅乾；被放棄的餅乾叫做？', a: ['機會成本', '利息', '發票'], why: '做選擇時，被放棄的那個選項就是「機會成本」。每次選擇都要想一想哪個比較值得。' },
+  { e: '🏫', q: '大家繳的稅，主要用在哪裡？', a: ['蓋學校、修馬路等公共建設和服務', '只給收稅的人當薪水', '存起來都不用'], why: '稅收用在教育、交通、醫療、國防等公共建設和服務，讓大家都受益。' },
+  { e: '🛡️', q: '在網路上買東西，要注意什麼？', a: ['選有信用的商店，不隨便給個人資料', '把密碼告訴客服人員', '越便宜一定越好'], why: '網路購物要選有信用的商店、不洩漏密碼和個資；太便宜的要小心是詐騙。' },
+  { e: '🔐', q: '為什麼把錢存在銀行比放在家裡好？', a: ['比較安全，還有利息', '銀行會幫你把錢花掉', '放在銀行的錢會越來越少'], why: '存在銀行不怕遺失或被偷，還能得到利息。' },
+  { e: '♻️', q: '「綠色消費」是指什麼？', a: ['選擇環保、可以重複使用的商品', '只買綠色的東西', '一次買最多的東西'], why: '綠色消費是選擇環保標章、可重複使用、少包裝的商品，對地球比較友善。' },
+  { e: '🧺', q: '二手市集、交換物品有什麼好處？', a: ['物盡其用，減少浪費', '東西一定是全新的', '可以拿了不用交換'], why: '不用的東西給需要的人繼續用，可以省錢又減少浪費。' },
+];
+const KG_FINANCE = mcGame({
+  key: 'campus-finance-best', title: ['💰 聰明理財小達人', '💰 Smart Money Quiz'], label: ['💰 聰明理財小達人…', '💰 Smart Money…'], icon: '💰', items: FINANCE_ITEMS,
+  intro: () => T('存錢、花錢、比價格，你是聰明的消費者嗎？', 'Saving, spending, comparing prices. Are you a smart shopper?'),
+  good: '你是聰明理財小達人，以後一定很會管錢！', keep: '理財要慢慢學，先從存零用錢開始吧！',
 });
 
 /* ================= B1 交通安全教室的三個小遊戲（沒有老師，主人是「溪口巴士」或「體操墊」，所以用 pseudoHost 假裝成一位 NPC） ================= */

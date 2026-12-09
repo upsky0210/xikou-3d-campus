@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=385';
-import { trafficBasement } from './basement.js?v=385';
-import { hallThemeWall, hallXmas } from './hall.js?v=385';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=385';
+import { Batch, mat, SPOTS } from './blocks.js?v=386';
+import { trafficBasement } from './basement.js?v=386';
+import { hallThemeWall, hallXmas } from './hall.js?v=386';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=386';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
