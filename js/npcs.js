@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=388';
+import { poolWater } from './extras.js?v=389';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -1773,7 +1773,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
     {
       id: '3DS-089', name: '尹老師', title: '學務主任',
       hello: ['📺 尹老師：明天颱風有沒有放假，小朋友記得回家看電視', '📢 尹老師：升旗典禮要準時集合喔！',
-        '🏃 尹老師：下課多到操場動一動，身體才會健康！', '🙋 尹老師：有任何事情，都可以來學務處找老師幫忙！'],
+        '🏃 尹老師：下課多到操場動一動，身體才會健康！'],
       // 1 樓學務處：會議桌東邊那個單獨座位（主任座位）東邊、東牆高櫃前，面向南邊的走道；沒有小遊戲
       places: [
         { floor: '1F', where: '學務處', at: () => { const r = rooms.find((x) => x.name === '學務處'); return [r.m.x1 + 7.0, r.m.z1 + 2.4, Math.PI]; } },

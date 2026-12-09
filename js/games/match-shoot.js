@@ -3,8 +3,8 @@
    同步：每個人只送自己的 { h: 投進沒（'1' 進、'0' 沒進，一球一個字）, e: 最後一球差多少 }；對方電腦照著重播那一球。
    單數局邀請的人（a）先投，雙數局被邀請的人（b）先投。 */
 import * as THREE from 'three';
-import { SPOTS } from '../blocks.js?v=388';
-import { T, isWalkable, groundAt, act, powerBox, ball, resetPose, spotFloor, startShot, shoot, toast, placeAt, scene, AVATAR_SCALE } from '../app.js?v=388';
+import { SPOTS } from '../blocks.js?v=389';
+import { T, isWalkable, groundAt, act, powerBox, ball, resetPose, spotFloor, startShot, shoot, toast, placeAt, scene, AVATAR_SCALE } from '../app.js?v=389';
 
 const N = 5, EXTRA = 3;                                  // 一人 5 球；平手加賽最多 3 輪（一人一球）
 const TURN_SEC = 45, WARN_SEC = 30, WAIT_SEC = 60;       // 輪到自己多久不投就結束（30 秒先提醒）；等對方多久沒動靜就結束

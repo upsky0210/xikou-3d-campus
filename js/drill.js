@@ -8,9 +8,9 @@
          之後換成學校實際的動線；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath } from './app.js?v=388';
-import { makeCrowd } from './crowd.js?v=388';
-import { makeBlockNPC } from './blocks.js?v=388';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath } from './app.js?v=389';
+import { makeCrowd } from './crowd.js?v=389';
+import { makeBlockNPC } from './blocks.js?v=389';
 
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
 const DRILL_TEACHER = {
