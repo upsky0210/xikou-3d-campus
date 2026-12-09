@@ -37,7 +37,7 @@ export function makeGameInfo(T) {
     weave: [['紙編織杯墊', 'Paper Weaving'], 'campus-weave-best', (v) => T(`${v} 顆星`, `${v} star(s)`)],
     add4: [['四位數的加減法', '4-Digit Add & Subtract'], 'campus-add4-best', ans],
     tones: [['注音聲調大挑戰', 'Zhuyin Tones'], 'campus-tones-best', ans],
-    units: [['數學單位量詞大考驗', 'Math Units Quiz'], 'campus-units-best', ans], geo: [['臺灣地理大考驗', 'Taiwan Geography Quiz'], 'campus-geo-best', ans],
+    units: [['數學單位量詞大考驗', 'Math Units Quiz'], 'campus-units-best', ans], geo: [['臺灣地理大考驗', 'Taiwan Geography Quiz'], 'campus-geo-best', ans], reply: [['英文對話接龍', 'English Q&A'], 'campus-reply-best', ans],
     fraction: [['分數計算', 'Fractions'], 'campus-fraction-best', ans], life: [['生活大考驗', 'Everyday Life Quiz'], 'campus-life-best', ans],
     puzzle3d: [['立體拼圖', '3D Puzzle'], 'campus-p3d-best', (v) => T(`一次就拼對 ${v} 個`, `${v} right on the first try`)],
     times: [['九九乘法', 'Times Tables'], 'campus-times-best', ans],

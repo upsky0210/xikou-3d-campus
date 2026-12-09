@@ -27,6 +27,7 @@
   - `openShirt` 敞開穿的外套或襯衫（顏色）。`top` 會變成裡面那件。
   - `zip` 拉鍊、`hoodie` 連帽（`pocket` 口袋顏色）
   - `vest: [背心色, 滾邊色]`、`haori` 和服外褂
+  - `heartJacket: { trim, heart }` 搭配 `openShirt`：前襟白邊、肩膀前面白色拼接、袖子白斜紋、散布小愛心（王老師）
 - 印字、圖案：
   - `teeText: { lines: [['Light Up', 17, 46], ['TAIWAN', 18, 68]], ink }` T 恤前面印字。每行是 [文字, 字級, y]，畫布 92×120。
   - `teeDraw: (c) => {…}` 衣服前面的圖案自己畫（畫布 92×120，底色已塗好 `top`）。
@@ -39,6 +40,7 @@
   - `neckerchief` 領巾、`bag` 斜背包顏色
   - `phone: [背帶色, 手機殼色]` 手機斜背帶、`tote` 右肩側背大袋子
   - `yoke` 幼兒園制服色塊
+  - `beadNeck` 領口一圈小亮珠（珠子顏色）、`backpack` 後背包（顏色；肩帶在胸前、包在背後）
 
 ## 下半身
 - 裙子：

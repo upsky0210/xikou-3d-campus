@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=384';
+import { poolWater } from './extras.js?v=385';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -496,6 +496,42 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
           'HHSSSSSNNSSSSSHH',
           'HHBBSSSSSSSSBBHH',
           'HHSSMMMMMMMMSSHH',
+          'HHSSMTTTTTTMSSHH',
+          'HHHSSMMMMMMSSHHH',
+          'HHHHSSSSSSSSHHHH',
+        ],
+      },
+    },
+    {
+      id: '3DS-087', name: '王老師', title: '教務主任', game: 'reply',
+      hello: ['😊 王老師：Good morning! 主任今天也元氣滿滿，你呢？', '📚 王老師：讀書不用拚第一，每天進步一點點就很棒！',
+        '💡 王老師：有問題隨時來教務處找我，我們一起想辦法！', '✨ 王老師：說錯也沒關係，敢開口說英文就是最厲害的！',
+        '🗣️ 王老師：要不要來挑戰「英文對話接龍」？'],
+      // 1 樓教務處：站在南邊主任桌（雙螢幕）的前面、桌子和中間櫃台之間的走道，面向門口（東）
+      places: [
+        { floor: '1F', where: '教務處', game: true, at: () => { const r = rooms.find((x) => x.name === '教務處'); return [r.cx - 0.15, r.m.z2 - 1.47, -Math.PI / 2]; } },
+      ],
+      look: {
+        // 依照片：黑色長直髮過肩（中分、額頭露出）、淺色細框眼鏡、露齒的笑容；黑色上衣（領口一圈小亮珠），
+        //   外面敞開穿黑色外套（白色拉鍊邊、肩膀白色拼接、袖子白條紋、散布白色小愛心）、淺粉紅色後背包、深藍色牛仔直筒褲、米白色運動鞋
+        //   （照片上的識別證依使用者交代不做）
+        skin: '#f2d2bc', hair: '#141112', top: '#161618', pants: '#2a3a5e', shoe: '#ece6da',
+        longHair: true, longSleeve: true, openShirt: '#1c1c20', sleeve: '#1c1c20', heartJacket: { trim: '#f2f0ec' }, beadNeck: '#e8e8ee', backpack: '#ecc6c8',
+        pal: { H: '#141112', h: '#2a2426', S: '#f2d2bc', K: '#c09a9a', E: '#24140e', W: '#ffffff', B: '#efb0a8', N: '#e2b49e', M: '#bf5660', T: '#ffffff' },
+        face: [
+          'HHHHHHHHHHHHHHHH',
+          'HHHHHHHhHHHHHHHH',
+          'HHHHHHSSHHHHHHHH',
+          'HHHHHSSSSHHHHHHH',
+          'HHHSSSSSSSSHHHHH',
+          'HHSSSSSSSSSSSSHH',
+          'HHKKKKSSSSKKKKHH',
+          'HHKEEWKKKKEEWKHH',
+          'HHKKKKSSSSKKKKHH',
+          'HHSSSSSSSSSSSSHH',
+          'HHSSSSSNNSSSSSHH',
+          'HHBBSSSSSSSSBBHH',
+          'HHSSSSSSSSSSSSHH',
           'HHSSMTTTTTTMSSHH',
           'HHHSSMMMMMMSSHHH',
           'HHHHSSSSSSSSHHHH',

@@ -1154,6 +1154,34 @@ export function makeBlockNPC(look) {
     }
   }
 
+  if (look.heartJacket) {                                    // 敞開的外套加花樣（heartJacket: { trim, heart }，搭配 openShirt）：前襟兩條白邊、肩膀前面白色拼接、袖子一條白斜紋、全身散布小愛心
+    const tm = cloth(look.heartJacket.trim || '#f4f4f2'), hm = cloth(look.heartJacket.heart || look.heartJacket.trim || '#f4f4f2');
+    const heart = (par, x, y, z, rotY = 0) => {              // 小愛心：轉 45 度的方塊＋上面兩顆圓角
+      const hgp = new THREE.Group(); hgp.position.set(x, y, z); hgp.rotation.y = rotY; par.add(hgp);
+      box(hgp, 0.028, 0.028, 0.008, hm, 0, -0.006, 0).rotation.z = Math.PI / 4;
+      for (const s of [-1, 1]) box(hgp, 0.02, 0.02, 0.008, hm, s * 0.011, 0.007, 0);
+    };
+    for (const s of [-1, 1]) {
+      box(g, 0.02, 0.6, 0.012, tm, s * 0.11, 0.99, -0.142);                 // 前襟白邊（拉鍊邊）
+      box(g, 0.13, 0.07, 0.012, tm, s * 0.17, 1.255, -0.142);               // 肩膀前面的白色拼接
+    }
+    for (const [x, y] of [[-0.18, 1.1], [-0.14, 0.86], [0.17, 1.12], [0.19, 0.92], [0.14, 0.76], [-0.2, 0.74]]) heart(g, x, y, -0.146);
+    for (const [x, y] of [[-0.15, 1.12], [0.08, 1.02], [-0.04, 0.84], [0.16, 0.78]]) heart(g, x, y, 0.146, Math.PI);
+    for (const a of [armL, armR]) {
+      box(a, 0.196, 0.04, 0.216, tm, 0, -0.34, 0).rotation.z = 0.35;   // 袖子的白斜紋
+      heart(a, 0.02, -0.14, -0.108); heart(a, -0.03, -0.48, -0.108); heart(a, 0.03, -0.22, 0.108, Math.PI);
+    }
+  }
+  if (look.beadNeck) for (let i = 0; i < 9; i++) {           // 領口一圈小亮珠（beadNeck：珠子顏色）
+    const t = (i / 8 - 0.5) * 2.4;
+    box(g, 0.018, 0.018, 0.012, new THREE.MeshLambertMaterial({ color: look.beadNeck, emissive: '#444' }), Math.sin(t) * 0.09, 1.295 - Math.cos(t) * 0.035, -0.14);
+  }
+  if (look.backpack) {                                       // 後背包（backpack：顏色）：兩條肩帶從肩膀垂到腰前、背後一個包
+    const bm = cloth(look.backpack);
+    for (const s of [-1, 1]) { box(g, 0.04, 0.06, 0.3, bm, s * 0.14, 1.31, 0); box(g, 0.035, 0.42, 0.014, bm, s * 0.135, 1.08, -0.155); }   // 肩帶（在胸前頭髮的內側才看得到）
+    box(g, 0.38, 0.46, 0.16, bm, 0, 1.0, 0.22);
+    box(g, 0.3, 0.18, 0.05, bm, 0, 0.88, 0.32);                // 前面的小口袋
+  }
   if (look.cat) {                                            // 尾巴：從背後往上翹（會擺動）
     const tail = new THREE.Group(); tail.position.set(0, 0.78, 0.13); g.add(tail);
     box(tail, 0.08, 0.08, 0.36, hair, 0, 0.06, 0.16).rotation.x = -0.35;

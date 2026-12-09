@@ -1,9 +1,9 @@
 /* 幼兒園與各科老師的題庫小遊戲（kgPlay、mcGame）
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=384';
-import { useSheet, threeChoice } from './bank.js?v=384';
-import { p3dGroup, p3dImage } from './puzzle3d.js?v=384';
-import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=384';
+import { faceTeacher } from './common.js?v=385';
+import { useSheet, threeChoice } from './bank.js?v=385';
+import { p3dGroup, p3dImage } from './puzzle3d.js?v=385';
+import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=385';
 
 /* ---------------- 幼兒園小遊戲（共用一個面板 #kg）：動物疊疊樂（小粉老師）、空間方塊（雅如老師）、串珠遊戲（何何老師）、
    摺紙遊戲（喵喵老師）、炒菜遊戲（高阿姨）。每個遊戲只寫自己的玩法，開始／結束／Esc／紀錄交給 kgPlay ---------------- */
@@ -63,7 +63,7 @@ function kgPlay(n, G) {
   G.start(ctx);
 }
 const KG_GAMES = { get stack() { return KG_STACK; }, get cubes() { return KG_CUBES; }, get beads() { return KG_BEADS; }, get fold() { return KG_FOLD; }, get cook() { return KG_COOK; },
-  get darkchess() { return KG_DARKCHESS; }, get shrink() { return KG_SHRINK; }, get bugs() { return KG_BUGS; }, get animalcall() { return KG_ANIMALCALL; }, get toyhome() { return KG_TOYHOME; }, get shadow() { return KG_SHADOW; }, get farm() { return KG_FARM; }, get prep() { return KG_PREP; }, get mood() { return KG_MOOD; }, get library() { return KG_LIB; }, get notes() { return KG_NOTES; }, get weather() { return KG_WEATHER; }, get tones() { return KG_TONES; }, get add4() { return KG_ADD4; }, get perim() { return KG_PERIM; }, get factor() { return KG_FACTOR; }, get arith() { return KG_ARITH; }, get punct() { return KG_PUNCT; }, get length() { return KG_LENGTH; }, get healthqa() { return KG_HEALTH; }, get quickpick() { return KG_QUICK; }, get pop() { return KG_POP; }, get coins() { return KG_COINS; }, get times() { return KG_TIMES; }, get food6() { return KG_FOOD6; }, get rhetoric() { return KG_RHETORIC; }, get weave() { return KG_WEAVE; }, get go() { return KG_GO; }, get gomoku() { return KG_GOMOKU; }, get cut() { return KG_CUT; }, get decimal() { return KG_DECIMAL; }, get shapes() { return KG_SHAPES; }, get throw() { return KG_THROW; }, get units() { return KG_UNITS; }, get geo() { return KG_GEO; } };
+  get darkchess() { return KG_DARKCHESS; }, get shrink() { return KG_SHRINK; }, get bugs() { return KG_BUGS; }, get animalcall() { return KG_ANIMALCALL; }, get toyhome() { return KG_TOYHOME; }, get shadow() { return KG_SHADOW; }, get farm() { return KG_FARM; }, get prep() { return KG_PREP; }, get mood() { return KG_MOOD; }, get library() { return KG_LIB; }, get notes() { return KG_NOTES; }, get weather() { return KG_WEATHER; }, get tones() { return KG_TONES; }, get add4() { return KG_ADD4; }, get perim() { return KG_PERIM; }, get factor() { return KG_FACTOR; }, get arith() { return KG_ARITH; }, get punct() { return KG_PUNCT; }, get length() { return KG_LENGTH; }, get healthqa() { return KG_HEALTH; }, get quickpick() { return KG_QUICK; }, get pop() { return KG_POP; }, get coins() { return KG_COINS; }, get times() { return KG_TIMES; }, get food6() { return KG_FOOD6; }, get rhetoric() { return KG_RHETORIC; }, get weave() { return KG_WEAVE; }, get go() { return KG_GO; }, get gomoku() { return KG_GOMOKU; }, get cut() { return KG_CUT; }, get decimal() { return KG_DECIMAL; }, get shapes() { return KG_SHAPES; }, get throw() { return KG_THROW; }, get units() { return KG_UNITS; }, get geo() { return KG_GEO; }, get reply() { return KG_REPLY; } };
 const kgCanvas = (ctx, w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; ctx.stage.innerHTML = ''; ctx.stage.appendChild(cv); return cv; };
 
 /* ---- 九九乘法（趙老師，二年一班）：程式出題，一回 8 題、每題 4 個選項；前 3 題只出 2、3、5 的乘法。
@@ -1159,6 +1159,7 @@ function mcGame({ key, title, label, icon, items, intro, good, keep }) {
         ctx.prog(T(`第 ${i + 1} / ${qs.length} 題`, `${i + 1} / ${qs.length}`));
         ctx.stage.innerHTML = `<span class="big">${q.e}</span>`;
         ctx.ask(q.q); ctx.msg(i ? '' : intro());
+        if (q.say) { popSay(q.say); const b = ctx.stage.querySelector('.big'); b.style.cursor = 'pointer'; b.title = T('再聽一次', 'Listen again'); b.onclick = () => popSay(q.say); }   // 英文題：唸出問句，點圖示再聽一次
         const opts = kgShuffle(q.a.map((t, k) => ({ t, ok: !k })));
         ctx.buttons(opts.map((o, j) => ({ html: `${o.t}<small>${j + 1}</small>`, cls: 'opt', on: (el) => {
           ctx.btnEls.forEach((b) => (b.disabled = true));
@@ -1341,6 +1342,38 @@ const KG_GEO = mcGame({
   key: 'campus-geo-best', title: ['🗺️ 臺灣地理大考驗', '🗺️ Taiwan Geography Quiz'], label: ['🗺️ 臺灣地理大考驗…', '🗺️ Taiwan Geography…'], icon: '🗺️', items: GEO_ITEMS,
   intro: () => T('五大山脈、五大地形、三大河流，你都記得嗎？', 'Five mountain ranges, five landforms, three rivers. Do you remember them?'),
   good: '你對臺灣的山、地形和河流好熟悉，是地理小達人！', keep: '多看看地圖，下次一定更厲害！',
+});
+
+/* ---- 英文對話接龍（王老師，教務主任，1 樓教務處）：中年級（三、四年級）常見句型，看問句選最合適的回答；三選一，一回 5 題。
+   問句會唸出來（點圖示再聽一次）；錯的選項都是文法正確、但答非所問的句子 ---- */
+const REPLY_ITEMS = [
+  { e: '👋', say: 'How are you?', q: 'How are you?', a: ["I'm fine, thank you.", "I'm ten.", "It's red."], why: 'How are you? 是問「你好嗎？」，回答 I\'m fine, thank you.（我很好，謝謝。）' },
+  { e: '🎂', say: 'How old are you?', q: 'How old are you?', a: ["I'm nine years old.", "I'm fine.", "It's nine o'clock."], why: 'How old 是問「幾歲」，回答 I\'m nine years old.（我九歲。）' },
+  { e: '🙋', say: "What's your name?", q: "What's your name?", a: ['My name is Amy.', "It's a pen.", 'Yes, I am.'], why: 'What\'s your name? 是問名字，回答 My name is ….' },
+  { e: '✏️', say: "What's this?", q: "What's this?", a: ["It's a pencil.", 'Yes, I do.', "I'm Ben."], why: 'What\'s this? 是問「這是什麼？」，回答 It\'s a ….' },
+  { e: '🎨', say: 'What color is it?', q: 'What color is it?', a: ["It's blue.", "It's a ball.", "It's Monday."], why: 'What color 是問顏色，回答 It\'s blue.（它是藍色的。）' },
+  { e: '🐶', say: 'Do you like dogs?', q: 'Do you like dogs?', a: ['Yes, I do.', 'Yes, I am.', "It's a dog."], why: 'Do you …? 的問句，用 Yes, I do. 或 No, I don\'t. 回答。' },
+  { e: '🏊', say: 'Can you swim?', q: 'Can you swim?', a: ['Yes, I can.', 'Yes, I do.', 'Yes, it is.'], why: 'Can you …? 的問句，用 Yes, I can. 或 No, I can\'t. 回答。' },
+  { e: '🕗', say: 'What time is it?', q: 'What time is it?', a: ["It's eight o'clock.", "I'm eight.", "It's Friday."], why: 'What time 是問時間，回答 It\'s eight o\'clock.（八點。）' },
+  { e: '📅', say: 'What day is it today?', q: 'What day is it today?', a: ["It's Monday.", "It's sunny.", "It's two o'clock."], why: 'What day 是問「星期幾」，回答 It\'s Monday.（星期一。）' },
+  { e: '☀️', say: "How's the weather?", q: "How's the weather?", a: ["It's sunny.", "It's Sunday.", "I'm happy."], why: 'How\'s the weather? 是問天氣，回答 It\'s sunny.（晴天。）Sunday 是星期日喔！' },
+  { e: '👨', say: 'Who is he?', q: 'Who is he?', a: ["He's my father.", "She's my mother.", "It's my bag."], why: 'Who is he? 問的是男生，回答 He\'s ….；女生才用 She。' },
+  { e: '👩', say: 'Who is she?', q: 'Who is she?', a: ["She's my sister.", "He's my brother.", "It's my pen."], why: 'Who is she? 問的是女生，回答 She\'s ….' },
+  { e: '🍎', say: 'How many apples?', q: 'How many apples?', a: ['Five apples.', 'Five years old.', "It's five o'clock."], why: 'How many 是問「幾個」，回答數量：Five apples.（五個蘋果。）' },
+  { e: '🐱', say: 'Where is the cat?', q: 'Where is the cat?', a: ["It's under the table.", "It's a cat.", 'Yes, it is.'], why: 'Where 是問「在哪裡」，回答位置：It\'s under the table.（在桌子下面。）' },
+  { e: '😊', say: 'Are you happy?', q: 'Are you happy?', a: ['Yes, I am.', 'Yes, I do.', 'Yes, I can.'], why: 'Are you …? 的問句，用 Yes, I am. 或 No, I\'m not. 回答。' },
+  { e: '🎒', say: 'Is this your bag?', q: 'Is this your bag?', a: ['Yes, it is.', 'Yes, I am.', 'Yes, I can.'], why: 'Is this …? 的問句，用 Yes, it is. 或 No, it isn\'t. 回答。' },
+  { e: '🙏', say: 'Thank you!', q: 'Thank you!', a: ["You're welcome.", "I'm sorry.", 'Good morning.'], why: '別人說 Thank you!，回答 You\'re welcome.（不客氣。）' },
+  { e: '😥', say: "I'm sorry.", q: "I'm sorry.", a: ["That's OK.", 'Thank you.', 'Yes, I can.'], why: '別人說 I\'m sorry.（對不起），回答 That\'s OK.（沒關係。）' },
+  { e: '🌙', say: 'Goodbye!', q: 'Goodbye!', a: ['See you!', 'Good morning!', 'Nice to meet you.'], why: '說再見的時候，回答 See you!（再見！）或 Bye!' },
+  { e: '🍌', say: 'What fruit do you like?', q: 'What fruit do you like?', a: ['I like bananas.', "It's a banana.", 'Yes, I do.'], why: 'What fruit do you like? 是問喜歡什麼水果，回答 I like ….' },
+  { e: '🏃', say: 'What can you do?', q: 'What can you do?', a: ['I can jump.', "It's a jump rope.", 'Yes, I can.'], why: 'What can you do? 是問「你會做什麼？」，回答 I can ….' },
+  { e: '🤝', say: 'Nice to meet you.', q: 'Nice to meet you.', a: ['Nice to meet you, too.', "You're welcome.", "I'm sorry."], why: '第一次見面說 Nice to meet you.，回答 Nice to meet you, too.（我也很高興認識你。）' },
+];
+const KG_REPLY = mcGame({
+  key: 'campus-reply-best', title: ['🗣️ 英文對話接龍', '🗣️ English Q&A'], label: ['🗣️ 英文對話接龍…', '🗣️ English Q&A…'], icon: '🗣️', items: REPLY_ITEMS,
+  intro: () => T('聽問句，選出最合適的回答！點圖示可以再聽一次。', 'Listen and pick the best answer! Tap the picture to hear it again.'),
+  good: '對答如流，你可以跟外國朋友聊天了！', keep: '說錯也沒關係，多聽多說，下次一定更棒！',
 });
 
 /* ================= B1 交通安全教室的三個小遊戲（沒有老師，主人是「溪口巴士」或「體操墊」，所以用 pseudoHost 假裝成一位 NPC） ================= */
