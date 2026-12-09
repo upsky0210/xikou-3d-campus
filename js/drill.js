@@ -8,8 +8,8 @@
          之後換成學校實際的動線；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, NPCS, findPath } from './app.js?v=386';
-import { makeCrowd } from './crowd.js?v=386';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, NPCS, findPath } from './app.js?v=387';
+import { makeCrowd } from './crowd.js?v=387';
 
 /* ---- 暫定的話（等阿喵老師改寫；🐱 是老師、📢 是學校廣播） ---- */
 const SAY = {
