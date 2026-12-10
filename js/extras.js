@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=391';
+import { Batch, mat, SPOTS } from './blocks.js?v=392';
 
 /* =========================================================
  * 戶外特別場景（依使用者提供的照片）

@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS } from './app.js?v=391';
-import { makeCrowd } from './crowd.js?v=391';
-import { makeBlockNPC } from './blocks.js?v=391';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=392';
+import { makeCrowd } from './crowd.js?v=392';
+import { makeBlockNPC } from './blocks.js?v=392';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
@@ -110,6 +110,33 @@ const ROOMS = {
     stair: '甲梯',                                 // 3 樓北邊走廊往東 → 至善樓走廊 → 甲梯下到 1 樓
     // 1 樓：甲梯出來沿至善樓走廊（幼兒園教室前）往南 → 東南角出口到操場 → 從拔河麻繩東邊繞過去
     via: [[23.7, -18.6], [23.7, 32.5], [12, 43.8]],
+  },
+  '406': {
+    zh: '六年一班', en: 'Class 6-1', lesson: ['📖 六年一班上課中…', '📖 Class 6-1 in session…'], intro: ['你在六年一班上課', 'You are in class 6-1'],
+    // 思源樓班級教室（跟 furniture.js 的 classroom 一樣）：黑板在南邊，u 從南牆往北、v 往東為正（門在東邊）；
+    // 課桌椅 5 欄 × 4 排，椅子在桌子北邊 0.45 公尺，坐著面向南邊黑板；地震時往後退一點跪下、頭縮到桌子下
+    flipZ: true,
+    seats(fr) {
+      const out = [], cols = 5, span = fr.W - 1.84, lastU = fr.L - 1.9;
+      const rows = Math.max(2, Math.min(4, Math.floor((lastU - 2.3) / 1.2) + 1)), pitch = Math.min(1.6, (lastU - 2.3) / (rows - 1));
+      const gap = span / (cols - 1), wall = fr.W / 2 - 0.32, back = fr.L - 0.85;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const u = 2.3 + r * pitch + 0.45, v = -span / 2 + gap * c;
+        const av = c === cols - 1 ? wall : v + gap / 2;                 // 起立後先往東邊那條走道
+        const path = c === cols - 1 ? [[u, av]] : [[u, av], [back, av], [back, wall]];   // 沿走道往後面，再沿東邊牆走到後門
+        out.push(SEAT(u, v, true, yawOf(0, 1), { u: u + 0.25, v, face: yawOf(0, -1) }, path));
+      }
+      return out.sort((a, b) => b.v - a.v || b.u - a.u);      // 靠門（東邊）那排先走
+    },
+    stand: yawOf(0, 1),
+    teacherId: '3DS-045',                          // 六年一班導師黃老師帶隊
+    teacher: { u: 1.45, v: -1.3, face: yawOf(0, -1) }, tDuck: { u: 0.95, v: -1.7 }, tOut: [[1.1, 2.4], [1.1, 3.15], [6.6, 3.15]],
+    door: 'E',                                     // 東邊後門（北邊那扇，靠乙梯）
+    mine: { u: 5.7, v: 0 },
+    cam: (fr) => [[0.45, fr.W / 2 - 0.5, 2.5], [fr.L * 0.65, -0.8, 0.5]],   // 前面靠門的角落往後看
+    stair: '乙梯',                                 // 後門出來往北就是乙梯，下到 1 樓
+    // 1 樓：乙梯出來沿思源樓走廊一路往南 → 南端出口到操場
+    via: [[-24.5, -6.4], [-24.5, 14], [-23.5, 31], [-20, 33.6]],
   },
 };
 // 集合位置（暫定）：司令臺正前方 11 公尺（過了拔河的麻繩），面向司令臺，一排 4 個人
@@ -263,8 +290,10 @@ function start(id, demo, from = null) {
   const cfg = ROOMS[id], room = rooms.find((r) => r.no === id);
   if (!room) return;
   const f = room.f, m = room.m, inset = WALL_T / 2 + 0.02, zc = (m.z1 + m.z2) / 2;
-  const fr = { L: m.x2 - m.x1 - inset * 2, W: m.z2 - m.z1 - inset * 2 };
-  const W = (u, v) => [m.x1 + inset + u, zc + v];       // 這幾間教室都是東西向的長邊（alongX）
+  const xc = (m.x1 + m.x2) / 2;
+  // 東西向長邊的教室：u 從西牆往東、v 往南；flipZ（思源樓班級教室）：u 從南牆（黑板）往北、v 往東
+  const fr = cfg.flipZ ? { L: m.z2 - m.z1 - inset * 2, W: m.x2 - m.x1 - inset * 2 } : { L: m.x2 - m.x1 - inset * 2, W: m.z2 - m.z1 - inset * 2 };
+  const W = cfg.flipZ ? (u, v) => [xc + v, m.z2 - inset - u] : (u, v) => [m.x1 + inset + u, zc + v];
   const y = (x, z) => f.y + groundAt(f, x, z);
   const F1 = floors.find((x) => x.id === '1F'), y1 = (x, z) => F1.y + groundAt(F1, x, z);
   const P = ([x, z]) => [x, z, f, null];                // 教室裡的點（走在這一層的地面上）
@@ -321,9 +350,12 @@ function start(id, demo, from = null) {
   // 你：自動播放時排在最後一個；自己演練時有自己的路（顯示黃線）
   const me = walker([...own(mine), ...common], slotAt(nSlots - 1)), meTr = me.tr;
   // 帶隊老師：演練時臨時做一位（不是校園裡的哪位老師；任何老師在任何教室都可以帶隊），演練完拿掉
-  const tch = { name: T('老師', 'Teacher'), title: T('帶隊老師', 'Lead teacher'), look: DRILL_TEACHER, g: makeBlockNPC(DRILL_TEACHER) };
+  // 有指定（cfg.teacherId）就用那位老師的造型和名字（例如六年一班導師）
+  const who = cfg.teacherId && lookById(cfg.teacherId), tLook = who?.look || DRILL_TEACHER;
+  const tch = { name: who?.name || T('老師', 'Teacher'), title: who?.title || T('帶隊老師', 'Lead teacher'), look: tLook, g: makeBlockNPC(tLook) };
   const teacher = walker([W(cfg.teacher.u, cfg.teacher.v), ...cfg.tOut.map(([u, v]) => W(u, v))].map(P).concat(common), [A[0], A[1] - 0.2, F1, null]), tTr = teacher.tr;
   tch.playing = true;
+  act.drill = true;                                    // 演練中老師 NPC 不打招呼（不語）
   // 這間教室裡原本站著的老師 NPC：演練時先藏起來（由帶隊老師帶），演練完放回來
   const hidNPC = NPCS.filter((n) => n.f === f && n.g.visible && n.g.position.x > m.x1 && n.g.position.x < m.x2 && n.g.position.z > m.z1 && n.g.position.z < m.z2);
   for (const n of hidNPC) { n.g.visible = false; if (n.label) n.label.visible = false; }
@@ -364,7 +396,7 @@ function start(id, demo, from = null) {
       if ((phase === 'alarm' || phase === 'shake') && !stat.ducked && !demo) { stat.ducked = true; stat.react = Math.max(0, shakeT); }
     },
     tick() { },
-    cam() { if (phase === 'gather' || phase === 'count') fieldCam(); else if (phase !== 'evac') roomCam(); },
+    cam() { if (phase === 'gather' || phase === 'count') fieldCam(); else if (phase !== 'evac' || (demo && me.s < 0.3)) roomCam(); },   // 自動播放：排在最後面還沒走出座位時，先看教室裡大家排隊出去
   };
   act.busy = busy;
 
@@ -435,7 +467,7 @@ function start(id, demo, from = null) {
         player.x = sx + (ax - sx) * k1; player.z = sz + (az - sz) * k1; player.gy = groundAt(f, player.x, player.z);
         player.yaw = turnTo(player.yaw, cfg.stand, Math.min(1, 0.05));
       }
-      { tch.g.rotation.x = 0; zero(tch.g.userData.limbs); placeT(f, ...W(cfg.teacher.u, cfg.teacher.v), cfg.stand); }
+      { tch.g.rotation.x = 0; zero(tch.g.userData.limbs); placeT(f, ...W(cfg.teacher.u, cfg.teacher.v), cfg.teacher.face); }
       busy.label = T('🧍 起立、雙手護頭', '🧍 Stand up and cover your head');
       if (t > 1.2 && k1 >= 1) { go('evac'); busy.label = ''; toast(say('line')); for (const l of lines) l.visible = true; mark.visible = !demo; if (!demo) act.busy = null; }
     } else if (phase === 'evac') {
@@ -571,6 +603,7 @@ function start(id, demo, from = null) {
     if (act.busy === busy) act.busy = null;
     if (gameState.duel === duel) gameState.duel = null;
     avatar.rotation.x = 0; avatar.rotation.order = prevOrder; player.jump = 0; resetPose();
+    act.drill = false;
     for (const n of hidNPC) { n.g.visible = true; if (n.label) n.label.visible = true; }
     if (tch) { tch.g.parent?.remove(tch.g); tch.label?.parent?.remove(tch.label); }   // 臨時的帶隊老師拿掉
     if (goBack) placeAt(back.f, back.x, back.z, back.yaw);
