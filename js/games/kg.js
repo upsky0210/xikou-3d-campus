@@ -1,9 +1,9 @@
 /* 幼兒園與各科老師的題庫小遊戲（kgPlay、mcGame）
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=397';
-import { useSheet, threeChoice } from './bank.js?v=397';
-import { p3dGroup, p3dImage } from './puzzle3d.js?v=397';
-import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=397';
+import { faceTeacher } from './common.js?v=398';
+import { useSheet, threeChoice } from './bank.js?v=398';
+import { p3dGroup, p3dImage } from './puzzle3d.js?v=398';
+import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=398';
 
 /* ---------------- 幼兒園小遊戲（共用一個面板 #kg）：動物疊疊樂（小粉老師）、空間方塊（雅如老師）、串珠遊戲（何何老師）、
    摺紙遊戲（喵喵老師）、炒菜遊戲（高阿姨）。每個遊戲只寫自己的玩法，開始／結束／Esc／紀錄交給 kgPlay ---------------- */
@@ -13,13 +13,13 @@ const kgShuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Ma
 function kgPlay(n, G) {
   stopAuto();
   const $ = (sel) => kgBox.querySelector(sel);
-  let done = false, best = 0;
+  let done = false, best = 0, total = 0;
   try { best = +localStorage.getItem(G.key) || 0; } catch { /* 私密模式 */ }
   n.playing = true;
   if (!G.noFace) faceTeacher(n);                                       // noFace：B1 的巴士、體操遊戲沒有老師，不用把人移到老師前面
   const ctx = {
     n, best, stage: $('.stage'),
-    prog: (t) => { $('.prog').textContent = t; },
+    prog: (t) => { $('.prog').textContent = t; const m = /\/\s*(\d+)/.exec(t); if (m) total = +m[1]; },   // 記下一局幾題（任務算 8 成用）
     ask: (t) => { $('.ask').innerHTML = t; },
     msg: (t, cls = '') => { const m = $('.msg'); m.innerHTML = t; m.className = `msg ${cls}`; },
     face: (ex, sec = 1.5) => npcFace(n, ex, sec),
@@ -35,6 +35,7 @@ function kgPlay(n, G) {
     later: (fn, ms) => setTimeout(() => { if (!done) fn(); }, ms),
     // 玩完：score 比紀錄高就存起來，最後跳出老師的話
     end: (score, text) => {
+      dispatchEvent(new CustomEvent('campus:score', { detail: { key: G.key, score: score, total: total } }));   // 這一局的成績（任務 quest.js 用）
       if (score > best) { best = score; try { localStorage.setItem(G.key, String(best)); } catch { /* 私密模式 */ } }
       ctx.face('happy', 3); finish(); toast(text(best));
     },

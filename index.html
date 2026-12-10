@@ -132,6 +132,9 @@
   #passport .close { position: absolute; top: 10px; right: 12px; }
   #passport h2 { margin: 0 0 2px; } #passport .sub { margin: 0 0 10px; font-size: 13px; color: #666; }
   #passport section { margin: 14px 0; }
+  #passport .quest { background: #fff3d6; border: 2px solid #c9a227; border-radius: 12px; padding: 10px 12px; }   /* 任務與幸福徽章（登入才有） */
+  #passport .qlist li { background: #fff; color: #2b2b2b; } #passport .qlist li b { font-weight: 600; color: #2b2b2b; }
+  #passport .qcert { margin-top: 4px; padding: 8px 14px; border-radius: 10px; border: 2px solid #c0392b; background: #c0392b; color: #fff; font-weight: 800; cursor: pointer; }
   #passport h3 { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 15px; color: #c0392b; }
   #passport h3 span { color: #2b2b2b; font-variant-numeric: tabular-nums; }
   #passport .pbar { height: 8px; background: #e7dfcc; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
@@ -1094,9 +1097,9 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/boot.js?v=397" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=397"></script>
-<script src="js/pano-data.js?v=397"></script>
+<script src="js/boot.js?v=398" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=398"></script>
+<script src="js/pano-data.js?v=398"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>

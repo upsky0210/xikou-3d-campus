@@ -25,7 +25,7 @@ const CONFIG = {
 };
 const DOMAINS = { 'skps.tp.edu.tw': 'teacher', 'st.skps.tp.edu.tw': 'student' };
 // 要跟著帳號走的進度（其他 campus-* 是這台電腦的設定）
-const SYNC = /^campus-(avatar|outfit|outfit-bbgirl|passport|cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$/;
+const SYNC = /^campus-(avatar|outfit|outfit-bbgirl|passport|quest|cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$/;
 export const roleOf = (email) => DOMAINS[String(email || '').toLowerCase().split('@')[1]] || null;
 
 const syncKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (SYNC.test(k)) out.push(k); } } catch { /* 私密模式 */ } return out; };
@@ -54,6 +54,17 @@ function mergePassport(cloud, local) {
   out.nav = { n: Math.max(positive(c.nav?.n), positive(l.nav?.n)), best: best.length ? Math.min(...best) : 0 };
   return JSON.stringify(out);
 }
+// 任務（quest.js）：完成過的任務兩邊都留（留比較早的時間）、獎狀取比較早拿到的；手上的任務用剛改過那邊的
+function mergeQuest(cloud, local, localDirty) {
+  const parse = (s) => { try { const o = JSON.parse(s); return o && o.v === 1 ? o : null; } catch { return null; } };
+  const c = parse(cloud), l = parse(local);
+  if (!c || !l) return (c ? cloud : local);
+  const done = { ...l.done };
+  for (const [id, t] of Object.entries(c.done || {})) if (!done[id] || t < done[id]) done[id] = t;
+  const cert = [c.cert, l.cert].filter(Boolean).sort()[0] || '';
+  const cur = ((localDirty ? l.cur : c.cur) || []).filter((id) => !done[id]);
+  return JSON.stringify({ v: 1, cur, done, cert });
+}
 export function mergeSaved(cloud, local, dirtyKeys = []) {
   const dirty = new Set(dirtyKeys), out = {};
   for (const k of new Set([...Object.keys(cloud), ...Object.keys(local)])) {
@@ -63,6 +74,7 @@ export function mergeSaved(cloud, local, dirtyKeys = []) {
     else if (l === undefined) out[k] = c;
     else if (SCORE.test(k)) out[k] = mergeScore(k, c, l);
     else if (k === PASSPORT) out[k] = mergePassport(c, l);
+    else if (k === 'campus-quest') out[k] = mergeQuest(c, l, dirty.has(k));
     else out[k] = dirty.has(k) ? l : c;
   }
   return out;
@@ -208,7 +220,9 @@ export async function initLogin({ T, toast }) {
     let reloaded = false; try { reloaded = sessionStorage.getItem('campus-auth-reload') === u.uid; sessionStorage.setItem('campus-auth-reload', u.uid); } catch { /* 私密模式 */ }
     if (!reloaded && JSON.stringify(snapshot()) !== before) { location.reload(); return; }
     // 同學在線上（有開放才會出現 👥 按鈕）
-    import('./online.js?v=397').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
+    import('./online.js?v=398').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
+    // 任務・幸福徽章・模範生獎狀（訪客看不到）
+    import('./quest.js?v=398').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
     toast(T(`👋 已登入（${r === 'teacher' ? '老師' : '學生'}），進度會自動存起來`, `👋 Signed in (${r}). Progress will be saved.`));
   });
   render();

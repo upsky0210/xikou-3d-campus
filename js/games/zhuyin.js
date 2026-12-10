@@ -1,7 +1,7 @@
 /* 注音符號大闖關
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=397';
-import { T, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=397';
+import { faceTeacher } from './common.js?v=398';
+import { T, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=398';
 
 /* ---------------- 注音符號大闖關：在一年一班遇到林老師，三關、每關 4 題、三顆愛心 ----------------
    第一關「找聲母」：這個字是哪個注音開頭？　第二關「拼拼看」：哪一個是正確的拼音？　第三關「第幾聲」。
@@ -57,7 +57,7 @@ function startZhuyin(n) {
   n.playing = true;
   faceTeacher(n);
   const msg = (text, cls = '') => { const m = $('.msg'); m.innerHTML = text; m.className = `msg ${cls}`; };
-  const save = (v) => { if (v > best) { best = v; try { localStorage.setItem(ZHUYIN_KEY, String(best)); } catch { /* 私密模式 */ } } };
+  const save = (v) => { dispatchEvent(new CustomEvent('campus:score', { detail: { key: ZHUYIN_KEY, score: v, total: 0 } })); if (v > best) { best = v; try { localStorage.setItem(ZHUYIN_KEY, String(best)); } catch { /* 私密模式 */ } } };   // 任務（quest.js）也收這一局過了幾關
   const ready = () => {
     locked = false;
     const q = qs[i];

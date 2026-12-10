@@ -1,7 +1,7 @@
 /* 英文單字、英文聽力
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=397';
-import { T, player, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, gameState } from '../app.js?v=397';
+import { faceTeacher } from './common.js?v=398';
+import { T, player, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, gameState } from '../app.js?v=398';
 
 /* ---------------- 英文單字小測驗：遇到 Ashley 老師（輔導室外走廊、2F 英語教室一）可以練背單字 ----------------
    看中文和圖示，用鍵盤打出英文單字，按 Enter 送出；每次隨機考 3～5 個（顏色、動物、文具）。
@@ -57,6 +57,7 @@ function startWords(n) {
     if (k < qs.length) { ask(); return; }
     let best = 0;
     try { best = +localStorage.getItem(WORDS_KEY) || 0; if (right > best) localStorage.setItem(WORDS_KEY, String(right)); } catch { /* 私密模式 */ }
+    dispatchEvent(new CustomEvent('campus:score', { detail: { key: WORDS_KEY, score: right, total: qs.length } }));   // 這一局的成績（任務 quest.js 用）
     const perfect = right === qs.length;
     finish();
     toast(perfect ? `${T('🌟 全對！', '🌟 All correct! ')}${right} / ${qs.length}<br>${n.name}：Great job！你好棒！`
@@ -180,6 +181,7 @@ function startListen(n) {
       if (done) return;
       if (hearts && ++i < qs.length) { ready(); return; }
       if (right > best) { best = right; try { localStorage.setItem(LISTEN_KEY, String(best)); } catch { /* 私密模式 */ } }
+      dispatchEvent(new CustomEvent('campus:score', { detail: { key: LISTEN_KEY, score: right, total: qs.length } }));   // 這一局的成績（任務 quest.js 用）
       npcFace(n, right === qs.length ? 'happy' : 'wink', 3);
       finish();
       toast(right === qs.length ? `${T('🌟 5 題全對！你的耳朵超厲害！', '🌟 All 5 correct! Great ears!')}<br>${n.name}：Excellent! You're a great listener!`

@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=397';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=397';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=397';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=397';
-import { buildCampusWall } from './wall.js?v=397';
-import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=397';
-import { makeGameInfo } from './game-info.js?v=397';
-import { SPORTS_DAY_ON } from './event-dates.js?v=397';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=397';
+import { PanoViewer } from './pano.js?v=398';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=398';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=398';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=398';
+import { buildCampusWall } from './wall.js?v=398';
+import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=398';
+import { makeGameInfo } from './game-info.js?v=398';
+import { SPORTS_DAY_ON } from './event-dates.js?v=398';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=398';
 
 /* =========================================================
  * 溪口國小 3D 校園
@@ -2926,7 +2926,7 @@ function updateWhere(dt) {
   if (t !== whereText) {
     whereText = t; whereChip.querySelector('span').textContent = t;
     const r = mode !== 'bird' && rooms.find((x) => x.f === player.floor && x.keys && inRect(x.m, player.x, player.z));   // 走進可以搜尋到的教室、地點：蓋章
-    if (r) passMark('rooms', r.id);
+    if (r) { passMark('rooms', r.id); dispatchEvent(new CustomEvent('campus:place', { detail: r.id })); }   // 任務（quest.js）：走到某個地方
   }
 }
 
@@ -3135,9 +3135,10 @@ bgmUpdate();
 const viewer = new PanoViewer(window.PANO, {
   onClose: () => { clock.getDelta(); bgmHold('pano', false); },
   onLocate: (s) => focusPano(s),
-  onShow: (s) => passMark('pano', s.img),
+  onShow: (s) => { passMark('pano', s.img); dispatchEvent(new CustomEvent('campus:pano', { detail: s.spot?.id })); },
 });
 const panoScenes = viewer.scenes;
+const PANO_SPOTS = [...new Set(panoScenes.map((s) => s.spot).filter(Boolean))];   // 任務用（quest.js）
 for (const s of panoScenes) {
   s.f = floorById[s.floor];
   s.x = mx(s.at[0]); s.z = mz(s.at[1]);
@@ -3491,6 +3492,7 @@ for (const n of NPCS) {
 // hello 可以是好幾句：每次隨機換一句（不會連續兩次一樣）
 function meetNPC(n) {
   passMark('npc', npcKey(n));
+  dispatchEvent(new CustomEvent('campus:meet', { detail: npcKey(n) }));   // 任務（quest.js）：去找某位老師
   let line = n.hello;
   if (Array.isArray(n.hello)) {
     let k; do k = Math.random() * n.hello.length | 0; while (n.hello.length > 1 && k === n.last);
@@ -3968,7 +3970,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=397`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=398`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -4798,6 +4800,7 @@ function renderPassport() {
   passBox.querySelector('.body').innerHTML = `
     <h2>${T('📒 溪口校園護照', '📒 Xikou Campus Passport')}</h2>
     <p class="sub">${T('走遍校園、認識老師、挑戰小遊戲，把每一格都蓋上章吧！', 'Explore the campus, meet the teachers, play the games, and fill every box with a stamp!')}</p>
+    ${questUI ? questUI() : ''}
     ${sec('👩‍🏫', T('認識的老師', 'Teachers met'), npcGot, NPCS.length, `<div class="pgrid">${NPCS.map((n) => {
       const got = pass.npc[npcKey(n)];
       return `<div class="pcell${got ? ' got' : ''}"><b>${esc(n.name)}</b><small>${got ? esc(n.title || '') : T('還沒遇到', 'Not met yet')}</small></div>`;
@@ -4818,12 +4821,17 @@ function renderPassport() {
     <p class="note">${T('紀錄存在這台電腦的瀏覽器裡，換電腦或清除瀏覽紀錄就會不見。', 'Your record is saved in this browser. It will be lost on another computer or if browsing data is cleared.')}</p>
     <button class="clear">${T('清除護照紀錄', 'Clear passport')}</button>`;
 }
+// 任務與徽章（quest.js，登入才會載入）：在護照最上面多一段
+let questUI = null, questClick = null;
+function setQuestUI(fn, onClick) { questUI = fn; questClick = onClick; }
+function refreshPassport() { if (!passBox.hidden) renderPassport(); }
 function openPassport() { renderPassport(); passBox.hidden = false; }
 function closePassport() { passBox.hidden = true; }
 passBtn.addEventListener('click', openPassport);
 passBox.addEventListener('pointerdown', (e) => e.stopPropagation());
 passBox.addEventListener('click', (e) => {
   if (e.target === passBox || e.target.closest('.close')) { closePassport(); return; }
+  questClick?.(e);
   const c = e.target.closest('.clear');
   if (!c) return;
   if (c.dataset.sure !== '1') { c.dataset.sure = '1'; c.textContent = T('確定要清除嗎？再按一次', 'Are you sure? Press again'); return; }   // 按兩次才清除，避免誤按
@@ -6164,13 +6172,13 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109／304／305（&auto：選單先指到「自動播放」；選單裡也可以換教室）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=397').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=398').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
 // 🎒 劇本（js/story.js，用到才載入）：網址 ?story=newstudent（新生入學・第一天，打樣）
-if (params.get('story')) import('./story.js?v=397').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
-export { swapAvatar, NPCS, lookById, findPath, busyNow, setStaffLook, setTryOn, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
+if (params.get('story')) import('./story.js?v=398').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
+export { setQuestUI, refreshPassport, PANO_SPOTS, rName as roomTitle, swapAvatar, NPCS, lookById, findPath, busyNow, setStaffLook, setTryOn, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
 window.__campus = { guide, setGuide, THREE, collide, NPCS, setStaffLook, movePlacesNPC, isWalkable, renderer, scene, togglePerf, applyQuality, rooms, floors, player, nav, navigateTo, placeAt, cat, viewer, panoScenes, openPano, setMode, findPath, camera, orbit, keys, auto, walkTo, stairs, climbStairs, cam, camBlocked, act, SPOTS, doAction,
@@ -6179,6 +6187,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, setStaffLook, movePla
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=397').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=397').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=397').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=398').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=398').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=398').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

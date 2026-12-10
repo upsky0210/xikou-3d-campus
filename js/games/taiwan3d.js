@@ -5,8 +5,8 @@
    老師前面的小桌子上也有一模一樣的立體臺灣，選對了那一塊會從上面放下去。
    地形是依大約的經緯度做的示意（一格約 5 公里，高度分 6 層、有放大），不是精確的地圖。 */
 import * as THREE from 'three';
-import { faceTeacher } from './common.js?v=397';
-import { T, scene, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=397';
+import { faceTeacher } from './common.js?v=398';
+import { T, scene, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=398';
 
 const KEY = 'campus-twpuzzle-best';
 
@@ -209,6 +209,7 @@ function startTaiwan(n) {
     if (done) return;
     if (++step < total) { ready(); return; }
     if (right > best) { best = right; try { localStorage.setItem(KEY, String(best)); } catch { /* 私密模式 */ } }
+    dispatchEvent(new CustomEvent('campus:score', { detail: { key: KEY, score: right, total: total } }));   // 這一局的成績（任務 quest.js 用）
     npcFace(n, 'happy', 3);
     finish();
     toast(`${T(`🗺️ 立體臺灣地形拼圖：答對 ${right} / ${total} 題（最好紀錄 ${best} 題）`, `🗺️ Taiwan terrain puzzle: ${right} / ${total} (best ${best})`)}<br>${n.name}：${right >= total - 1 ? '認真學習、專心做事，你做到了！' : '專心看、慢慢想，下次一定更好！'}`);
