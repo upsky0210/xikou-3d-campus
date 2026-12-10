@@ -12,7 +12,7 @@
  *
  * 站位要用到教室位置，所以這裡是一個函式：app.js 建好教室（rooms）以後呼叫 makeNPCS(ctx) 拿到清單。
  * 改完一定要跑 node tools/check.mjs（會檢查每位老師站得到、小遊戲有檔案）。 */
-import { poolWater } from './extras.js?v=399';
+import { poolWater } from './extras.js?v=400';
 
 export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
   // Teacher Angela 在科任教師辦公室站的地方
@@ -504,7 +504,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      id: '3DS-087', name: '王老師', title: '教務主任', game: 'reply',
+      id: '3DS-002', name: '王老師', title: '教務主任', game: 'reply',
       hello: ['😊 王老師：Good morning! 主任今天也元氣滿滿，你呢？', '📚 王老師：讀書不用拚第一，每天進步一點點就很棒！',
         '💡 王老師：有問題隨時來教務處找我，我們一起想辦法！', '✨ 王老師：說錯也沒關係，敢開口說英文就是最厲害的！',
         '🗣️ 王老師：要不要來挑戰「英文對話接龍」？'],
@@ -540,7 +540,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      id: '3DS-088', name: '林老師', title: '總務主任', game: 'finance',
+      id: '3DS-004', name: '林老師', title: '總務主任', game: 'finance',
       hello: ['🔧 林老師：桌椅壞了、燈不亮，跟總務處說，我們馬上來處理！', '💡 林老師：隨手關燈、關水龍頭，省電省水大家一起來！',
         '🌱 林老師：愛惜公物，學校就是我們大家共同的家喔！', '😊 林老師：每天開開心心來上學，就是主任最大的心願！',
         '💰 林老師：要不要來挑戰「聰明理財小達人」？'],
@@ -1771,7 +1771,7 @@ export function makeNPCS({ D, rooms, mx, mz, S, rectM }) {
       },
     },
     {
-      id: '3DS-089', name: '尹老師', title: '學務主任',
+      id: '3DS-003', name: '尹老師', title: '學務主任',
       hello: ['📺 尹老師：明天颱風有沒有放假，小朋友記得回家看電視', '📢 尹老師：升旗典禮要準時集合喔！',
         '🏃 尹老師：下課多到操場動一動，身體才會健康！'],
       // 1 樓學務處：會議桌東邊那個單獨座位（主任座位）東邊、東牆高櫃前，面向南邊的走道；沒有小遊戲
