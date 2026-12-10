@@ -1,6 +1,8 @@
 // 錄防災演練影片（自動播放）：無畫面 Chrome，每一格推進 1/30 秒、截一張 JPEG，再用 ffmpeg 接成 30fps 影片＋合成音軌（tools/drill_audio.py）
 // 片頭標題卡、樓梯間側面鏡頭、警報／地鳴／叮咚聲。需要 Chrome 或 Edge、ffmpeg、python。
 //   node tools/record-drill.mjs <教室門牌，例如 406> <輸出資料夾>      （STRIDE=30 先快速預覽：每 30 格截一張、不做影片）
+//   劇本：STORY=newstudent node tools/record-drill.mjs newstudent <輸出資料夾>
+//   **預設用顯示卡（GPU）**：2.5 分鐘的影片約 8 分鐘錄完；沒有 GPU 的電腦（軟體算圖，慢 6 倍以上）才設 GPU=0
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,7 +31,7 @@ const srv = await new Promise((resolve) => {
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', ...(process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu-rasterization'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', ...(process.env.GPU !== '0' ? ['--use-angle=d3d11', '--enable-gpu-rasterization'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsBase = await new Promise((resolve) => { let buf = ''; proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (m) resolve(m[1]); }); });
 const list = await (await fetch(`http://127.0.0.1:${new URL(wsBase).port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);

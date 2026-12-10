@@ -639,14 +639,16 @@ export function makeBlockPerson(gender = 'boy') {
     const p = pivot(side * 0.12, 0.7);
     swim(box(p, 0.22, 0.26, 0.23, shorts, 0, -0.13, 0), girl ? skin : navy);   // 短泳褲；連身泳裝只到腰下
     swim(box(p, 0.02, 0.24, 0.23, trim, side * 0.115, -0.13, 0), null);    // 側邊灰條
-    box(p, 0.18, 0.24, 0.19, skin, 0, -0.38, 0);
-    swim(box(p, 0.19, 0.08, 0.2, sock, 0, -0.54, 0), skin);                  // 游泳打赤腳
-    swim(box(p, 0.21, 0.09, 0.27, shoe, 0, -0.62, -0.03), skin);
+    const k = new THREE.Group(); k.position.set(0, -0.26, 0); p.add(k);     // 膝蓋（坐下時小腿往下彎；平常不轉，跟以前一樣）
+    box(k, 0.18, 0.24, 0.19, skin, 0, -0.12, 0);
+    swim(box(k, 0.19, 0.08, 0.2, sock, 0, -0.28, 0), skin);                  // 游泳打赤腳
+    swim(box(k, 0.21, 0.09, 0.27, shoe, 0, -0.36, -0.03), skin);
+    p.userData.shin = k;
     return p;
   };
   const legL = leg(-1), legR = leg(1);
 
-  g.userData.limbs = { armL, armR, legL, legR };
+  g.userData.limbs = { armL, armR, legL, legR, shinL: legL.userData.shin, shinR: legR.userData.shin };
   g.userData.gender = gender;
   // kind：'uniform'（制服）、'swim'（泳裝）、TEES 裡的隊服（女生的籃球隊用 outfitFor 換成 basketball-black／white）
   g.userData.setOutfit = (kind = 'uniform') => {

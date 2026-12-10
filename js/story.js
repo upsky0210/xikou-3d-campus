@@ -6,10 +6,10 @@
          操場跌倒，同學陪去健康中心）→ 上課鐘響、結束。
    寫法：每一段是一個產生器（function*），每張畫面 yield 一次拿到 dt；walk() 走一段路（可以跨樓層爬樓梯）、say() 下面字幕、card() 黑底大字轉場。 */
 import * as THREE from 'three';
-import { T, scene, camera, player, avatar, rooms, floors, act, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=394';
-import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=394';
-import { makeCrowd } from './crowd.js?v=394';
+import { swapAvatar, T, scene, camera, player, avatar, rooms, floors, act, toast, setMode, mode, groundAt, placeNPC, placeAt,
+  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=395';
+import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=395';
+import { makeCrowd } from './crowd.js?v=395';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
@@ -31,12 +31,16 @@ const MOM = {
 };
 
 /* ---- 姿勢 ---- */
-const L4 = ['armL', 'armR', 'legL', 'legR'];
-const zero = (L) => { for (const k of L4) L[k].rotation.set(0, 0, 0); };
-function sitPose(L) { L.legL.rotation.set(-1.5, 0, 0); L.legR.rotation.set(-1.5, 0, 0); L.armL.rotation.set(-0.95, 0, 0); L.armR.rotation.set(-0.95, 0, 0); return -0.06; }
+//   方塊人的 rotation.x：正的＝往前（臉在 -Z）、負的＝往後；小腿（shinL／shinR）在膝蓋彎，負的＝往後彎
+const L4 = ['armL', 'armR', 'legL', 'legR', 'shinL', 'shinR'];
+const zero = (L) => { for (const k of L4) L[k]?.rotation.set(0, 0, 0); };
+function sitPose(L) {                                  // 坐在椅子上：大腿往前、小腿垂直往下、手放在桌上
+  L.legL.rotation.set(1.5, 0, 0); L.legR.rotation.set(1.5, 0, 0); L.shinL?.rotation.set(-1.5, 0, 0); L.shinR?.rotation.set(-1.5, 0, 0);
+  L.armL.rotation.set(0.75, 0, 0.05); L.armR.rotation.set(0.75, 0, -0.05); return -0.06;
+}
 function walkLegs(L, ph, amp = 0.6) { const s = Math.sin(ph) * amp; L.legL.rotation.set(-s, 0, 0); L.legR.rotation.set(s, 0, 0); L.armL.rotation.set(s * 0.8, 0, 0); L.armR.rotation.set(-s * 0.8, 0, 0); }
 function wave(L, t, arm = 'armR') { L[arm].rotation.set(-2.7, 0, (arm === 'armR' ? -1 : 1) * (0.25 + Math.sin(t * 9) * 0.35)); }
-function washPose(L, t) { const a = Math.sin(t * 12) * 0.12; L.armL.rotation.set(-1.15 + a, 0, 0.35); L.armR.rotation.set(-1.15 - a, 0, -0.35); }
+function washPose(L, t) { const a = Math.sin(t * 12) * 0.1; L.armL.rotation.set(0.95 + a, 0, -0.32); L.armR.rotation.set(0.95 - a, 0, 0.32); }   // 雙手往前伸到洗手台上、合在一起搓
 
 /* ---- 路線：跟防災演練一樣，每個點 [x, z, 樓層, 高度]（高度 null＝走在地面上；樓梯上的點有自己的高度） ---- */
 function track(pts) {
@@ -117,7 +121,9 @@ export function playStory(id = 'newstudent') {
   const nurse = NPCS.find((n) => n.title === '健康中心護理師');
   if (!C3?.g || !c101) { toast(T('找不到劇本需要的地方 😅', 'Missing places for the story 😅')); return; }
   const prevMode = mode, back = { f: player.floor, x: player.x, z: player.z, yaw: player.yaw };
-  const prevOrder = avatar.rotation.order; avatar.rotation.order = 'YXZ';
+  const prevAvatar = avatar;                           // 劇本主角是小一女生：暫時換成穿制服的女生，結束再換回來
+  if (avatar.userData.gender !== 'girl' || avatar.userData.npcId || avatar.userData.tryId) { const gl = makeBlockPerson('girl'); gl.userData.setOutfit?.('uniform'); swapAvatar(gl, true); }
+  const prevOrder = prevAvatar.rotation.order; avatar.rotation.order = 'YXZ';
   if (mode !== 'third') setMode('third');
   act.drill = true;                                    // 老師 NPC 不打招呼（劇本自己安排台詞）
   const L = () => limbs();
@@ -295,7 +301,7 @@ export function playStory(id = 'newstudent') {
     say(T('🎒 先把書包放進後面的置物櫃', '🎒 Put my schoolbag in the cubby at the back'), 4);
     yield* walk(route(f2, [[door.x - 0.8, door.z - 0.8], [door.x, door.z + 0.9], [bx, door.z + 0.9], [bx, bz]]));
     me.yaw = yawOf(1, 0);
-    setPose((Lm, t) => { const k = Math.min(1, t / 0.6); Lm.armL.rotation.set(-1.5 * k, 0, 0); Lm.armR.rotation.set(-1.5 * k, 0, 0); return 0; });
+    setPose((Lm, t) => { const k = Math.min(1, t / 0.6); Lm.armL.rotation.set(1.3 * k, 0, 0); Lm.armR.rotation.set(1.3 * k, 0, 0); return 0; });   // 雙手往前把書包放進置物櫃
     yield* wait(0.7);
     avatar.remove(bag); bag.position.set(m.x2 - inset - 0.25, f2.y + 0.86, bz); bag.rotation.set(0, Math.PI / 2, 0); scene.add(bag);
     yield* wait(0.5); setPose(null);
@@ -310,7 +316,7 @@ export function playStory(id = 'newstudent') {
     yield* card(T('🚺 2 樓電梯旁的女廁', '🚺 Girls’ restroom by the 2F elevator'), T('（1 樓那間是性別友善廁所）', '(the 1F one is all-gender)'), 1.2);
     shown = [];
     const wc = rooms.find((r) => r.f === f2 && r.type === 'wc' && r.building === 'C');
-    const wd = wc.doorPts[0], wcx = (wc.m.x1 + wc.m.x2) / 2, sinkZ = wc.m.z1 + inset + 0.3 + 0.62;
+    const wd = wc.doorPts[0], wcx = (wc.m.x1 + wc.m.x2) / 2, sinkZ = wc.m.z1 + inset + 0.3 + 0.5;   // 站在洗手台前面（手伸得到水龍頭）
     put(f2, wd.x + 2.2, wd.z, yawOf(-1, 0));
     fixed(f2, wc.m.x2 - 1.0, wc.m.z2 - 0.45, 2.0, wcx, sinkZ - 0.5, 1.0);
     yield* cardOut();
@@ -399,9 +405,14 @@ export function playStory(id = 'newstudent') {
     yield* cardOut();
     yield* walk([[-6, 41, f1, null], [0.5, 41, f1, null]], RUN, 1.0);
     setPose((Lm, t) => {                                // 跌倒：往前撲，再坐在地上摸膝蓋
-      if (t < 0.5) { avatar.rotation.x = t / 0.5 * 1.1; Lm.armL.rotation.set(-1.6, 0, 0); Lm.armR.rotation.set(-1.6, 0, 0); return 0; }
-      avatar.rotation.x = 0; Lm.legL.rotation.set(-1.5, 0, 0); Lm.legR.rotation.set(-1.2, 0, 0); Lm.armL.rotation.set(-1.3, 0, 0); Lm.armR.rotation.set(-1.3, 0, 0);
-      return -0.42;
+      if (t < 0.45) {                                  // 絆到：身體往前傾、手往前伸
+        const k = t / 0.45; avatar.rotation.x = -0.55 * k; Lm.armL.rotation.set(1.5 * k, 0, 0); Lm.armR.rotation.set(1.5 * k, 0, 0);
+        Lm.legL.rotation.set(-0.5 * k, 0, 0); Lm.shinL.rotation.set(-0.6 * k, 0, 0); return -0.1 * k;
+      }
+      // 坐在地上：左腳往前伸直、右膝蓋立起來，雙手扶著右膝蓋
+      Lm.legL.rotation.set(1.5, 0, 0.08); Lm.legR.rotation.set(2.2, 0, -0.05); Lm.shinR.rotation.set(-1.3, 0, 0);
+      Lm.armL.rotation.set(0.7, 0, -0.35); Lm.armR.rotation.set(0.6, 0, 0.05);
+      return -(0.7 - 0.12) * 0.8;
     });
     say(T('😢 哎呀！跑太快跌倒了，膝蓋擦傷', '😢 Ouch! I fell and scraped my knee'), 3);
     yield* wait(1.6);
@@ -429,7 +440,7 @@ export function playStory(id = 'newstudent') {
     yield* cardOut();
     say(T('🩹 林護理師：我幫你擦藥、貼 OK 繃。下次跑步要小心喔！', '🩹 Nurse Lin: Let me clean it and put on a bandage. Be careful when you run!'), 4);
     yield* wait(2.2);
-    wear(aid, L().legR, 0, -0.32, -0.09);
+    wear(aid, L().shinR || L().legR, 0, -0.02, -0.1);   // OK 繃貼在右膝蓋
     yield* wait(2.2);
     say(T('👧 我：謝謝護理師阿姨！', '👧 Me: Thank you, nurse!'), 2.4);
     yield* wait(2.4);
@@ -465,6 +476,7 @@ export function playStory(id = 'newstudent') {
     for (const n of [teacher, fang, nurse]) if (n) n.playing = false;
     cap.hidden = true; cardEl.style.opacity = 0;
     avatar.rotation.x = 0; avatar.rotation.order = prevOrder; player.jump = 0; resetPose();
+    if (avatar !== prevAvatar) swapAvatar(prevAvatar, true);
     placeAt(back.f, back.x, back.z, back.yaw);
     if (mode !== prevMode) setMode(prevMode);
     cur = null; window.__story.done = true;

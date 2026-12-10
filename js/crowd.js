@@ -3,14 +3,15 @@
    不管幾個人，整群只要幾十次繪圖（平板也跑得動）。
    每個小朋友本身只是一組看不見的「骨架」（身體＋左右手腳的轉軸）：動作照樣轉骨架，每張畫面呼叫 sync() 把位置抄過去。 */
 import * as THREE from 'three';
-import { makeBlockPerson, mergeStatic } from './blocks.js?v=394';
-import { scene, AVATAR_SCALE } from './app.js?v=394';
+import { makeBlockPerson, mergeStatic } from './blocks.js?v=395';
+import { scene, AVATAR_SCALE } from './app.js?v=395';
 
 // 操場中心（公尺）、南北半寬：campus-data 的 outdoor.track
 const C = window.CAMPUS, S = C.PX_PER_M, [OX, OY] = C.ORIGIN, TR = C.outdoor.track;
 export const FIELD = { x: (TR.center[0] - OX) / S, z: (TR.center[1] - OY) / S, halfZ: TR.size[1] / S / 2 };
 
-const LIMBS = ['armL', 'armR', 'legL', 'legR'];
+const LIMBS = ['armL', 'armR', 'legL', 'legR', 'shinL', 'shinR'];
+const UNDER = { shinL: 'legL', shinR: 'legR' };                  // 小腿（膝蓋）掛在大腿底下
 
 /** max：最多幾個人；回傳 { group, kid(gender, outfit), sync(list), clear() } */
 export function makeCrowd(max) {
@@ -28,7 +29,7 @@ export function makeCrowd(max) {
       mergeStatic(grp.children.filter((x) => x.isMesh && !Array.isArray(x.material)), grp, 1000);
     }
     const parts = [], pivots = {};
-    for (const k of LIMBS) pivots[k] = p.userData.limbs[k].position.clone();
+    for (const k of LIMBS) pivots[k] = p.userData.limbs[k]?.position.clone();
     p.traverse((m) => {
       if (!m.isMesh || !m.visible) return;
       m.updateMatrix();
@@ -44,7 +45,7 @@ export function makeCrowd(max) {
     const P = proto(gender, outfit), g = new THREE.Group();
     g.rotation.order = 'YXZ';                                       // 先轉方向，再往前後傾（拔河往後倒）
     g.userData.limbs = {};
-    for (const k of LIMBS) { const pv = new THREE.Group(); pv.position.copy(P.pivots[k]); g.add(pv); g.userData.limbs[k] = pv; }
+    for (const k of LIMBS) { if (!P.pivots[k]) continue; const pv = new THREE.Group(); pv.position.copy(P.pivots[k]); (UNDER[k] ? g.userData.limbs[UNDER[k]] : g).add(pv); g.userData.limbs[k] = pv; }
     g.userData.key = `${gender}/${outfit}`;
     g.scale.setScalar(scale);
     return g;

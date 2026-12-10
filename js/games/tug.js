@@ -5,8 +5,8 @@
    贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。
    跟同學比拔河（match-tug.js）也用這裡的繩子、小朋友、聲音、姿勢、鏡頭（export 出去）。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=394';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=394';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=395';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=395';
 
 const KEY = 'campus-tug-best', GAP = 0.78;
 export const LIMIT = 30;
@@ -37,15 +37,16 @@ export function holdRope(L, lean, step, t) {                              // 雙
 export function pullPose(g, lean, step, t) { g.rotation.x = lean; holdRope(g.userData.limbs, lean, step, t); }   // 身體往後倒
 export function cheerPose(g, t) {                                          // 贏了：雙手舉高跳起來
   const L = g.userData.limbs;
-  g.rotation.x = 0; L.legL.rotation.set(0, 0, 0); L.legR.rotation.set(0, 0, 0);
+  g.rotation.x = 0; L.legL.rotation.set(0, 0, 0); L.legR.rotation.set(0, 0, 0); L.shinL?.rotation.set(0, 0, 0); L.shinR?.rotation.set(0, 0, 0);
   L.armR.rotation.set(0, 0, 2.6 + Math.sin(t * 9) * 0.2); L.armL.rotation.set(0, 0, -2.6 - Math.sin(t * 9) * 0.2);
   return Math.abs(Math.sin(t * 7)) * 0.3;
 }
 export function sitPose(g, k) {                                            // 輸了：一屁股坐在地上
   const L = g.userData.limbs;
   g.rotation.x = 0.25 * k;
-  L.legL.rotation.set(-1.45 * k, 0, 0); L.legR.rotation.set(-1.35 * k, 0, 0);
-  L.armL.rotation.set(-0.6 * k, 0, 0); L.armR.rotation.set(-0.6 * k, 0, 0);
+  L.legL.rotation.set(1.45 * k, 0, 0); L.legR.rotation.set(1.2 * k, 0, 0);    // 腳往前伸（rotation.x 正的＝往前）
+  L.shinL?.rotation.set(-0.25 * k, 0, 0); L.shinR?.rotation.set(-0.6 * k, 0, 0);   // 膝蓋微彎
+  L.armL.rotation.set(-0.6 * k, 0, 0); L.armR.rotation.set(-0.6 * k, 0, 0);   // 手撐在身體後面的地上
   return -0.5 * AVATAR_SCALE * k;
 }
 

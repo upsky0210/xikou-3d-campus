@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=394';
-import { makeCrowd } from './crowd.js?v=394';
-import { makeBlockNPC } from './blocks.js?v=394';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=395';
+import { makeCrowd } from './crowd.js?v=395';
+import { makeBlockNPC } from './blocks.js?v=395';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
@@ -200,18 +200,23 @@ function rumble(sec) {
 const ding = () => { const a = audio(); if (!a) return; [784, 1047].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * 0.16; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.45); }); };
 
 /* ---- 姿勢（方塊人：身體往前彎、腳往後跪、雙手抱頭） ---- */
-const L4 = ['armL', 'armR', 'legL', 'legR'];
-const zero = (L) => { for (const k of L4) L[k].rotation.set(0, 0, 0); };
-function sitPose(g, L) { g.rotation.x = 0; L.legL.rotation.set(-1.5, 0, 0); L.legR.rotation.set(-1.5, 0, 0); L.armL.rotation.set(-0.95, 0, 0); L.armR.rotation.set(-0.95, 0, 0); return -0.06; }
+//   方塊人的 rotation.x：正的＝往前（臉在 -Z）；小腿（shinL／shinR）在膝蓋彎
+const L4 = ['armL', 'armR', 'legL', 'legR', 'shinL', 'shinR'];
+const zero = (L) => { for (const k of L4) L[k]?.rotation.set(0, 0, 0); };
+function sitPose(g, L) {                                        // 坐在椅子上：大腿往前、小腿往下、手放桌上
+  g.rotation.x = 0; L.legL.rotation.set(1.5, 0, 0); L.legR.rotation.set(1.5, 0, 0); L.shinL?.rotation.set(-1.5, 0, 0); L.shinR?.rotation.set(-1.5, 0, 0);
+  L.armL.rotation.set(0.75, 0, 0); L.armR.rotation.set(0.75, 0, 0); return -0.06;
+}
 function duckPose(g, L, k = 1) {                                // 趴下、掩護、穩住：跪著、身體彎下去、雙手抱頭
   const th = 0.9 * k;
-  g.rotation.x = th;
-  L.legL.rotation.set(-1.57 * k - th, 0, 0); L.legR.rotation.set(-1.57 * k - th, 0, 0);
-  L.armL.rotation.set(-2.5 * k, 0, 0.45 * k); L.armR.rotation.set(-2.5 * k, 0, -0.45 * k);
-  return (0.1 * S - 0.7 * S * Math.cos(th)) * k + 0 * (1 - k);
+  g.rotation.x = -th;                                           // 身體往前彎
+  L.legL.rotation.set(th, 0, 0); L.legR.rotation.set(th, 0, 0);   // 大腿保持往下（跪著）
+  L.shinL?.rotation.set(-1.57 * k, 0, 0); L.shinR?.rotation.set(-1.57 * k, 0, 0);   // 小腿往後平放在地上
+  L.armL.rotation.set(2.5 * k, 0, 0.45 * k); L.armR.rotation.set(2.5 * k, 0, -0.45 * k);
+  return (0.33 * S - 0.7 * S * Math.cos(th)) * k;
 }
-function standPose(g, L) { g.rotation.x = 0; L.armL.rotation.set(-0.9, 0, 0); L.armR.rotation.set(-0.9, 0, 0); return 0; }   // 站在電腦前打字
-function headPose(L) { L.armL.rotation.set(-2.8, 0, 0.45); L.armR.rotation.set(-2.8, 0, -0.45); }   // 雙手護頭
+function standPose(g, L) { g.rotation.x = 0; L.armL.rotation.set(0.9, 0, 0); L.armR.rotation.set(0.9, 0, 0); return 0; }   // 站在電腦前打字
+function headPose(L) { L.armL.rotation.set(2.8, 0, 0.45); L.armR.rotation.set(2.8, 0, -0.45); }   // 雙手護頭
 function walkLegs(L, ph) { const s = Math.sin(ph) * 0.6; L.legL.rotation.set(-s, 0, 0); L.legR.rotation.set(s, 0, 0); }
 const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
 
