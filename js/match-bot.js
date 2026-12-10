@@ -5,11 +5,11 @@
      __matchBot.inviteMe('tug')                       他邀請我（比賽代號：shoot tug swim bad pp，沒寫就是投籃）
      __matchBot.leave()                               比賽中他離開（跟斷線一樣）
      __matchBot.log                                   會寫進管理員紀錄的東西 */
-import { GAMES, INV_GAP } from './match-net.js?v=395';
+import { GAMES, INV_GAP } from './match-net.js?v=396';
 
 const lag = () => 150 + Math.random() * 250;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const load = (g) => import(`./games/${GAMES[g].file}.js?v=395`);
+const load = (g) => import(`./games/${GAMES[g].file}.js?v=396`);
 
 export class BotNet {
   /* me：{ uid, n }；bot：{ uid, n, at() 假同學站哪裡 { f, x, z } } */

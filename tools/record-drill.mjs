@@ -59,7 +59,7 @@ let fi = 0;                                   // 第幾格（影片時間＝fi /
 const frame = async (js = '') => {
   const shot = fi % STRIDE === 0;
   const r = await run(`window.__vt = ${fi} / 30; const c = window.__campus; ${shot ? 'c.step(1 / 30);' : 'c.tick(1 / 30);'} ${js}; window.__frameTick(${shot}); return window.__ret;`);
-  if (shot) await grab();
+  if (shot && !(STORY && r)) await grab();          // 劇本結束那一格不截（已經回到校園了）
   fi++;
   return r;
 };
@@ -81,7 +81,7 @@ try {
     [...document.querySelectorAll('button')].find((x) => x.textContent.includes('第三人稱'))?.click();
     // 影片畫面乾淨一點：藏上方按鈕、樓層按鈕、結束按鈕、樓梯按鈕
     const st = document.createElement('style');
-    st.textContent = '#top button,#top .btn,#floors,#quitGame,#langBtn,#helpBtn,#openGallery,#openSearch,#stairPanel${FOLLOW === 'me' ? '' : ',#where,#minimap'}${STORY ? ',#actPrompt,#panoPrompt' : ''}{visibility:hidden!important}'
+    st.textContent = '#top button,#top .btn,#floors,#quitGame,#langBtn,#helpBtn,#openGallery,#openSearch,#stairPanel${FOLLOW === 'me' ? '' : ',#where,#minimap'}${STORY ? ',#actPrompt,#panoPrompt,#toast' : ''}{visibility:hidden!important}'
       + '#vtitle{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;'
       + 'background:linear-gradient(160deg,#16324f,#0f5c4a);color:#fff;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;transition:none}'
       + '#vtitle .s{font-size:30px;opacity:.85;letter-spacing:4px}#vtitle .b{font-size:76px;font-weight:900;letter-spacing:8px;text-shadow:0 4px 0 #0006}'
@@ -135,11 +135,10 @@ try {
     };
     c.placeAt(c.floors.find((x) => x.id === '1F'), 0, 0, 0); c.step(0.5);`);
   if (STORY) {
-    await run(`const m = await import('./js/story.js?v=' + Date.now()); window.__rafHold = true; window.__drillOn = true; m.playStory('${STORY}');`);
-    for (let i = 0, end = -1; i < 30 * 600; i++) {
+    await run(`const m = await import('./js/story.js?v=' + Date.now()); window.__rafHold = true; m.playStory('${STORY}');`);   // 劇本自己管鏡頭（不開 __drillOn：錄影工具的樓梯鏡頭不接手）
+    for (let i = 0; i < 30 * 600; i++) {
       const done = await frame(`window.__ret = !!window.__story?.done`);
-      if (done && end < 0) end = i;
-      if (end >= 0 && i - end > 15) break;
+      if (done) break;                                     // 最後一張是片尾字卡
       if (fi % 600 === 0) console.log('frames', fi);
       if (process.env.MAXF && fi >= +process.env.MAXF) break;
     }
