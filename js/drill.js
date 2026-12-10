@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=392';
-import { makeCrowd } from './crowd.js?v=392';
-import { makeBlockNPC } from './blocks.js?v=392';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=393';
+import { makeCrowd } from './crowd.js?v=393';
+import { makeBlockNPC } from './blocks.js?v=393';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
@@ -137,6 +137,32 @@ const ROOMS = {
     stair: '乙梯',                                 // 後門出來往北就是乙梯，下到 1 樓
     // 1 樓：乙梯出來沿思源樓走廊一路往南 → 南端出口到操場
     via: [[-24.5, -6.4], [-24.5, 14], [-23.5, 31], [-20, 33.6]],
+  },
+  '413': {
+    zh: '五年一班', en: 'Class 5-1', lesson: ['📖 五年一班上課中…', '📖 Class 5-1 in session…'], intro: ['你在五年一班上課', 'You are in class 5-1'],
+    // 勤學樓班級教室（跟 furniture.js 的 classroom 一樣，沒有前後對調）：黑板在西邊，u 從西牆往東、v 往南為正（門在北邊）；
+    // 課桌椅 5 欄 × 4 排，椅子在桌子東邊 0.45 公尺，坐著面向西邊黑板；地震時往後退一點跪下、頭縮到桌子下
+    seats(fr) {
+      const out = [], cols = 5, span = fr.W - 1.84, lastU = fr.L - 1.9;
+      const rows = Math.max(2, Math.min(4, Math.floor((lastU - 2.3) / 1.2) + 1)), pitch = Math.min(1.6, (lastU - 2.3) / (rows - 1));
+      const gap = span / (cols - 1), wall = -(fr.W / 2 - 0.32), front = 1.1;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const u = 2.3 + r * pitch + 0.45, v = -span / 2 + gap * c;
+        const av = c === 0 ? wall : v - gap / 2;                        // 起立後先往北邊（門那邊）的走道
+        const path = c === 0 ? [[u, av], [front, av]] : [[u, av], [front, av], [front, wall]];   // 沿走道往前面，再到前門
+        out.push(SEAT(u, v, true, yawOf(-1, 0), { u: u + 0.25, v, face: yawOf(1, 0) }, path));
+      }
+      return out.sort((a, b) => a.v - b.v || a.u - b.u);      // 靠門（北邊）那排、前面的先走
+    },
+    stand: yawOf(-1, 0),
+    teacherId: '3DS-040',                          // 五年一班導師 Poyen 老師帶隊
+    teacher: { u: 1.18, v: -0.8, face: yawOf(1, 0) }, tDuck: { u: 0.8, v: -1.6 }, tOut: [[1.1, -2.6]],
+    door: 'N',                                     // 北邊前門（西邊那扇，靠丙梯）
+    mine: { u: 5.7, v: 0 },
+    cam: (fr) => [[0.45, fr.W / 2 - 0.5, 2.5], [fr.L * 0.65, -0.8, 0.5]],   // 前面南邊角落往後看
+    stair: '丙梯',                                 // 前門出來沿 4 樓走廊往西就是丙梯，下到 1 樓
+    // 1 樓：丙梯出來沿走廊往南 → 西南角到操場
+    via: [[-22.5, 27.1], [-22.5, 31.1], [-18.5, 34.6]],
   },
 };
 // 集合位置（暫定）：司令臺正前方 11 公尺（過了拔河的麻繩），面向司令臺，一排 4 個人
@@ -355,7 +381,8 @@ function start(id, demo, from = null) {
   const tch = { name: who?.name || T('老師', 'Teacher'), title: who?.title || T('帶隊老師', 'Lead teacher'), look: tLook, g: makeBlockNPC(tLook) };
   const teacher = walker([W(cfg.teacher.u, cfg.teacher.v), ...cfg.tOut.map(([u, v]) => W(u, v))].map(P).concat(common), [A[0], A[1] - 0.2, F1, null]), tTr = teacher.tr;
   tch.playing = true;
-  act.drill = true;                                    // 演練中老師 NPC 不打招呼（不語）
+  act.drill = true;
+  window.__drill = { tch, teacher, get phase() { return phase; } };                   // 錄影工具（tools/record-drill.mjs）用：鏡頭跟著帶隊老師                                    // 演練中老師 NPC 不打招呼（不語）
   // 這間教室裡原本站著的老師 NPC：演練時先藏起來（由帶隊老師帶），演練完放回來
   const hidNPC = NPCS.filter((n) => n.f === f && n.g.visible && n.g.position.x > m.x1 && n.g.position.x < m.x2 && n.g.position.z > m.z1 && n.g.position.z < m.z2);
   for (const n of hidNPC) { n.g.visible = false; if (n.label) n.label.visible = false; }
@@ -603,7 +630,7 @@ function start(id, demo, from = null) {
     if (act.busy === busy) act.busy = null;
     if (gameState.duel === duel) gameState.duel = null;
     avatar.rotation.x = 0; avatar.rotation.order = prevOrder; player.jump = 0; resetPose();
-    act.drill = false;
+    act.drill = false; window.__drill = null;
     for (const n of hidNPC) { n.g.visible = true; if (n.label) n.label.visible = true; }
     if (tch) { tch.g.parent?.remove(tch.g); tch.label?.parent?.remove(tch.label); }   // 臨時的帶隊老師拿掉
     if (goBack) placeAt(back.f, back.x, back.z, back.yaw);

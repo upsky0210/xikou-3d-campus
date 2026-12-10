@@ -29,7 +29,7 @@ const srv = await new Promise((resolve) => {
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', ...(process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu-rasterization'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsBase = await new Promise((resolve) => { let buf = ''; proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (m) resolve(m[1]); }); });
 const list = await (await fetch(`http://127.0.0.1:${new URL(wsBase).port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
@@ -50,7 +50,8 @@ const grab = async () => {
 };
 // 預覽模式：STRIDE=N 只每 N 格截一張（中間只推進、不畫），很快看整段有沒有問題
 const STRIDE = +process.env.STRIDE || 1;
-const TITLE = { '406': ['六年一班（406）', 'Class 6-1'], '304': ['音樂教室二（304）', 'Music Room 2'], '305': ['電腦教室二（305）', 'Computer Lab 2'], '109': ['電腦教室一（109）', 'Computer Lab 1'] }[ROOM] || [ROOM, ROOM];
+const FOLLOW = process.env.FOLLOW || 'teacher';                 // teacher：鏡頭跟帶隊老師；me：跟「你」（排在最後面）
+const TITLE = { '406': ['六年一班（406）', 'Class 6-1'], '413': ['五年一班（413）', 'Class 5-1'], '304': ['音樂教室二（304）', 'Music Room 2'], '305': ['電腦教室二（305）', 'Computer Lab 2'], '109': ['電腦教室一（109）', 'Computer Lab 1'] }[ROOM] || [ROOM, ROOM];
 let fi = 0;                                   // 第幾格（影片時間＝fi / 30）
 const frame = async (js = '') => {
   const shot = fi % STRIDE === 0;
@@ -77,7 +78,7 @@ try {
     [...document.querySelectorAll('button')].find((x) => x.textContent.includes('第三人稱'))?.click();
     // 影片畫面乾淨一點：藏上方按鈕、樓層按鈕、結束按鈕、樓梯按鈕
     const st = document.createElement('style');
-    st.textContent = '#top button,#top .btn,#floors,#quitGame,#langBtn,#helpBtn,#openGallery,#openSearch,#stairPanel{visibility:hidden!important}'
+    st.textContent = '#top button,#top .btn,#floors,#quitGame,#langBtn,#helpBtn,#openGallery,#openSearch,#stairPanel${FOLLOW === 'me' ? '' : ',#where,#minimap'}{visibility:hidden!important}'
       + '#vtitle{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;'
       + 'background:linear-gradient(160deg,#16324f,#0f5c4a);color:#fff;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;transition:none}'
       + '#vtitle .s{font-size:30px;opacity:.85;letter-spacing:4px}#vtitle .b{font-size:76px;font-weight:900;letter-spacing:8px;text-shadow:0 4px 0 #0006}'
@@ -88,26 +89,39 @@ try {
     document.body.appendChild(tt);
     // 提示文字（toast）改用影片時間：每句至少顯示 3.5 秒
     window.__last = ''; window.__shownAt = -99;
-    const c = window.__campus, V = c.THREE.Vector3;
+    const c = window.__campus, V = c.THREE.Vector3, FOLLOW = '${FOLLOW}';
+    // 天氣固定「中午」（不下雨），先推進 15 秒讓雨停乾淨
+    document.querySelector('#timeMenu [data-time="noon"]')?.click(); c.tick(15);
     // 樓梯間改用側面鏡頭：鏡頭放在兩道樓梯中間的上方、人的側後方，不會穿過前面的小朋友或指示牌
-    const camP = new V(), look = new V(); let onStair = false, px = 0, pz = 0, fx = 0, fz = -1;
+    const camP = new V(), look = new V(); let mode0 = null, px = 0, pz = 0, fx = 0, fz = -1;
     window.__frameTick = (shot) => {
       const t = document.getElementById('toast');
       if (t.innerHTML !== window.__last) { window.__last = t.innerHTML; if (t.innerHTML) window.__shownAt = window.__vt; }
       t.classList.toggle('on', window.__vt - window.__shownAt < 3.5);
-      const p = c.player, dx = p.x - px, dz = p.z - pz, dl = Math.hypot(dx, dz);
-      if (dl > 0.005 && dl < 1) { fx = fx * 0.8 + (dx / dl) * 0.2; fz = fz * 0.8 + (dz / dl) * 0.2; }
-      px = p.x; pz = p.z;
-      const s = window.__drillOn && (p.floor.stairs || []).find((s) => { if (!s.g) return false; const [u, v] = s.g.toUV(p.x, p.z); return u > s.g.s0 * 0.6 && u < s.g.L && v > 0 && v < s.g.Wd; });
-      if (!s) { onStair = false; return; }
-      const g = s.g, y = p.floor.y + p.gy, [u] = g.toUV(p.x, p.z);
-      const fl = Math.hypot(fx, fz) || 1, bu = -0.0;
-      // 目標位置：兩道中間（v＝Wd/2）、人的後面 2 公尺、高 2.3 公尺
-      const [cx, cz] = g.toXZ(Math.max(g.s0 * 0.5, Math.min(g.L - 0.3, u)), g.Wd / 2);
-      const tx = cx - (fx / fl) * 2.0, tz = cz - (fz / fl) * 2.0;
-      if (!onStair) { camP.copy(c.camera.position); onStair = true; }
-      camP.lerp(new V(tx, y + 2.3, tz), 0.12);
-      look.set(p.x + (fx / fl) * 1.2, y + 0.5, p.z + (fz / fl) * 1.2);
+      for (const f of c.floors) if (f.stairSigns) f.stairSigns.visible = false;   // 樓梯口的「上樓／下樓」指示牌錄影時藏起來
+      // 鏡頭跟誰：預設跟帶隊老師（疏散開始、老師起步以後）；FOLLOW=me 跟「你」（排在隊伍最後面）
+      const D = window.__drill, lead = FOLLOW !== 'me' && D && D.phase === 'evac' && D.teacher.s > 0.05;
+      if (D?.tch.label) D.tch.label.visible = !lead;          // 跟拍老師時把頭上的大名牌藏起來（片頭已經寫了班級）
+      let sx, sy, sz, sf;
+      if (lead) { const q = D.tch.g.position; sx = q.x; sy = q.y; sz = q.z; sf = D.tch.f; }
+      else { const p = c.player; sx = p.x; sz = p.z; sf = p.floor; sy = sf.y + p.gy; }
+      const dx = sx - px, dz = sz - pz, dl = Math.hypot(dx, dz);
+      if (dl > 0.005 && dl < 1) { fx = fx * 0.85 + (dx / dl) * 0.15; fz = fz * 0.85 + (dz / dl) * 0.15; }
+      px = sx; pz = sz;
+      const fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
+      const s = window.__drillOn && (sf.stairs || []).find((s) => { if (!s.g) return false; const [u, v] = s.g.toUV(sx, sz); return u > s.g.s0 * 0.6 && u < s.g.L && v > 0 && v < s.g.Wd; });
+      let tgt = null;
+      if (s) {                              // 樓梯間：兩道中間上方、人的側後方
+        const g = s.g, [u] = g.toUV(sx, sz), [cx, cz] = g.toXZ(Math.max(g.s0 * 0.5, Math.min(g.L - 0.3, u)), g.Wd / 2);
+        tgt = lead ? new V(cx + ux * 2.4, sy + 2.0, cz + uz * 2.4) : new V(cx - ux * 2.0, sy + 2.3, cz - uz * 2.0);
+        if (lead) look.set(sx - ux * 1.0, sy + 0.6, sz - uz * 1.0); else look.set(sx + ux * 1.2, sy + 0.5, sz + uz * 1.2);
+      } else if (lead) {                    // 在帶隊老師前面、回頭拍：看得到老師的臉和後面跟著的隊伍
+        tgt = new V(sx + ux * 3.4, sy + 2.6, sz + uz * 3.4); look.set(sx - ux * 2.5, sy + 0.4, sz - uz * 2.5);
+      }
+      if (!tgt) { mode0 = null; return; }
+      const m = s ? 'stair' : 'lead';
+      if (!mode0) camP.copy(c.camera.position);
+      camP.lerp(tgt, mode0 && mode0 !== m ? 0.08 : 0.15); mode0 = m;
       c.camera.position.copy(camP); c.camera.lookAt(look);
       if (shot) c.renderer.render(c.scene, c.camera);
     };
@@ -125,6 +139,7 @@ try {
     if (st && doneAt < 0) doneAt = i;
     if (doneAt >= 0 && i - doneAt > 30 * 5) break;            // 結果卡停 5 秒
     if (fi % 600 === 0) console.log('frames', fi);
+    if (process.env.MAXF && fi >= +process.env.MAXF) break;          // 只錄前面幾格（量速度用）
   }
   const snd = await run('return window.__snd;');
   fs.writeFileSync(path.join(OUT, 'sounds.json'), JSON.stringify({ frames: fi, snd }));

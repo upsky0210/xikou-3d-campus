@@ -2,9 +2,9 @@
    兩個人各帶 8 個（手機 5 個）小朋友；哨音一響狂按 F／空白鍵，按越快力氣越大，把紅布條拉過自己這邊的白線就贏；最多 30 秒，時間到看紅布條在哪邊。
    同步：兩邊每 0.2 秒送「這一秒按了幾下」k；邀請的人（白隊）的電腦算繩子（tug.js 的 stepRope），送 { x 紅布條位置, e 結果 }，對方照著畫。
    邀請、場地、再比一局、斷線都在 match.js；這裡只管一局怎麼比。單人拔河在 tug.js（繩子、小朋友、聲音、姿勢、鏡頭跟這裡共用）。 */
-import { T, floors, player, avatar, act, limbs, groundAt, placeAt, resetPose, toast } from '../app.js?v=392';
-import { TUG } from '../crowd.js?v=392';
-import { crowd, rope, stage, makeTeam, teamSize, stepRope, holdRope, pullPose, cheerPose, sitPose, tone, whistle, fanfare, aww, LIMIT } from './tug.js?v=392';
+import { T, floors, player, avatar, act, limbs, groundAt, placeAt, resetPose, toast } from '../app.js?v=393';
+import { TUG } from '../crowd.js?v=393';
+import { crowd, rope, stage, makeTeam, teamSize, stepRope, holdRope, pullPose, cheerPose, sitPose, tone, whistle, fanfare, aww, LIMIT } from './tug.js?v=393';
 
 const SEND_A = 150, SEND_B = 200;        // 多久送一次（毫秒）：白隊（算繩子的）送快一點
 const SLOW_SEC = 8;                      // 對方這麼久沒消息就結束

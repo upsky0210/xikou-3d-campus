@@ -2,8 +2,8 @@
    邀請的人在雙數水道（第 1、3、5 道），被邀請的人在隔壁；倒數完一起跳水，跟著拍子按 ← → 空白鍵：按準往前 1 公尺，沒按準只前進一點點。
    同步：每個人送自己的 { d 游到幾公尺, s 到終點用了幾秒（還沒到是 0）, a 準確率 }；對方在隔壁水道照著游。
    邀請、場地、再比一局、斷線都在 match.js；游泳的畫面、拍子在 music.js（swimRace）。 */
-import { T, floors, groundAt, mode, setMode } from '../app.js?v=392';
-import { swimRace, swimLanes } from './music.js?v=392';
+import { T, floors, groundAt, mode, setMode } from '../app.js?v=393';
+import { swimRace, swimLanes } from './music.js?v=393';
 
 const SLOW_SEC = 15;                     // 對方還沒到終點、這麼久沒消息就結束
 const SHOW_SEC = 1.6;                    // 兩個人都到了，等一下再出結果（看一下誰先摸到牆）
