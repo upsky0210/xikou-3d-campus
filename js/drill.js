@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=398';
-import { makeCrowd } from './crowd.js?v=398';
-import { makeBlockNPC } from './blocks.js?v=398';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=399';
+import { makeCrowd } from './crowd.js?v=399';
+import { makeBlockNPC } from './blocks.js?v=399';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
@@ -241,6 +241,20 @@ function duckPose(g, L, k = 1) {                                // 趴下、掩�
   L.shinL?.rotation.set(-1.57 * k, 0, 0); L.shinR?.rotation.set(-1.57 * k, 0, 0);   // 小腿往後平放在地上
   L.armL.rotation.set(2.5 * k, 0, 0.45 * k); L.armR.rotation.set(2.5 * k, 0, -0.45 * k);
   return (0.33 * S - 0.7 * S * Math.cos(th)) * k;
+}
+// 老師（NPC 人偶，膝蓋在大腿根下 0.28）：跟學生一樣跪著、身體往前彎、雙手抱頭；k=0 站回來
+//   裙子掛在腰上的關節：跟著大腿垂下來（不會跟著身體往前翹），長裙縮短一點、往前後撐開蓋住膝蓋，不要插進地板
+function teacherDuck(g, L, k = 1) {
+  const th = 0.9 * k, sk = g.userData.skirt;
+  g.rotation.x = -th;
+  L.legL.rotation.set(th, 0, 0); L.legR.rotation.set(th, 0, 0);
+  L.shinL?.rotation.set(-1.57 * k, 0, 0); L.shinR?.rotation.set(-1.57 * k, 0, 0);
+  L.armL.rotation.set(2.5 * k, 0, 0.45 * k); L.armR.rotation.set(2.5 * k, 0, -0.45 * k);
+  if (sk) {
+    const len = sk.userData.len || 0.32, short = Math.min(1, 0.36 / len);
+    sk.rotation.x = th; sk.scale.set(1, 1 - (1 - short) * k, 1 + (len > 0.4 ? 0.5 : 0) * k);
+  }
+  return (0.39 - 0.7 * Math.cos(th)) * k;                       // 腰的高度：膝蓋貼地
 }
 function standPose(g, L) { g.rotation.x = 0; L.armL.rotation.set(0.9, 0, 0); L.armR.rotation.set(0.9, 0, 0); return 0; }   // 站在電腦前打字
 function headPose(L) { L.armL.rotation.set(2.8, 0, 0.45); L.armR.rotation.set(2.8, 0, -0.45); }   // 雙手護頭
@@ -506,8 +520,8 @@ function start(id, demo, from = null) {
       }
       {
         const Lt = tch.g.userData.limbs; zero(Lt);
-        const [x, z] = W(cfg.tDuck.u, cfg.tDuck.v);
-        if (shakeT > 0.3) { placeNPC(tch, f, x, z, yawOf(0, -1)); tch.g.position.y += duckPose(tch.g, Lt) * 1.15; }
+        const [x, z] = W(cfg.tDuck.u, cfg.tDuck.v), kt = Math.max(0, Math.min(1, (shakeT - 0.3) / 0.35));
+        if (shakeT > 0.3) { placeNPC(tch, f, x, z, yawOf(0, -1)); tch.g.position.y += teacherDuck(tch.g, Lt, kt); }   // 老師也跪下、抱頭
       }
       if (phase === 'shake' && shakeT > SHAKE_SEC) { go('still'); toast(say('hold')); }
     } else if (phase === 'still') {
@@ -527,7 +541,7 @@ function start(id, demo, from = null) {
         player.x = sx + (ax - sx) * k1; player.z = sz + (az - sz) * k1; player.gy = groundAt(f, player.x, player.z);
         player.yaw = turnTo(player.yaw, cfg.stand, Math.min(1, 0.05));
       }
-      { tch.g.rotation.x = 0; zero(tch.g.userData.limbs); placeT(f, ...W(cfg.teacher.u, cfg.teacher.v), cfg.teacher.face); }
+      { zero(tch.g.userData.limbs); teacherDuck(tch.g, tch.g.userData.limbs, 0); placeT(f, ...W(cfg.teacher.u, cfg.teacher.v), cfg.teacher.face); }
       busy.label = T('🧍 起立、雙手護頭', '🧍 Stand up and cover your head');
       if (t > 1.2 && k1 >= 1) { go('evac'); busy.label = ''; toast(say('line')); for (const l of lines) l.visible = true; mark.visible = !demo; if (!demo) act.busy = null; }
     } else if (phase === 'evac') {

@@ -734,6 +734,8 @@ export function makeBlockNPC(look) {
     return mesh;
   };
   const pivot = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
+  // 膝蓋在大腿根往下 0.28（跪下時小腿往後彎）；裙子掛在腰上的關節（跪下時跟著大腿垂下來，不會跟著身體往前翹）
+  const KNEE = -0.28, skirtP = look.skirt || look.shortSkirt ? pivot(0, 0.72) : null;
 
   // 短髮：側面露出耳朵、後腦下方露出脖子
   const side = !look.shortHair ? hair : new THREE.MeshLambertMaterial({ map: px((c) => {
@@ -906,7 +908,7 @@ export function makeBlockNPC(look) {
   if (look.buttonRow) {                                     // 洋裝前面一整排扣子（上衣到裙子）
     const bm = new THREE.MeshLambertMaterial({ color: look.buttonRow });
     for (const y of [1.06, 0.95, 0.84]) box(g, 0.035, 0.035, 0.012, bm, 0, y, -0.136);
-    if (look.shortSkirt || look.skirt) for (const y of [0.68, 0.56, 0.44]) box(g, 0.035, 0.035, 0.012, bm, 0, y, -0.156);
+    if (skirtP) for (const y of [0.68, 0.56, 0.44]) box(skirtP, 0.035, 0.035, 0.012, bm, 0, y - 0.72, -0.156);
   }
   if (look.belt) {                                          // 細皮帶＋銀色皮帶扣
     box(g, 0.48, 0.045, 0.28, cloth(look.belt), 0, 0.82, 0);
@@ -1023,8 +1025,8 @@ export function makeBlockNPC(look) {
   const skirtPinM = !look.skirtPin ? null : new THREE.MeshLambertMaterial({ map: px((c) => {
     c.fillStyle = look.skirtPin[0]; c.fillRect(0, 0, 16, 16); c.fillStyle = look.skirtPin[1]; for (const k of [2, 7, 12]) c.fillRect(k, 0, 1, 16);
   }) });
-  if (look.skirt) box(g, 0.5, 0.62, 0.3, skirtPinM || skirtM || skirtPrintM || plaidM || cloth(look.skirt), 0, 0.42, 0);   // 長裙（蓋到腳踝）
-  if (look.shortSkirt) box(g, 0.5, 0.4, 0.3, skirtPrintM || plaidM || cloth(look.shortSkirt), 0, 0.6, 0);   // 膝上短裙
+  if (look.skirt) box(skirtP, 0.5, 0.62, 0.3, skirtPinM || skirtM || skirtPrintM || plaidM || cloth(look.skirt), 0, 0.42 - 0.72, 0);   // 長裙（蓋到腳踝）
+  if (look.shortSkirt) box(skirtP, 0.5, 0.4, 0.3, skirtPrintM || plaidM || cloth(look.shortSkirt), 0, 0.6 - 0.72, 0);   // 膝上短裙
   if (look.whistle) {
     box(g, 0.02, 0.2, 0.01, cloth('#1e88e5'), -0.06, 1.2, -0.135);   // 掛繩
     box(g, 0.02, 0.2, 0.01, cloth('#1e88e5'), 0.06, 1.2, -0.135);
@@ -1123,20 +1125,24 @@ export function makeBlockNPC(look) {
   box(g, 0.47, 0.12, 0.27, pants, 0, 0.72, 0);
   const leg = (side) => {
     const p = pivot(side * 0.12, 0.7);
+    const k = new THREE.Group(); k.position.set(0, KNEE, 0); p.add(k);   // 膝蓋：小腿、襪子、鞋子掛在這裡（平常不轉，跟以前一樣）
+    const lo = (w, h, d, m, x, y, z) => box(k, w, h, d, m, x, y - KNEE, z);   // 膝蓋以下的方塊（y 照原本從大腿根算）
     if (look.shorts) {                                      // 短褲：膝蓋以下是腿和襪子
       box(p, 0.22, 0.26, 0.23, pants, 0, -0.13, 0);
       if (look.stripe) box(p, 0.02, 0.26, 0.06, cloth(look.stripe), side * 0.115, -0.13, 0);
-      box(p, 0.15, 0.24, 0.16, skin, 0, -0.38, 0);
-      if (look.socks) box(p, 0.16, 0.1, 0.17, cloth(look.socks), 0, -0.53, 0);
+      lo(0.15, 0.24, 0.16, skin, 0, -0.38, 0);
+      if (look.socks) lo(0.16, 0.1, 0.17, cloth(look.socks), 0, -0.53, 0);
     } else {
-      box(p, look.widePants ? 0.24 : 0.21, 0.58, look.widePants ? 0.26 : 0.22, pants, 0, -0.29, 0);   // widePants：寬褲
-      if (look.stripe) box(p, 0.02, 0.58, 0.06, cloth(look.stripe), side * 0.11, -0.29, 0);   // 運動褲側條
+      const lw = look.widePants ? 0.24 : 0.21, ld = look.widePants ? 0.26 : 0.22;   // widePants：寬褲
+      box(p, lw, -KNEE, ld, pants, 0, KNEE / 2, 0); lo(lw, 0.58 + KNEE, ld, pants, 0, (KNEE - 0.58) / 2, 0);   // 長褲分成膝蓋上、下兩段
+      if (look.stripe) { box(p, 0.02, -KNEE, 0.06, cloth(look.stripe), side * 0.11, KNEE / 2, 0); lo(0.02, 0.58 + KNEE, 0.06, cloth(look.stripe), side * 0.11, (KNEE - 0.58) / 2, 0); }   // 運動褲側條
     }
     if (look.sandals) {                                     // 涼鞋：鞋底、露出腳、兩條寬帶
-      box(p, 0.19, 0.05, 0.25, skin, 0, -0.615, -0.04);
-      box(p, 0.21, 0.035, 0.29, shoe, 0, -0.65, -0.04);
-      for (const z of [-0.1, 0.0]) box(p, 0.2, 0.06, 0.045, shoe, 0, -0.612, z);
-    } else box(p, 0.21, 0.09, 0.27, shoe, 0, -0.62, -0.03);
+      lo(0.19, 0.05, 0.25, skin, 0, -0.615, -0.04);
+      lo(0.21, 0.035, 0.29, shoe, 0, -0.65, -0.04);
+      for (const z of [-0.1, 0.0]) lo(0.2, 0.06, 0.045, shoe, 0, -0.612, z);
+    } else lo(0.21, 0.09, 0.27, shoe, 0, -0.62, -0.03);
+    p.userData.shin = k;
     return p;
   };
   const legL = leg(-1), legR = leg(1);
@@ -1157,8 +1163,8 @@ export function makeBlockNPC(look) {
       box(a, 0.17, 0.12, 0.19, km, 0, -0.63, 0);              // 黑手套
     }
     for (const l of [legL, legR]) {
-      box(l, 0.24, 0.13, 0.09, am, 0, -0.3, -0.1);            // 護膝
-      box(l, 0.23, 0.1, 0.24, am, 0, -0.5, 0);                // 護脛
+      box(l.userData.shin, 0.24, 0.13, 0.09, am, 0, -0.3 - KNEE, -0.1);   // 護膝（掛在膝蓋上，跪下時跟著小腿）
+      box(l.userData.shin, 0.23, 0.1, 0.24, am, 0, -0.5 - KNEE, 0);       // 護脛
     }
   }
 
@@ -1198,7 +1204,9 @@ export function makeBlockNPC(look) {
     g.userData.tail = tail;
   }
 
-  g.userData.limbs = { armL, armR, legL, legR };
+  g.userData.limbs = { armL, armR, legL, legR, shinL: legL.userData.shin, shinR: legR.userData.shin };
+  if (skirtP) skirtP.userData.len = look.skirt ? 0.62 : 0.32;   // 腰（關節）以下的裙長
+  g.userData.skirt = skirtP;                                 // 裙子的關節（沒穿裙子是 null）
   g.userData.setFace = (ex) => { const m = faceTex(NPC_FACES.includes(ex) ? ex : 'normal'); if (faceMat.map !== m) faceMat.map = m; };
   // 合併每個部位裡的小方塊（效能）：身體、頭、手、腳、尾巴、手上拿的東西各自合成幾塊，關節照樣可以擺動作；
   //   頭（六面不同材質）不合併，換表情照常。全校幾十位老師，一張畫面可以少下幾百次繪圖指令
