@@ -1,4 +1,4 @@
-/* ---------------- 🚨 防災演練（地震）：1F 電腦教室一（109）、3F 音樂教室二（304）、3F 電腦教室二（305） ----------------
+/* ---------------- 🚨 防災演練（地震）：1F 電腦教室一（109）、2F 三年五班（226）、3F 音樂教室二（304）、3F 電腦教室二（305）、六年一班（406）、五年一班（413） ----------------
    規劃：docs/防災演練規劃.md。平常不載入，按上方「🚨 演練」或網址 ?drill=109（加 &auto＝直接自動播放）才載入。
    流程：上課 → 地震警報＋畫面搖晃（按 F 趴下、掩護、穩住）→ 搖晃停止 → 老師宣布疏散：起立、雙手護頭、到前門排成一列 →
          跟著帶隊老師走到操場（不語、不跑、不推、不回頭）→ 司令臺前集合、清點人數、看結果。
@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=396';
-import { makeCrowd } from './crowd.js?v=396';
-import { makeBlockNPC } from './blocks.js?v=396';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=397';
+import { makeCrowd } from './crowd.js?v=397';
+import { makeBlockNPC } from './blocks.js?v=397';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
@@ -40,6 +40,33 @@ const say = (k) => T(...SAY[k]);
    stair：哪一座樓梯下樓（1 樓教室不用）；via：下到 1 樓以後沿走廊、經過哪些點到操場（世界座標，公尺；每兩點中間用找路接起來） */
 const SEAT = (u, v, sit, face, duck, out) => ({ u, v, sit, face, duck, out });
 const ROOMS = {
+  '226': {
+    zh: '三年五班', en: 'Class 3-5', lesson: ['📖 三年五班上課中…', '📖 Class 3-5 in session…'], intro: ['你在三年五班上課', 'You are in class 3-5'],
+    // 2 樓至善樓班級教室（226 室；班級代號 305，跟 3 樓電腦教室二的門牌 305 不一樣）：跟思源樓一樣前後對調，黑板在南邊，
+    // u 從南牆往北、v 往東為正；門在西邊（走廊那邊），走南邊那扇前門（靠丁梯）。課桌椅 5 欄 × 4 排，椅子在桌子北邊、面向南邊黑板
+    flipZ: true,
+    seats(fr) {
+      const out = [], cols = 5, span = fr.W - 1.84, lastU = fr.L - 1.9;
+      const rows = Math.max(2, Math.min(4, Math.floor((lastU - 2.3) / 1.2) + 1)), pitch = Math.min(1.6, (lastU - 2.3) / (rows - 1));
+      const gap = span / (cols - 1), wall = -(fr.W / 2 - 0.32), front = 1.1;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const u = 2.3 + r * pitch + 0.45, v = -span / 2 + gap * c;
+        const av = c === 0 ? wall : v - gap / 2;                        // 起立後先往西邊（門那邊）的走道
+        const path = c === 0 ? [[u, av], [front, av]] : [[u, av], [front, av], [front, wall]];   // 沿走道往前面，再到前門
+        out.push(SEAT(u, v, true, yawOf(0, 1), { u: u + 0.25, v, face: yawOf(0, -1) }, path));
+      }
+      return out.sort((a, b) => a.v - b.v || a.u - b.u);      // 靠門（西邊）那排、前面的先走
+    },
+    stand: yawOf(0, 1),
+    teacherId: '3DS-034',                          // 三年五班導師林老師帶隊
+    teacher: { u: 1.45, v: -1.3, face: yawOf(0, -1) }, tDuck: { u: 0.95, v: -1.7 }, tOut: [[1.1, -2.6]],   // 站在靠門（西邊）那邊，不擋教室鏡頭
+    door: 'W', doorPick: (ds) => ds.reduce((a, b) => (b.z > a.z ? b : a)),   // 西邊兩扇門裡南邊那扇（前門）
+    mine: { u: 5.7, v: 0 },
+    cam: (fr) => [[0.45, fr.W / 2 - 0.5, 2.5], [fr.L * 0.65, -0.8, 0.5]],   // 前面東邊角落往後看（看得到大家往西邊的門走）
+    stair: '丁梯',                                 // 前門出來沿 2 樓走廊往南就是丁梯，下到 1 樓
+    // 1 樓：丁梯出來沿至善樓走廊往南 → 東南角出口到操場 → 從拔河麻繩東邊繞過去
+    via: [[23.7, 32.5], [12, 43.8]],
+  },
   '109': {
     zh: '電腦教室一', en: 'Computer Lab 1', lesson: ['💻 電腦課上課中…', '💻 Computer class in progress…'], intro: ['你在電腦教室上課', 'You are in computer class'],
     seats(fr) {                                    // 兩座雙面電腦島：島中心 v＝±1.75，椅子在島兩側 1.12 公尺；坐的人面向桌子（南北向）
@@ -328,7 +355,8 @@ function start(id, demo, from = null) {
   const y = (x, z) => f.y + groundAt(f, x, z);
   const F1 = floors.find((x) => x.id === '1F'), y1 = (x, z) => F1.y + groundAt(F1, x, z);
   const P = ([x, z]) => [x, z, f, null];                // 教室裡的點（走在這一層的地面上）
-  const door = room.doorPts.find((d) => d.side === cfg.door) || room.doorPts[0];
+  const ds = room.doorPts.filter((d) => d.side === cfg.door);
+  const door = (cfg.doorPick && ds.length ? cfg.doorPick(ds) : ds[0]) || room.doorPts[0];
   const o = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[door.side];
   const inPt = [door.x - o[0] * 0.8, door.z - o[1] * 0.8], outPt = [door.x + o[0] * 1.0, door.z + o[1] * 1.0];
 
@@ -387,7 +415,7 @@ function start(id, demo, from = null) {
   const teacher = walker([W(cfg.teacher.u, cfg.teacher.v), ...cfg.tOut.map(([u, v]) => W(u, v))].map(P).concat(common), [A[0], A[1] - 0.2, F1, null]), tTr = teacher.tr;
   tch.playing = true;
   act.drill = true;
-  window.__drill = { tch, teacher, get phase() { return phase; } };                   // 錄影工具（tools/record-drill.mjs）用：鏡頭跟著帶隊老師                                    // 演練中老師 NPC 不打招呼（不語）
+  window.__drill = { tch, teacher, kids, me, at, room: m, f, get phase() { return phase; } };   // kids、me、at、room：錄影工具切換老師／學生角度用                   // 錄影工具（tools/record-drill.mjs）用：鏡頭跟著帶隊老師                                    // 演練中老師 NPC 不打招呼（不語）
   // 這間教室裡原本站著的老師 NPC：演練時先藏起來（由帶隊老師帶），演練完放回來
   const hidNPC = NPCS.filter((n) => n.f === f && n.g.visible && n.g.position.x > m.x1 && n.g.position.x < m.x2 && n.g.position.z > m.z1 && n.g.position.z < m.z2);
   for (const n of hidNPC) { n.g.visible = false; if (n.label) n.label.visible = false; }
@@ -538,7 +566,7 @@ function start(id, demo, from = null) {
       const n = Math.min(nSlots, Math.floor(t / 2.2 * nSlots));
       if (n !== countN) { countN = n; }
       busy.label = T(`🧑‍🏫 點名… <b>${n}</b> / ${nSlots}`, `🐱 Counting… <b>${n}</b> / ${nSlots}`);
-      tch.g.rotation.y = turnTo(tch.g.rotation.y, yawOf(0, 1), Math.min(1, dt * 6)); tch.g.userData.limbs.armR.rotation.set(-1.6, 0, Math.sin(t * 6) * 0.3);
+      tch.g.rotation.y = turnTo(tch.g.rotation.y, yawOf(0, 1), Math.min(1, dt * 6)); tch.g.userData.limbs.armR.rotation.set(1.6, 0, Math.sin(t * 6) * 0.3);   // 右手往前指著學生點名
       if (t > 2.8) { go('gather'); ding(); toast(say('done')); result(); }
     } else if (phase === 'gather') {
       busy.label = '';
