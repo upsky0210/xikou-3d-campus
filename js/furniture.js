@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=393';
-import { trafficBasement } from './basement.js?v=393';
-import { hallThemeWall, hallXmas } from './hall.js?v=393';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=393';
+import { Batch, mat, SPOTS } from './blocks.js?v=394';
+import { trafficBasement } from './basement.js?v=394';
+import { hallThemeWall, hallXmas } from './hall.js?v=394';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=394';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -3999,7 +3999,7 @@ export const ROOM_EN = {   // 也給 app.js 的英文介面用
   '自然教室一': 'Science Room 1', '自然教室二': 'Science Room 2', '舞蹈教室': 'Dance Room', '英語教室一': 'English Room 1',
   '英語教室二': 'English Room 2', '視聽教室': 'Audio-Visual Room', '諮商室': 'Counseling Room', '警衛室': 'Security Office',
   '資訊室': 'IT Office', '輔導室': 'Counseling Office', '電腦教室一': 'Computer Lab 1', '電腦教室二': 'Computer Lab 2',
-  '音樂教室一': 'Music Room 1', '音樂教室二': 'Music Room 2', '廁所': 'Restroom', '性別友善廁所': 'All-Gender Restroom',
+  '音樂教室一': 'Music Room 1', '音樂教室二': 'Music Room 2', '廁所': 'Restroom', '🚺 女廁': 'Girls’ Restroom', '性別友善廁所': 'All-Gender Restroom',
 };
 const roomEn = (title) => ROOM_EN[title.replace(/^🚻\s*/, '')] || '';
 // en：英文（有的話中文縮小一點，分三行：中文／英文／編號）
