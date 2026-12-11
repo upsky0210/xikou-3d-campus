@@ -777,6 +777,7 @@ export function animatePerson(g, phase, amount) {
  *   openShirt: 敞開穿的襯衫顏色（top 是裡面的 T 恤；袖子用 longSleeve＋sleeve）, minis: T 恤胸前小圖案的顏色 [...]
  *   幼兒園制服：yoke: 肩膀、兩側、袖口的色塊顏色, shorts: 短褲（膝蓋以下露出腿）, socks: 襪子顏色,
  *     braids: 兩條垂在耳後的辮子（值是髮圈顏色）, hanky: 胸前夾著的手帕顏色, straw: 嘴巴前面的吹泡泡吸管顏色
+ *   photo-blocks 匯入的人偶（js/figure-import.js）：paperFace: 紙藝大眼臉（表情另外畫，不從 face 找眼睛嘴巴）, glasses: { y } 立體眼鏡框（y 上下微調）
  * }
  */
 export function makeBlockNPC(look) {
@@ -839,6 +840,14 @@ export function makeBlockNPC(look) {
   hg.position.set(0, NECK, 0); hg.scale.setScalar(look.headScale || 1); g.add(hg);
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [side, side, hair, skin, back, faceMat]);
   head.position.set(0, 1.55 - NECK, 0); head.castShadow = true; hg.add(head);
+  if (look.glasses) {                                       // 立體眼鏡框（photo-blocks 人偶的眼鏡；老師的眼鏡畫在臉上，不用這個）
+    const gm = new THREE.MeshLambertMaterial({ color: '#252532' }), gy = 1.58 + (Number(look.glasses.y) || 0) - NECK;
+    for (const x of [-0.115, 0.115]) {
+      for (const y of [-0.065, 0.065]) box(hg, 0.19, 0.014, 0.018, gm, x, gy + y, -0.26);
+      for (const dx of [-0.095, 0.095]) box(hg, 0.014, 0.13, 0.018, gm, x + dx, gy, -0.26);
+    }
+    box(hg, 0.04, 0.014, 0.018, gm, 0, gy + 0.03, -0.26);      // 鼻樑
+  }
   if (look.cat) {                                            // 貓耳朵（內側粉紅）＋ 鬍鬚
     [-1, 1].forEach((sx, i) => {
       const ear = look.ears ? new THREE.MeshLambertMaterial({ color: look.ears[i] }) : hair;
@@ -1308,6 +1317,7 @@ export function makeBlockNPC(look) {
 // NPC 的表情：平常、眨眼、開心笑、眨眼吐舌、驚訝、難過、想睡、吐舌頭
 export const NPC_FACES = ['normal', 'blink', 'happy', 'wink', 'surprised', 'sad', 'sleepy', 'tongue'];
 function faceDrawer(look) {
+  if (look.paperFace) return (c, ex) => drawPaperFace(c, look, ex);
   const rows = look.face, pal = look.pal;
   const skin = look.cat ? 'W' : 'S', eyeCh = look.cat ? 'Ep' : 'EWep', eyeBg = look.cat ? 'L' : skin;
   // 找出符合條件的像素範圍（左眼、右眼、嘴巴）
@@ -1421,3 +1431,29 @@ export function makeClouds(count = 18, spread = 260, y = 70) {
 }
 
 export { tex, canvasTex };
+
+// photo-blocks 的紙藝大眼臉（從 photo-blocks js/figure/faces.js 抄過來）：上面 5 行是頭髮，下面整片皮膚，再畫大眼睛和嘴巴
+function drawPaperFace(c, look, ex) {
+  const pal = look.pal;
+  look.face.forEach((row, y) => [...row].forEach((ch, x) => { c.fillStyle = pal[ch]; c.fillRect(x, y, 1, 1); }));
+  c.fillStyle = pal.S; c.fillRect(0, 5, 16, 11);
+  const dot = (color, x, y, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+  const dark = pal.E || '#28232c', mouth = pal.M || '#95414c', white = '#fff9ed', pink = '#ee879b';
+  const eye = (x, closed = false, sleepy = false) => {
+    if (closed) { dot(dark, x, 7, 4, 1); return; }
+    dot(white, x + 1, 5, 2, 4); dot(white, x, 6, 4, 2); dot(dark, x + 1, 6, 2, 2);
+    if (sleepy) { dot(pal.S, x, 5, 4, 2); dot(dark, x, 7, 4, 1); }
+  };
+  const arch = (x) => { dot(dark, x + 1, 6, 2, 1); dot(dark, x, 7); dot(dark, x + 3, 7); };
+  if (ex === 'happy') { arch(2); arch(10); }
+  else if (ex === 'wink') { eye(2); dot(dark, 10, 6); dot(dark, 11, 7); dot(dark, 12, 6); }
+  else { eye(2, ex === 'blink', ex === 'sleepy'); eye(10, ex === 'blink', ex === 'sleepy'); }
+  if (ex === 'sad') { dot(dark, 2, 4, 2); dot(dark, 4, 3, 2); dot(dark, 10, 3, 2); dot(dark, 12, 4, 2); }
+  else if (ex === 'surprised') { dot(dark, 3, 3, 2); dot(dark, 11, 3, 2); }
+  if (ex === 'happy') { dot(mouth, 4, 10, 8, 2); dot(mouth, 5, 12, 6, 2); dot(white, 5, 10, 6, 1); dot(pink, 6, 12, 4, 1); }
+  else if (ex === 'surprised') { dot(mouth, 6, 10, 4, 4); dot('#552a30', 7, 11, 2, 2); }
+  else if (ex === 'sad') { dot(mouth, 6, 11, 4); dot(mouth, 5, 12); dot(mouth, 10, 12); }
+  else if (ex === 'sleepy') dot(mouth, 6, 12, 4);
+  else if (ex === 'tongue' || ex === 'wink') { dot(mouth, 5, 11, 6); dot(pink, 7, 12, 3, 2); }
+  else { dot(mouth, 4, 11, 2); dot(mouth, 10, 11, 2); dot(mouth, 6, 12, 4); }
+}

@@ -2,10 +2,10 @@
    只有登入的溪口師生，而且按了「加入」才會被看到；按「離開」、關網頁、分頁放到背景 3 分鐘就消失。
    登入後由 auth.js 載入。沒加入之前不開即時連線（免費方案同時 100 個），只用一般的網路請求看一下有沒有開放、幾個人。 */
 import * as THREE from 'three';
-import { makeBlockPerson, makeBlockNPC, animatePerson, mergeStatic } from './blocks.js?v=402';
-import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, groundAt, AVATAR_SCALE, NPCS, lookById, setStaffLook, setTryOn } from './app.js?v=402';
-import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=402';
-import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=402';
+import { makeBlockPerson, makeBlockNPC, animatePerson, mergeStatic } from './blocks.js?v=403';
+import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, groundAt, AVATAR_SCALE, NPCS, lookById, setStaffLook, setTryOn } from './app.js?v=403';
+import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=403';
+import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=403';
 
 const JOIN_KEY = 'campus-online';                            // 這台電腦上次加入的帳號（記 uid；換人登入不會自動加入）
 const MAX_BODY = 24, FAR = 45, LABEL_FAR = 16;               // 最多畫幾個人、多遠就不畫、名牌多遠就不顯示
@@ -355,7 +355,7 @@ export function initOnline({ app, user, role, SDK, after }) {
     if (matchUi || matchLoad) return;
     matchLoad = true;
     try {
-      const [M, W] = await Promise.all([import('./match.js?v=402'), import('./match-watch.js?v=402')]);
+      const [M, W] = await Promise.all([import('./match.js?v=403'), import('./match-watch.js?v=403')]);
       if (state === 'online' && !matchUi) {
         matchUi = M.initMatch({ net: new MatchNet({ D, db, me: { uid: me.uid, n: me.n }, now: () => net.now(), floor: () => player.floor.id }), host: matchHost });
         // 觀戰：旁邊的場地有人在比賽，就看得到比分和球
@@ -554,7 +554,7 @@ export function demo(n) {
 }
 /* 本機測試「找同學比賽」（網址再加 &matchbot）：右邊 1.6 公尺站一個假同學「陳小華」，用假網路（match-bot.js）跟你比；主控台用 __matchBot 控制 */
 export async function matchDemo() {
-  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=402'), import('./match.js?v=402')]);
+  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=403'), import('./match.js?v=403')]);
   const uid = 'mbot', at = { f: player.floor, x: player.x + 1.6, z: player.z };
   setCard(uid, { n: '陳小華', r: 's', g: 'girl', o: 'uniform', f: at.f.id });
   const stand = () => setPos(uid, player.floor === at.f ? { x: at.x, z: at.z, yaw: Math.PI / 2, walk: false, h: 0 } : null);
@@ -564,7 +564,7 @@ export async function matchDemo() {
   matchUi = M.initMatch({ net, host: matchHost });
   window.__matchBot = net; updateBar();
   // 觀戰測試：__matchBot.watchDemo('bad') → 旁邊最近的場地有兩個假同學在比賽（雙方都照遊戲的 botMove 出手），走過去看
-  const W = await import('./match-watch.js?v=402'), demoV = { list: {}, subs: new Set(), ms: new Set(), m: null };
+  const W = await import('./match-watch.js?v=403'), demoV = { list: {}, subs: new Set(), ms: new Set(), m: null };
   const push = () => { for (const f of demoV.subs) f(); for (const f of demoV.ms) f(); };
   const src = {
     now: () => Date.now(),
@@ -574,7 +574,7 @@ export async function matchDemo() {
   W.initWatch({ src, host: matchHost, busy: () => !!matchUi?.playing });
   net.watchDemo = async (g = 'bad') => {
     if (!MATCH_GAMES[g]) return `比賽代號：${Object.keys(MATCH_GAMES).join(' ')}`;
-    const mod = await import(`./games/${MATCH_GAMES[g].file}.js?v=402`);
+    const mod = await import(`./games/${MATCH_GAMES[g].file}.js?v=403`);
     const v = mod.venues({ f: player.floor, x: player.x, z: player.z }, g)[0], w = mod.where(v), go = Date.now() + 2500;
     const m = demoV.m = { id: 'demo' + Date.now().toString(36), a: 'w1', b: 'w2', g, v, s: 4321, t: Date.now(), p: { w1: { r: 1, go, gr: 1 }, w2: { r: 1 } } };
     demoV.list = { [v]: m.id };

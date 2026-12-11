@@ -7,9 +7,9 @@
    寫法：每一段是一個產生器（function*），每張畫面 yield 一次拿到 dt；walk() 走一段路（可以跨樓層爬樓梯）、say() 下面字幕、card() 黑底大字轉場。 */
 import * as THREE from 'three';
 import { swapAvatar, T, scene, camera, player, avatar, rooms, floors, act, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=402';
-import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=402';
-import { makeCrowd } from './crowd.js?v=402';
+  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=403';
+import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=403';
+import { makeCrowd } from './crowd.js?v=403';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;

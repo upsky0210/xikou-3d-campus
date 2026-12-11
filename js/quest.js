@@ -6,9 +6,9 @@
    - 年級從學生信箱的學號算：前三碼是入學學年度（115 學年度：115 開頭一年級、110 開頭六年級），每年 8 月自動升一級
    紀錄存在 localStorage campus-quest（auth.js 會同步到雲端並合併）：
      { v: 1, cur: [任務 id…], done: { 任務 id: 完成時間 ISO }, cert: 拿到獎狀的時間 ISO 或 '' } */
-import { NPCS, rooms, setQuestUI, refreshPassport, PANO_SPOTS, roomTitle } from './app.js?v=402';
-import { makeGameInfo } from './game-info.js?v=402';
-import { cleanName } from './online-net.js?v=402';
+import { NPCS, rooms, setQuestUI, refreshPassport, PANO_SPOTS, roomTitle } from './app.js?v=403';
+import { makeGameInfo } from './game-info.js?v=403';
+import { cleanName } from './online-net.js?v=403';
 
 const KEY = 'campus-quest', PER_BADGE = 5, BADGES = 3, DAY_MAX = 3, HOLD = 3;
 
