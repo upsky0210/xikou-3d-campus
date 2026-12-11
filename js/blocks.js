@@ -554,7 +554,10 @@ function teeTexture(kind, front) {
 
 /** 選角色畫面的服裝按鈕：key → [中文, English]（泳裝是游泳小遊戲自動換的，不在這裡）；
  *  籃球隊女生有三款（BB_GIRL，也可以穿男生的紅色款），男生只有紅色那款 */
-export const OUTFITS = { uniform: ['制服', 'Uniform'], basketball: ['籃球隊', 'Basketball team'], recorder: ['直笛隊', 'Recorder team'], dance: ['舞蹈隊', 'Dance team'], swimteam: ['游泳隊', 'Swim team'] };
+export const OUTFITS = { uniform: ['制服', 'Uniform'], basketball: ['籃球隊', 'Basketball team'], recorder: ['直笛隊', 'Recorder team'], dance: ['舞蹈隊', 'Dance team'], swimteam: ['游泳隊', 'Swim team'],
+  santa: ['🎅 耶誕老公公', 'Santa'], reindeer: ['🦌 麋鹿', 'Reindeer'], snowman: ['⛄ 雪人', 'Snowman'] };
+// 節慶服裝（12-11）：在制服的方塊上換顏色，再加帽子、鬍子、鹿角這些小方塊；線上同學也看得到（服裝名稱照樣用 o 傳）
+const COSTUMES = ['santa', 'reindeer', 'snowman'];
 export const BB_GIRL = { red: ['紅底白字', 'Red & white'], black: ['黑底橘字', 'Black & orange'], white: ['白底藍字', 'White & blue'] };
 /** 實際穿哪一套（女生的籃球隊要看選哪一款） */
 export const outfitFor = (o, gender, bbGirl = 'black') => (o === 'basketball' && gender === 'girl' && bbGirl !== 'red' ? `basketball-${bbGirl in BB_GIRL ? bbGirl : 'black'}` : o);
@@ -593,15 +596,25 @@ export function makeBlockPerson(gender = 'boy') {
     return mesh;
   };
   const pivot = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
+  // 節慶服裝：cos(方塊, { 服裝: 材質（null＝藏起來） })＝穿那套時換掉；extra(服裝, 方塊)＝只有穿那套時才出現
+  const cosList = [], extras = [];
+  const cos = (mesh, map) => { cosList.push([mesh, map]); return mesh; };
+  const hideAll = (mesh) => cos(mesh, Object.fromEntries(COSTUMES.map((k) => [k, null])));
+  const C = { red: cloth('#c8202a'), fur: cloth('#f6f3ee'), black: cloth('#1a1a1c'), gold: cloth('#e8b923'),
+    brown: cloth('#8a5a35'), tan: cloth('#e0c09a'), hoof: cloth('#4a2f1c'), antler: cloth('#c9a16a'), nose: cloth('#e0242c'),
+    snow: cloth('#f4f6fa'), coal: cloth('#26262a'), carrot: cloth('#f08a24'), scarf: cloth('#d32f2f'), green: cloth('#2e8b4f') };
+  const extra = (kind, w, h, d, m, x, y, z) => { const b = box(g, w, h, d, m, x, y, z); extras.push([b, kind]); return b; };
+  const body3 = (santa, reindeer, snowman) => ({ santa, reindeer, snowman });
 
   // 頭：前面（-Z）是臉
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [hairSide, hairSide, hair, skin, hair, face]);
   head.position.set(0, 1.55, 0); head.castShadow = true; g.add(head);
   if (gender === 'girl') {
-    box(g, 0.48, 0.52, 0.1, hair, 0, 1.42, 0.25);          // 披肩長髮
-    box(g, 0.08, 0.36, 0.3, hair, -0.24, 1.42, 0.06);      // 兩側頭髮
-    box(g, 0.08, 0.36, 0.3, hair, 0.24, 1.42, 0.06);
-    box(g, 0.12, 0.08, 0.06, cloth('#ff5c8a'), 0.17, 1.74, -0.2);   // 髮夾
+    const noHood = { reindeer: null };                    // 麋鹿裝戴帽兜，長髮收進去
+    cos(box(g, 0.48, 0.52, 0.1, hair, 0, 1.42, 0.25), noHood);          // 披肩長髮
+    cos(box(g, 0.08, 0.36, 0.3, hair, -0.24, 1.42, 0.06), noHood);      // 兩側頭髮
+    cos(box(g, 0.08, 0.36, 0.3, hair, 0.24, 1.42, 0.06), noHood);
+    hideAll(box(g, 0.12, 0.08, 0.06, cloth('#ff5c8a'), 0.17, 1.74, -0.2));   // 髮夾（戴帽子時拿掉）
   }
 
   // 上衣：紅色 polo（依學校制服照片）
@@ -613,49 +626,101 @@ export function makeBlockPerson(gender = 'boy') {
   torso.position.set(0, 1.0, 0); torso.castShadow = true; g.add(torso);
   swim(torso, navy, (k) => [teeSide[k], teeSide[k], teeSide[k], teeSide[k],
     new THREE.MeshLambertMaterial({ map: teeTexture(k, false) }), new THREE.MeshLambertMaterial({ map: teeTexture(k, true) })]);
+  cos(torso, body3(C.red, C.brown, C.snow));
   // 隊服是圓領 T 恤：polo 領、門襟、鈕扣都拿掉
-  swim(box(g, 0.44, 0.07, 0.28, collar, 0, 1.28, 0), null, null);             // 領子
-  swim(box(g, 0.45, 0.02, 0.285, trim, 0, 1.31, 0), null, null);              // 領子上緣灰邊
-  swim(box(g, 0.06, 0.15, 0.02, collar, 0, 1.17, -0.135), null, null);        // 門襟
-  swim(box(g, 0.025, 0.025, 0.02, collar, 0, 1.2, -0.147), null, null);       // 鈕扣（同色）
-  swim(box(g, 0.025, 0.025, 0.02, collar, 0, 1.13, -0.147), null, null);
-  dress(box(g, 0.47, 0.03, 0.27, polo, 0, 1.3, 0), { swim: null, uniform: null, ...tees((k) => teeTrim[k] || teeSide[k]) });   // 圓領（只有隊服有）
+  hideAll(swim(box(g, 0.44, 0.07, 0.28, collar, 0, 1.28, 0), null, null));             // 領子
+  hideAll(swim(box(g, 0.45, 0.02, 0.285, trim, 0, 1.31, 0), null, null));              // 領子上緣灰邊
+  hideAll(swim(box(g, 0.06, 0.15, 0.02, collar, 0, 1.17, -0.135), null, null));        // 門襟
+  hideAll(swim(box(g, 0.025, 0.025, 0.02, collar, 0, 1.2, -0.147), null, null));       // 鈕扣（同色）
+  hideAll(swim(box(g, 0.025, 0.025, 0.02, collar, 0, 1.13, -0.147), null, null));
+  cos(dress(box(g, 0.47, 0.03, 0.27, polo, 0, 1.3, 0), { swim: null, uniform: null, ...tees((k) => teeTrim[k] || teeSide[k]) }), body3(C.fur, C.brown, null));   // 圓領（只有隊服有；耶誕裝是白毛領）
 
   // 手臂：短袖（全紅）＋ 手臂（膚色）；左袖綠色小校徽
   const arm = (side) => {
     const p = pivot(side * 0.33, 1.3);
-    swim(box(p, 0.2, 0.22, 0.22, polo, 0, -0.11, 0), girl ? skin : navy, (k) => teeSide[k]);   // 連身泳裝露手臂；水母衣是短袖
-    if (side === -1) swim(box(p, 0.01, 0.06, 0.06, cloth('#2e9e4f'), -0.105, -0.08, 0), null, null);   // 校徽
+    cos(swim(box(p, 0.2, 0.22, 0.22, polo, 0, -0.11, 0), girl ? skin : navy, (k) => teeSide[k]), body3(C.red, C.brown, C.snow));   // 連身泳裝露手臂；水母衣是短袖
+    if (side === -1) hideAll(swim(box(p, 0.01, 0.06, 0.06, cloth('#2e9e4f'), -0.105, -0.08, 0), null, null));   // 校徽
     dress(box(p, 0.21, 0.05, 0.23, polo, 0, -0.195, 0), { swim: null, uniform: null, ...tees((k) => teeTrim[k]) });   // 袖口深色滾邊
-    box(p, 0.16, 0.36, 0.18, skin, 0, -0.4, 0);
-    box(p, 0.17, 0.1, 0.19, skin, 0, -0.62, 0);
+    cos(box(p, 0.16, 0.36, 0.18, skin, 0, -0.4, 0), body3(C.red, C.brown, C.snow));   // 節慶服裝是長袖
+    cos(box(p, 0.17, 0.1, 0.19, skin, 0, -0.62, 0), body3(C.black, C.hoof, C.scarf));   // 手套：黑手套、深棕蹄、紅手套
+    const cuff = box(p, 0.18, 0.05, 0.2, C.fur, 0, -0.55, 0); extras.push([cuff, 'santa']);   // 耶誕裝袖口白毛
     return p;
   };
   const armL = arm(-1), armR = arm(1);
 
   // 黑色運動短褲（含腰部）＋ 腿 ＋ 白襪 ＋ 鞋子
-  swim(box(g, 0.47, 0.14, 0.27, shorts, 0, 0.71, 0), navy);
+  cos(swim(box(g, 0.47, 0.14, 0.27, shorts, 0, 0.71, 0), navy), body3(C.red, C.brown, C.snow));
   const leg = (side) => {
     const p = pivot(side * 0.12, 0.7);
-    swim(box(p, 0.22, 0.26, 0.23, shorts, 0, -0.13, 0), girl ? skin : navy);   // 短泳褲；連身泳裝只到腰下
-    swim(box(p, 0.02, 0.24, 0.23, trim, side * 0.115, -0.13, 0), null);    // 側邊灰條
+    cos(swim(box(p, 0.22, 0.26, 0.23, shorts, 0, -0.13, 0), girl ? skin : navy), body3(C.red, C.brown, C.snow));   // 短泳褲；連身泳裝只到腰下
+    hideAll(swim(box(p, 0.02, 0.24, 0.23, trim, side * 0.115, -0.13, 0), null));    // 側邊灰條
     const k = new THREE.Group(); k.position.set(0, -0.26, 0); p.add(k);     // 膝蓋（坐下時小腿往下彎；平常不轉，跟以前一樣）
-    box(k, 0.18, 0.24, 0.19, skin, 0, -0.12, 0);
-    swim(box(k, 0.19, 0.08, 0.2, sock, 0, -0.28, 0), skin);                  // 游泳打赤腳
-    swim(box(k, 0.21, 0.09, 0.27, shoe, 0, -0.36, -0.03), skin);
+    cos(box(k, 0.18, 0.24, 0.19, skin, 0, -0.12, 0), body3(C.red, C.brown, C.snow));   // 節慶服裝是長褲
+    cos(swim(box(k, 0.19, 0.08, 0.2, sock, 0, -0.28, 0), skin), body3(C.black, C.hoof, C.snow));                  // 游泳打赤腳；耶誕老公公黑靴
+    cos(swim(box(k, 0.21, 0.09, 0.27, shoe, 0, -0.36, -0.03), skin), body3(C.black, C.hoof, C.coal));
     p.userData.shin = k;
     return p;
   };
   const legL = leg(-1), legR = leg(1);
 
+  // 🎅 耶誕老公公：紅帽（白毛邊、白球）、白鬍子、前襟白毛、黑腰帶金扣
+  const F = -0.245;   // 臉的前面
+  extra('santa', 0.5, 0.08, 0.5, C.fur, 0, 1.8, 0);
+  extra('santa', 0.42, 0.14, 0.42, C.red, 0, 1.91, 0.01);
+  extra('santa', 0.28, 0.12, 0.28, C.red, 0, 2.02, 0.06);
+  extra('santa', 0.16, 0.1, 0.16, C.red, 0, 2.1, 0.16);
+  extra('santa', 0.12, 0.12, 0.12, C.fur, 0, 2.08, 0.27);
+  extra('santa', 0.46, 0.17, 0.05, C.fur, 0, 1.36, F);           // 鬍子（蓋住嘴巴和下巴）
+  extra('santa', 0.3, 0.05, 0.06, C.fur, 0, 1.455, F - 0.005);   // 八字鬍
+  extra('santa', 0.05, 0.22, 0.14, C.fur, -0.235, 1.5, -0.17);    // 兩邊鬢角（只在臉頰前段）
+  extra('santa', 0.05, 0.22, 0.14, C.fur, 0.235, 1.5, -0.17);
+  extra('santa', 0.32, 0.12, 0.05, C.fur, 0, 1.24, F + 0.02);    // 鬍子下緣（垂到胸口）
+  extra('santa', 0.09, 0.5, 0.01, C.fur, 0, 0.98, -0.135);        // 前襟白毛
+  extra('santa', 0.48, 0.08, 0.28, C.black, 0, 0.8, 0);          // 腰帶
+  extra('santa', 0.11, 0.08, 0.01, C.gold, 0, 0.8, -0.145);
+  // 🦌 麋鹿：連帽（耳朵、鹿角）、紅鼻子、淺色肚子、小尾巴
+  extra('reindeer', 0.5, 0.06, 0.5, C.brown, 0, 1.8, 0);         // 帽兜
+  extra('reindeer', 0.5, 0.48, 0.04, C.brown, 0, 1.56, 0.25);
+  extra('reindeer', 0.03, 0.48, 0.5, C.brown, -0.245, 1.56, 0);
+  extra('reindeer', 0.03, 0.48, 0.5, C.brown, 0.245, 1.56, 0);
+  for (const sd of [-1, 1]) {
+    extra('reindeer', 0.05, 0.22, 0.05, C.antler, sd * 0.13, 1.93, 0.02);
+    extra('reindeer', 0.12, 0.05, 0.05, C.antler, sd * 0.2, 1.96, 0.02);
+    extra('reindeer', 0.05, 0.12, 0.05, C.antler, sd * 0.25, 2.02, 0.02);
+    extra('reindeer', 0.05, 0.08, 0.05, C.antler, sd * 0.13, 2.08, -0.03);
+    extra('reindeer', 0.16, 0.08, 0.07, C.brown, sd * 0.33, 1.73, 0.04);   // 耳朵（往兩邊伸出去）
+    extra('reindeer', 0.1, 0.05, 0.02, C.tan, sd * 0.35, 1.73, 0.0);
+  }
+  extra('reindeer', 0.08, 0.07, 0.05, C.nose, 0, 1.475, F - 0.01);   // 紅鼻子
+  extra('reindeer', 0.28, 0.4, 0.01, C.tan, 0, 0.98, -0.135);        // 肚子
+  extra('reindeer', 0.1, 0.12, 0.08, C.tan, 0, 0.8, 0.17);           // 尾巴
+  // ⛄ 雪人：圓滾滾的白身體、黑鈕扣、紅圍巾、紅蘿蔔鼻子、黑高帽
+  extra('snowman', 0.5, 0.52, 0.36, C.snow, 0, 0.98, 0);
+  for (const y of [1.12, 0.98, 0.84]) extra('snowman', 0.06, 0.06, 0.02, C.coal, 0, y, -0.185);
+  extra('snowman', 0.5, 0.09, 0.4, C.scarf, 0, 1.29, 0);
+  extra('snowman', 0.1, 0.26, 0.03, C.scarf, 0.13, 1.14, -0.2);
+  extra('snowman', 0.1, 0.04, 0.035, C.green, 0.13, 1.06, -0.2);
+  extra('snowman', 0.05, 0.05, 0.14, C.carrot, 0, 1.475, F - 0.06);
+  extra('snowman', 0.5, 0.03, 0.5, C.coal, 0, 1.795, 0);
+  extra('snowman', 0.32, 0.26, 0.32, C.coal, 0, 1.94, 0);
+  extra('snowman', 0.33, 0.05, 0.33, C.scarf, 0, 1.84, 0);
+
   g.userData.limbs = { armL, armR, legL, legR, shinL: legL.userData.shin, shinR: legR.userData.shin };
   g.userData.gender = gender;
-  // kind：'uniform'（制服）、'swim'（泳裝）、TEES 裡的隊服（女生的籃球隊用 outfitFor 換成 basketball-black／white）
+  // kind：'uniform'（制服）、'swim'（泳裝）、TEES 裡的隊服（女生的籃球隊用 outfitFor 換成 basketball-black／white）、節慶服裝 COSTUMES
+  const base = new Map();
   g.userData.setOutfit = (kind = 'uniform') => {
+    const costume = COSTUMES.includes(kind);
     for (const [mesh, uni, alt] of outfit) {
-      const m = kind in alt ? alt[kind] : uni;
+      const k = costume ? 'uniform' : kind, m = k in alt ? alt[k] : uni;
       mesh.visible = !!m; if (m) mesh.material = m;
     }
+    for (const [mesh, map] of cosList) {
+      if (!base.has(mesh)) base.set(mesh, [mesh.material, mesh.visible]);
+      if (costume && kind in map) { const m = map[kind]; mesh.visible = !!m; if (m) mesh.material = m; }
+      else if (!outfit.some(([o]) => o === mesh)) { const [m, v] = base.get(mesh); mesh.material = m; mesh.visible = v; }   // 沒在 outfit 裡的（皮膚、頭髮）恢復原樣
+    }
+    for (const [mesh, k] of extras) mesh.visible = k === kind;
   };
   g.userData.setOutfit('uniform');
   return g;
