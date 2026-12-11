@@ -5,8 +5,8 @@
    贏了記錄「最快幾秒獲勝」（campus-tug-best）。人數：電腦每隊 9 人（白隊是 8 個小朋友＋你）；手機、平板或已經自動關陰影的電腦每隊 6 人。
    跟同學比拔河（match-tug.js）也用這裡的繩子、小朋友、聲音、姿勢、鏡頭（export 出去）。 */
 import * as THREE from 'three';
-import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=403';
-import { makeCrowd, TUG, makeRope } from '../crowd.js?v=403';
+import { T, scene, floors, player, avatar, toast, act, gameState, limbs, resetPose, mode, setMode, cam, renderer, AVATAR_SCALE } from '../app.js?v=404';
+import { makeCrowd, TUG, makeRope } from '../crowd.js?v=404';
 
 const KEY = 'campus-tug-best', GAP = 0.78;
 export const LIMIT = 30;
