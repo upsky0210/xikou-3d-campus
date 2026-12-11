@@ -6,9 +6,9 @@
    - 年級從學生信箱的學號算：前三碼是入學學年度（115 學年度：115 開頭一年級、110 開頭六年級），每年 8 月自動升一級
    紀錄存在 localStorage campus-quest（auth.js 會同步到雲端並合併）：
      { v: 1, cur: [任務 id…], done: { 任務 id: 完成時間 ISO }, cert: 拿到獎狀的時間 ISO 或 '' } */
-import { NPCS, rooms, setQuestUI, refreshPassport, PANO_SPOTS, roomTitle } from './app.js?v=404';
-import { makeGameInfo } from './game-info.js?v=404';
-import { cleanName } from './online-net.js?v=404';
+import { NPCS, rooms, setQuestUI, refreshPassport, PANO_SPOTS, roomTitle } from './app.js?v=405';
+import { makeGameInfo } from './game-info.js?v=405';
+import { cleanName } from './online-net.js?v=405';
 
 const KEY = 'campus-quest', PER_BADGE = 5, BADGES = 3, DAY_MAX = 3, HOLD = 3;
 
@@ -49,6 +49,8 @@ export function initQuest({ T, toast, user }) {
 
   /* ---- 任務池：id 永遠一樣（存在雲端），完成過的不會再出現 ---- */
   const kinderRe = /(白雲|太陽|星星|月亮|彩虹)班|幼兒園/;
+  // 同名的老師很多（好幾位陳老師、林老師），名字後面加註記：林老師（一年一班）、陳老師（體育老師）
+  const teacherTag = (n) => n.title ? `${n.name}（${n.title.replace(/導師$/, '')}）` : n.name;
   const pool = new Map();
   // 1. 小遊戲：要有老師在校園裡開放這個遊戲
   for (const g of new Set([...GAMES_BY_GRADE[0], ...(GAMES_BY_GRADE[grade] || [])])) {
@@ -57,13 +59,13 @@ export function initQuest({ T, toast, user }) {
     if (!info || !who) continue;
     const goal = GOAL[g] || { zh: '答對 8 成以上', en: 'get 80%+ correct' };
     pool.set(`g-${g}`, { kind: 'game', key: info[1], min: goal.min,
-      text: () => T(`🎮 找${who.name}玩「${info[0][0]}」，${goal.zh}`, `🎮 Play “${info[0][1]}” with ${who.name} and ${goal.en}`) });
+      text: () => T(`🎮 找${teacherTag(who)}玩「${info[0][0]}」，${goal.zh}`, `🎮 Play “${info[0][1]}” with ${teacherTag(who)} and ${goal.en}`) });
   }
   // 2. 找老師聊天（不含幼兒園）
   for (const n of NPCS) {
     if (!n.title || kinderRe.test(n.title) || !n.g) continue;
     pool.set(`n-${n.name}｜${n.title}`, { kind: 'meet', id: `${n.name}｜${n.title}`,
-      text: () => T(`👋 去找${n.title}${n.name}打聲招呼`, `👋 Go say hi to ${n.name} (${n.title})`) });
+      text: () => T(`👋 去找${teacherTag(n)}打聲招呼`, `👋 Go say hi to ${teacherTag(n)}`) });
   }
   // 3. 走到某個處室、專科教室、大型空間（不含班級、幼兒園、儲藏室）
   for (const r of rooms) {

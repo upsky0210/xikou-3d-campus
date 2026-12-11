@@ -9,9 +9,9 @@
    暫定：老師、廣播的話（SAY）之後再改寫；集合位置先放在司令臺前面（ASSEMBLY）。 */
 import * as THREE from 'three';
 import { T, scene, camera, player, avatar, rooms, floors, act, gameState, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=404';
-import { makeCrowd } from './crowd.js?v=404';
-import { makeBlockNPC } from './blocks.js?v=404';
+  frameHooks, limbs, resetPose, keys, joy, WALL_T, AVATAR_SCALE, findPath, NPCS, lookById } from './app.js?v=405';
+import { makeCrowd } from './crowd.js?v=405';
+import { makeBlockNPC } from './blocks.js?v=405';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 // 帶隊老師的造型：一般的老師（黑色短髮、淺藍襯衫、深色長褲），不是哪一位真的老師
