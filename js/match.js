@@ -4,8 +4,8 @@
    → 離開、對方斷線：比賽結束（不算輸贏），回到原本邀請的地方。
    連線在 match-net.js（本機測試的假網路在 match-bot.js）；每種比賽怎麼玩在 js/games/match-*.js（GAMES 的 file）。
    比完的「固定回應用語」還沒定稿（docs/同學比賽規劃.md 第三節），先不做。 */
-import { T, toast, player, placeAt, act, gameState, powerBox, ball, resetPose, busyNow, mode } from './app.js?v=401';
-import { GAMES, INV_WAIT, INV_OLD } from './match-net.js?v=401';
+import { T, toast, player, placeAt, act, gameState, powerBox, ball, resetPose, busyNow, mode } from './app.js?v=402';
+import { GAMES, INV_WAIT, INV_OLD } from './match-net.js?v=402';
 
 const NEAR = 2.5;                    // 多近才能邀請（公尺）
 const AGAIN_MS = 60000;              // 被拒絕後，對同一個人要等多久才能再邀
@@ -14,7 +14,7 @@ const PLAYED_KEY = 'campus-match-count';          // 跟同學比過幾局（護
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const gameName = (g) => `${GAMES[g].icon} ${T(GAMES[g].zh, GAMES[g].en)}`;
 const loads = {};
-const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=401`).catch((e) => { delete loads[g]; throw e; }));
+const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=402`).catch((e) => { delete loads[g]; throw e; }));
 const QUIT = {
   afk: ['⏰ 太久沒出手，比賽結束了', '⏰ You took too long, so the match ended'],
   slow: ['🎮 對方好久沒動靜，比賽結束（不算輸贏）', '🎮 Your friend stopped responding. Match over (no result).'],
