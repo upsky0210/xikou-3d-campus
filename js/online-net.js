@@ -113,7 +113,14 @@ export class OnlineNet {
       if (this.joined) this.on.state('online');
     } catch (e) { console.warn('加入線上失敗', e); this.leave('denied'); }
   }
+  // 上一次還沒送完（學校網路慢、換樓層要等好幾個來回）就先不送：以前換樓層時，下一次先送了「新樓層的位置」，
+  //   伺服器看名單上還是舊樓層就拒絕，人被踢出線上，舊樓層的位置也沒刪掉（學生 12-16 反映：去打桌球，操場還留著人偶當路障）
   async tick() {
+    if (this.ticking) return;
+    this.ticking = true;
+    try { await this.tick0(); } finally { this.ticking = false; }
+  }
+  async tick0() {
     if (!this.joined) return;
     this.check();
     if (!this.joined || !this.connected) return;
