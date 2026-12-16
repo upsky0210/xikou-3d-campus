@@ -6,9 +6,9 @@
                            ms 漏接幾次, v 處理到對方第幾球, o 我站在哪（左右） }；兩台電腦照同一個時間、同一條拋物線畫球。
    邀請、場地、再比一局、斷線都在 match.js；跟老師打的單人版在 sports.js（參數 BAD、PP 跟這裡一樣）。 */
 import * as THREE from 'three';
-import { makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=405';
-import { T, WALL_T, rooms, groundAt, scene, player, avatar, placeAt, keys, joy, act, limbs, resetPose } from '../app.js?v=405';
-import { BAD, PP, makeNet, makePaddle } from './sports.js?v=405';
+import { makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=406';
+import { T, WALL_T, rooms, groundAt, scene, player, avatar, placeAt, keys, joy, act, limbs, resetPose, camera } from '../app.js?v=406';
+import { BAD, PP, makeNet, makePaddle, ppY, ppCam, PP_TABLE, PP_SMASH_H } from './sports.js?v=406';
 
 const WIN = 5;                           // 先得 5 分
 const SERVE_SEC = 1.8;                   // 一分結束後多久自動發球
@@ -65,18 +65,21 @@ const V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3
 function placeBall(ball, K, cv, s, tau) {
   const a = cv.at(s.by, s.o0), b = cv.at(s.by === 'a' ? 'b' : 'a', s.o1);
   const y0 = cv.f.y + groundAt(cv.f, a.x, a.z) + K.H, y1 = cv.f.y + groundAt(cv.f, b.x, b.z) + K.H;
-  const H = s.sm ? K.arc * 0.18 : K.arc;
-  const at = (k, v) => v.set(a.x + (b.x - a.x) * k, y0 + (y1 - y0) * k + 4 * H * k * (1 - k), a.z + (b.z - a.z) * k);
+  const H = s.sm ? (K.pp ? PP_SMASH_H : K.arc * 0.18) : K.arc;
+  const yb = cv.f.y + groundAt(cv.f, cv.x, cv.z) + PP_TABLE;
+  const yAt = (k) => (K.pp ? ppY(y0, y1, yb, H, k) : y0 + (y1 - y0) * k + 4 * H * k * (1 - k));   // 桌球：在對方那半邊的球桌彈一下
+  const at = (k, v) => v.set(a.x + (b.x - a.x) * k, yAt(k), a.z + (b.z - a.z) * k);
   const k = Math.max(0, tau / s.f);
-  const q = at(k + 0.01, V2), p = at(k, V0);
+  const p = at(k, V0);
   const floor = cv.f.y + groundAt(cv.f, p.x, p.z) + 0.04;
   ball.visible = true;
-  if (p.y <= floor) {                                                 // 掉到地上：停在落地的那一點（拋物線碰到地面的地方）
-    const A = -4 * H, B = y1 - y0 + 4 * H, C = y0 - floor, D2 = B * B - 4 * A * C;
-    at(D2 >= 0 ? Math.min(k, (-B - Math.sqrt(D2)) / (2 * A)) : k, V0);
-    ball.position.set(V0.x, floor, V0.z); return true;
+  if (p.y <= floor) {                                                 // 掉到地上：停在落地的那一點（找拋物線碰到地面的地方）
+    let lo = k > 1 ? 1 : 0, hi = k;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (yAt(m) > floor) lo = m; else hi = m; }
+    at(hi, V0); ball.position.set(V0.x, floor, V0.z); return true;
   }
   ball.position.copy(p);
+  const q = at(k + 0.01, V2);
   ball.quaternion.setFromUnitVectors(DOWN, V1.subVectors(q, p).normalize());   // 羽毛球：球頭在前面
   return false;
 }
@@ -205,7 +208,11 @@ export function start(ctx) {
     if (sm) say(`💥 ${K.smash}！`, '💥 Smash!');
   }
 
+  // 桌球：鏡頭在斜後上方看整張球桌（倒數、比賽、比完都一樣）
+  const cam = K.pp ? () => { const me = cv.at(role, st.o); ppCam(camera, me, cv, cv.ux * sign, cv.uz * sign, cv.rx * sign, cv.rz * sign, f.y + groundAt(f, cv.x, cv.z)); } : undefined;
+
   return {
+    cam,
     intro: () => T(`${K.icon} ${K.zh}對打！跟${name}比，先得 ${WIN} 分的贏。<br>用 A D 或 ← → 左右移動，球飛到身邊按 <b>F／空白鍵</b>揮拍；揮拍時按著 ← 或 → 可以往那邊打！`,
       `${K.icon} ${K.en === 'badminton' ? 'Badminton' : 'Table tennis'} match with ${name}! First to ${WIN} points wins.<br>Move with A D or ← →, press <b>F / Space</b> to swing. Hold ← or → while swinging to aim!`),
     // 倒數前：站到場地上、拿好拍子、網子架好
@@ -221,7 +228,7 @@ export function start(ctx) {
     wait(dt) { placeMe(); placeOpp(dt); arms(dt); },
     begin(go) {
       phase = 'play'; pointEnd = (go || now()) - (SERVE_SEC - 1.0) * 1000; lastSeen = performance.now();
-      act.busy = { mash: true, label: '', press, tick };
+      act.busy = { mash: true, label: '', press, tick, ...(cam ? { cam } : {}) };
     },
     data(p) {
       lastSeen = performance.now();

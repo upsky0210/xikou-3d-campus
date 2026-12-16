@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=405';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=405';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=405';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=405';
-import { buildCampusWall } from './wall.js?v=405';
-import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=405';
-import { readFigureFile } from './figure-import.js?v=405';
-import { makeGameInfo } from './game-info.js?v=405';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=405';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=405';
+import { PanoViewer } from './pano.js?v=406';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=406';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=406';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=406';
+import { buildCampusWall } from './wall.js?v=406';
+import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=406';
+import { readFigureFile } from './figure-import.js?v=406';
+import { makeGameInfo } from './game-info.js?v=406';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=406';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=406';
+// 啟動花多久（效能面板 ?perf 顯示，帶去學校電腦看慢在哪裡）：網頁打開 → 程式下載好 → 校園蓋好 → 封面畫好
+const BOOT = { code: performance.now(), built: 0, cover: 0 };
 
 /* =========================================================
  * 溪口國小 3D 校園
@@ -2994,6 +2996,11 @@ info.addEventListener('click', (e) => {
 });
 
 function teleportTo(room) {
+  // 正在比賽、跟老師玩小遊戲：不能傳送（要先結束）
+  if (gameState.duel) { toast(T('先結束現在的遊戲，再傳送喔！', 'Finish the current game before teleporting.')); return; }
+  // 投籃、溜滑梯、童玩做到一半：先收掉（學生 12-16 反映：投籃時傳送，人到了停車場、教室還在投籃）
+  if (act.busy) { if (act.busy.stop) act.busy.stop(); act.busy = null; powerBox.hidden = true; ball.visible = false; player.ride = null; resetPose(); }
+  if (busSeat) { setMode(busWasMode); busSeat = null; }
   if (nav.target && !nav.reveal) { nav.gaveUp = true; nav.reveal = true; drawRoute(); }   // 挑戰尋路中用傳送：算放棄，不記成績
   placeAt(room.f, room.cx, room.cz);
   if (mode === 'bird') setMode('third');
@@ -3989,7 +3996,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=405`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=406`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -4708,12 +4715,14 @@ function update(dt) {
 
 // 每秒最多畫 60 張：高更新率螢幕（120、144、165Hz）不用跟著多畫，CPU / 顯示卡才不會狂轉
 const MAX_FPS = 60, FRAME_MS = 1000 / MAX_FPS;
+const coverEl = document.getElementById('cover');
 let nextFrame = 0;
 function loop(now = performance.now()) {
   requestAnimationFrame(loop);
   if (now < nextFrame - FRAME_MS * 0.25) return;            // 還沒到下一張的時間（留一點寬容，60Hz 螢幕才不會誤跳）
   nextFrame = Math.max(nextFrame + FRAME_MS, now);          // 累加排程，平均剛好 60 張；落後太多就從現在重新算
   if (viewer.isOpen) return;          // 看環景時 3D 校園暫停，省電
+  if (!coverEl.hidden) return;        // 封面（整頁蓋住）還開著：後面的 3D 校園先不用畫（學生 12-16 反映開啟很慢；以前封面後面一直在畫整個校園，慢電腦很吃力）
   const dt = Math.min(0.05, clock.getDelta()), t0 = performance.now();
   update(dt);
   drawMinimap();
@@ -4879,6 +4888,7 @@ function perfFrame(now, ms) {
   perfBox.innerHTML = `<b class="${tone}">${fps.toFixed(0)} 張/秒</b>　每張 ${avg.toFixed(1)} ms（最慢 ${perf.worst.toFixed(0)}）<br>`
     + `繪圖指令 ${R.calls}　三角形 ${(R.triangles / 1000).toFixed(0)}k<br>`
     + `${innerWidth}×${innerHeight} ×${renderer.getPixelRatio()}　${perfGpu}<br>`
+    + (BOOT.cover ? `啟動：下載 ${(BOOT.code / 1000).toFixed(1)} 秒＋蓋校園 ${((BOOT.built - BOOT.code) / 1000).toFixed(1)} 秒＋封面 ${((BOOT.cover - BOOT.built) / 1000).toFixed(1)} 秒<br>` : '')
     + `<button>畫質：${QUALITY_NAME[quality.level]}（點一下切換）</button>`;
   perf.n = 0; perf.ms = 0; perf.worst = 0; perf.since = now;
 }
@@ -6025,6 +6035,7 @@ if (qRoom) {
   if (r) params.get('go') ? navigateTo(r) : focusRoom(r);
 }
 if (params.get('pano') && viewer.byImg[params.get('pano')]) openPano(viewer.byImg[params.get('pano')]);
+BOOT.built = performance.now();
 document.getElementById('loading').remove();
 // 第一次來（而且不是從分享連結進來）：先選角色
 // 每次進網站都先選男生／女生（第三人稱）；用 ?room= ?pano= 分享連結進來的就不打擾
@@ -6092,7 +6103,7 @@ function renderCover() {
   for (const f of floors) {
     hidden.push([f.group, f.group.visible], [f.labels, f.labels.visible], [f.ceil, f.ceil.visible], [f.navGroup, f.navGroup.visible]);
     f.group.visible = true; f.labels.visible = false; f.ceil.visible = true; f.navGroup.visible = false;
-    f.group.traverse((o) => { if (o.userData.pano || o.userData.pulse) { hidden.push([o, o.visible]); o.visible = false; } });
+    f.group.traverse((o) => { if (o.userData.pano || o.userData.pulse || o.userData.indoor) { hidden.push([o, o.visible]); o.visible = false; } });   // indoor：室內家具從外面看不到，不畫（第一次畫要把貼圖都傳到顯示卡，很慢）
   }
   setIsland(true);
   renderer.render(scene, cam);
@@ -6107,12 +6118,29 @@ function renderCover() {
   return { url, pos };
 }
 
+// 貼圖先傳到顯示卡（學生 12-16 反映開啟很慢）：校園有九百多張貼圖，以前第一次畫到才一次全部上傳，慢電腦會卡好幾秒；
+//   現在利用空閒時間（看封面、選角色的時候）一張一張先傳，走進校園時就不用等
+function warmTextures() {
+  const list = [], seen = new Set();
+  scene.traverse((o) => {
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) for (const k of ['map', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); list.push(t); } }
+  });
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(() => cb({ timeRemaining: () => 8 }), 50));
+  const step = (dl) => {
+    while (list.length && dl.timeRemaining() > 3) { const t = list.pop(); if (t.image && t.image.width !== 0) renderer.initTexture(t); }
+    if (list.length) idle(step);
+  };
+  idle(step);
+}
+
 function openCover() {
   const cv = document.getElementById('cover');
   cv.hidden = false;
   if (!innerWidth || !innerHeight) { setTimeout(openCover, 300); return; }   // 視窗還沒有大小（背景分頁）：等一下再拍
   if (renderer.domElement.width !== Math.floor(innerWidth * renderer.getPixelRatio())) renderer.setSize(innerWidth, innerHeight);
   const { url, pos } = renderCover();
+  BOOT.cover ||= performance.now();
   cv.querySelector('img').src = url;
   const box = cv.querySelector('.tags');
   box.innerHTML = COVER_SPOTS.map((s, i) => `<button class="ctag" data-i="${i}" style="left:${pos[i][0].toFixed(2)}%;top:${pos[i][1].toFixed(2)}%;--acc:${s.acc};--lift:${s.lift || 44}px;--dx:${s.dx || 0}px">
@@ -6185,6 +6213,7 @@ for (const b of document.querySelectorAll('.langBtn')) {
 // 每次進網站先看封面（用 ?room= ?pano= 分享連結進來的就不打擾）
 if (!qRoom && !params.get('pano') && !params.get('drill')) openCover();
 loop();
+warmTextures();
 window.__campusBooted = true;                                           // js/boot.js：啟動完成
 
 // js/games/ 的小遊戲會用到的（小遊戲是之後才載入，這時候這些都已經準備好了）
@@ -6193,12 +6222,12 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109／304／305（&auto：選單先指到「自動播放」；選單裡也可以換教室）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=405').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=406').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
 // 🎒 劇本（js/story.js，用到才載入）：網址 ?story=newstudent（新生入學・第一天，打樣）
-if (params.get('story')) import('./story.js?v=405').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
+if (params.get('story')) import('./story.js?v=406').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
 export { setQuestUI, refreshPassport, PANO_SPOTS, rName as roomTitle, swapAvatar, NPCS, lookById, findPath, busyNow, setStaffLook, setTryOn, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, ADULT_SCALE, isTeacherLook, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
@@ -6208,6 +6237,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, setStaffLook, movePla
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=405').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=405').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=405').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=406').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=406').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=406').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

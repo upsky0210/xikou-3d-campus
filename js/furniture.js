@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=405';
-import { trafficBasement } from './basement.js?v=405';
-import { hallThemeWall, hallXmas } from './hall.js?v=405';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=405';
+import { Batch, mat, SPOTS } from './blocks.js?v=406';
+import { trafficBasement } from './basement.js?v=406';
+import { hallThemeWall, hallXmas } from './hall.js?v=406';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=406';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -4075,15 +4075,17 @@ export function furnishFloor(f, wallT) {
     furnishRoom(room, fr, put);
     if (!put.lit && !room.hidden && !room.open && !['garden', 'hall'].includes(room.type) && !(room.name || '').includes('活動中心')) ceilingTubes(put, fr);
   }
-  const g = new THREE.Group();
-  batch.build(g, { cast: false });
+  const g = new THREE.Group(), gi = new THREE.Group();
+  gi.userData.indoor = true;                                         // 室內的家具、門牌：封面（從外面看、被屋頂擋住）先不畫，app.js renderCover
+  batch.build(gi, { cast: false });
+  g.add(gi);
   outdoor.build(g);
   // 中庭：遊樂器材、南洋杉、樹籬
   const court = f.rooms.find((r) => r.name === '中庭');
   if (court) decorateCourtyard(court.m, f.level === 0 ? 0 : f.y).build(g);   // 中庭在地面（建築一樓有墊高）
   for (const room of f.rooms) {
     if (room.hidden || room.open || room.type === 'garden' || room.type === 'hall') continue;
-    addSign(room, f, g, wallT);
+    addSign(room, f, gi, wallT);
   }
   return g;
 }

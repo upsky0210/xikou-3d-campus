@@ -1,8 +1,8 @@
 /* 羽球、桌球、投籃比賽、樂樂棒球
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
 import * as THREE from 'three';
-import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=405';
-import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot } from '../app.js?v=405';
+import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=406';
+import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot, camera } from '../app.js?v=406';
 
 /* ---------------- 羽球小遊戲：在操場或活動中心遇到會打羽球的老師，就可以跟老師對打 ----------------
    架起球網、學生站到 6 公尺外；左右移動接球（A D／← →／搖桿），羽毛球飛到身邊時按 F／空白鍵（手機按橘色按鈕）揮拍。
@@ -53,6 +53,22 @@ const myPaddle = makePaddle(), npcPaddle = makePaddle();
 const ppTable = () => { const r = rooms.find((x) => x.name === '桌球教室'); return { f: r.f, x: (r.m.x1 + r.m.x2) / 2 + 2.5, z: r.m.z1 + WALL_T / 2 + 0.02 + 8.7 }; };
 export const PP = { D: 4.7, Dmin: 4.7, net: null, key: 'campus-pingpong-best', icon: '🏓', ballName: '桌球', ballNameEn: 'ball',
   myH: 0.95, npcH: 0.95, arc: 0.32, T0: 1.05, Tmin: 0.6, spread: 0.6, side: 0.9, speed: 3.2, reach: 0.65, smash: '殺球', pp: true };
+/* 桌球的球怎麼飛（學生 12-16 反映球感怪：以前從拍子直接飛到對方拍子，不會碰到球桌）：
+   先過網、在對方那半邊的球桌彈一下（全程的 PP_BOUNCE 處），再彈到對方的拍子。
+   y0、y1：兩邊擊球高度；yb：球桌面（含球的半徑）；H：第一段比直線高多少（殺球比較低、比較平）；k：0～1（超過 1 繼續往下掉） */
+export const PP_TABLE = 0.82, PP_BOUNCE = 0.72, PP_SMASH_H = 0.13;
+export function ppY(y0, y1, yb, H, k) {
+  if (k <= PP_BOUNCE) { const s = k / PP_BOUNCE; return y0 + (yb - y0) * s + 4 * H * s * (1 - s); }
+  const s = (k - PP_BOUNCE) / (1 - PP_BOUNCE), H2 = H > 0.2 ? 0.24 : 0.14;
+  return yb + (y1 - yb) * s + 4 * H2 * s * (1 - s);
+}
+/* 桌球的鏡頭：站在自己斜後上方往下看整張球桌（以前在正後方、太低，自己的頭剛好擋住球桌中間和飛過來的球）
+   me：自己的位置；c：球桌中心；ux,uz：從自己往對面的方向；rx,rz：自己的右手邊；base：地板高度 */
+export function ppCam(camera, me, c, ux, uz, rx, rz, base) {
+  // 地下室桌球教室天花板只有 2.4 公尺：鏡頭最高 2.0 公尺
+  camera.position.set(me.x - ux * 1.5 - rx * 0.5, base + 2.0, me.z - uz * 1.5 - rz * 0.5);
+  camera.lookAt(c.x + ux * 0.2, base + 0.55, c.z + uz * 0.2);
+}
 function startPingpong(n) {
   stopAuto();
   const home = { f: n.f, pos: n.g.position.clone(), yaw: n.yaw, px: player.x, pz: player.z, pyaw: player.yaw };
@@ -105,7 +121,8 @@ function startBadminton(n, P = BAD) {
   const launch = (a, b, T, H, toMe) => { fl = { a, b, T, H, t: 0, toMe, hit: false }; P.ball.visible = true; };
   const flAt = (k) => {
     const { a, b, H } = fl;
-    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 4 * H * k * (1 - k), a[2] + (b[2] - a[2]) * k];
+    const y = P.pp ? ppY(a[1], b[1], ground(mx0, mz0) + PP_TABLE, H, k) : a[1] + (b[1] - a[1]) * k + 4 * H * k * (1 - k);   // 桌球：在球桌上彈一下
+    return [a[0] + (b[0] - a[0]) * k, y, a[2] + (b[2] - a[2]) * k];
   };
   const npcShot = () => {
     // 老師回球：越打越快、越打越刁
@@ -121,6 +138,7 @@ function startBadminton(n, P = BAD) {
   };
   act.busy = {
     badminton: true, pp: !!P.pp,
+    ...(P.pp ? { cam: () => { const [px, pz] = myAt(); ppCam(camera, { x: px, z: pz }, { x: mx0, z: mz0 }, -ux, -uz, rx, rz, ground(mx0, mz0)); } } : {}),
     get label() { return over ? T(`${P.icon} 來回 <b>${rally}</b> 球　最高 ${best}`, `${P.icon} Rally <b>${rally}</b>　Best ${best}`) : T(`${P.icon} 揮拍 <kbd>F</kbd>　來回 <b>${rally}</b>　最高 ${best}`, `${P.icon} Swing <kbd>F</kbd>　Rally <b>${rally}</b>　Best ${best}`); },
     tick(dt) {
       t += dt;
@@ -188,7 +206,7 @@ function startBadminton(n, P = BAD) {
       themTo = off;
       const [qx, qz] = [T0.x + rx * off, T0.z + rz * off];
       const sp = P.ball.position;
-      launch([sp.x, sp.y, sp.z], [qx, ground(qx, qz) + P.npcH, qz], smash ? P.T0 * 0.42 : P.T0 * 0.8, smash ? P.arc * 0.18 : P.arc * 1.1, false);
+      launch([sp.x, sp.y, sp.z], [qx, ground(qx, qz) + P.npcH, qz], smash ? P.T0 * 0.42 : P.T0 * 0.8, smash ? (P.pp ? PP_SMASH_H : P.arc * 0.18) : P.arc * 1.1, false);
       if (smash) { toast(T(`💥 ${P.smash}！（來回 ${rally} 球）`, `💥 Smash! (rally ${rally})`)); npcFace(n, 'surprised', 1.4); }
       else if (rally % 5 === 0) { toast(T(`${P.icon} 好球！來回 ${rally} 球`, `${P.icon} Nice! Rally ${rally}`)); npcFace(n, 'happy', 1.4); }
     },

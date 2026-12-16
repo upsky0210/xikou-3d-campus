@@ -84,8 +84,15 @@
     if (!hasWebGL()) { show('webgl'); return; }
     var app = document.createElement('script');
     app.type = 'module';
-    app.src = 'js/app.js?v=405';
+    app.src = 'js/app.js?v=406';
     app.onerror = function () { show('error', 'js/app.js 或它用到的檔案載入失敗'); };
+    // 先叫瀏覽器同時下載 app.js 會用到的檔案（以前要等 app.js 下載、讀完，才知道要再下載哪些，學校網路慢時多等好幾秒）
+    //   網址要跟 import 的一模一樣（含 ?v=），不然會下載兩次；啟動一定會用到的才放
+    ['vendor/three/build/three.module.min.js', 'vendor/three/examples/jsm/controls/OrbitControls.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
+      'js/furniture.js?v=406', 'js/npcs.js?v=406', 'js/blocks.js?v=406', 'js/field.js?v=406', 'js/extras.js?v=406', 'js/basement.js?v=406', 'js/hall.js?v=406',
+      'js/wall.js?v=406', 'js/pano.js?v=406', 'js/event-dates.js?v=406', 'js/game-info.js?v=406', 'js/figure-import.js?v=406'].forEach(function (u) {
+      var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; document.head.appendChild(l);
+    });
     document.body.appendChild(app);
     setTimeout(function () { show('slow'); }, SLOW_MS);
     var watch = setInterval(function () {     // 等太久的提示跳出來之後，校園才載好：把提示收起來
