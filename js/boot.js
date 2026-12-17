@@ -84,13 +84,13 @@
     if (!hasWebGL()) { show('webgl'); return; }
     var app = document.createElement('script');
     app.type = 'module';
-    app.src = 'js/app.js?v=407';
+    app.src = 'js/app.js?v=408';
     app.onerror = function () { show('error', 'js/app.js 或它用到的檔案載入失敗'); };
     // 先叫瀏覽器同時下載 app.js 會用到的檔案（以前要等 app.js 下載、讀完，才知道要再下載哪些，學校網路慢時多等好幾秒）
     //   網址要跟 import 的一模一樣（含 ?v=），不然會下載兩次；啟動一定會用到的才放
     ['vendor/three/build/three.module.min.js', 'vendor/three/examples/jsm/controls/OrbitControls.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
-      'js/furniture.js?v=407', 'js/npcs.js?v=407', 'js/blocks.js?v=407', 'js/field.js?v=407', 'js/extras.js?v=407', 'js/basement.js?v=407', 'js/hall.js?v=407',
-      'js/wall.js?v=407', 'js/pano.js?v=407', 'js/event-dates.js?v=407', 'js/game-info.js?v=407', 'js/figure-import.js?v=407'].forEach(function (u) {
+      'js/furniture.js?v=408', 'js/npcs.js?v=408', 'js/blocks.js?v=408', 'js/field.js?v=408', 'js/extras.js?v=408', 'js/basement.js?v=408', 'js/hall.js?v=408',
+      'js/wall.js?v=408', 'js/pano.js?v=408', 'js/event-dates.js?v=408', 'js/game-info.js?v=408', 'js/figure-import.js?v=408'].forEach(function (u) {
       var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; document.head.appendChild(l);
     });
     document.body.appendChild(app);
