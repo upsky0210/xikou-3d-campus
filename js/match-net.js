@@ -15,7 +15,7 @@ export const GAMES = {                                  // 代號要跟規則的
   // 原地就能玩的小遊戲（不用場地、不會傳送走）；draft＝題目還沒審過，只有本機看得到
   rps: { icon: '✂️', zh: '剪刀石頭布', en: 'Rock-paper-scissors', ask: ['猜拳', 'rock-paper-scissors'], file: 'match-mini', mini: true },
   look: { icon: '👉', zh: '看這邊', en: 'Look this way', ask: ['玩看這邊', 'Look this way'], file: 'match-mini', mini: true },
-  heart: { icon: '💕', zh: '默契大考驗', en: 'Mind meld', ask: ['玩默契大考驗', 'Mind meld'], file: 'match-mini', mini: true, draft: true },
+  heart: { icon: '💕', zh: '默契大考驗', en: 'Mind meld', ask: ['玩默契大考驗', 'Mind meld'], file: 'match-mini', mini: true },
   bomb: { icon: '💣', zh: '終極密碼', en: 'Number bomb', ask: ['玩終極密碼', 'Number bomb'], file: 'match-mini', mini: true },
 };
 export const INV_WAIT = 15000;                          // 邀請等多久沒回就取消

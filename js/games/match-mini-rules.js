@@ -6,7 +6,7 @@
      bomb  終極密碼：輪流猜，一個字＝200＋猜的數字；猜中的人中炸彈 */
 export const MAX_RPS = 15, MAX_LOOK = 40, HEART_N = 5, BOMB_MAX = 100;
 
-// 默契大考驗的題目（草稿，等阿喵老師審過才開放）：[中文, 英文, [圖, 中文, 英文], [圖, 中文, 英文]]
+// 默契大考驗的題目（12-19 阿喵老師審過）：[中文, 英文, [圖, 中文, 英文], [圖, 中文, 英文]]
 export const HEART = [
   ['下課最想去哪裡？', 'Where to at recess?', ['🏃', '操場', 'Sports field'], ['📚', '圖書館', 'Library']],
   ['午餐先吃哪個？', 'What do you eat first at lunch?', ['🥦', '青菜', 'Veggies'], ['🍗', '主菜', 'Main dish']],
@@ -16,14 +16,14 @@ export const HEART = [
   ['想要哪一種超能力？', 'Which superpower?', ['🕊️', '會飛', 'Flying'], ['👻', '會隱形', 'Invisibility']],
   ['夏天最想吃什麼？', 'Best summer treat?', ['🍉', '西瓜', 'Watermelon'], ['🍧', '剉冰', 'Shaved ice']],
   ['校外教學想去哪裡？', 'Where for a field trip?', ['🦁', '動物園', 'Zoo'], ['🚀', '科學館', 'Science museum']],
-  ['比較喜歡上什麼課？', 'Which class do you like more?', ['🎨', '美勞課', 'Art'], ['🎵', '音樂課', 'Music']],
+  ['自由時間想要上什麼課？', 'Which class for free time?', ['💻', '電腦課', 'Computer'], ['⚽', '體育課', 'PE']],
   ['放假最想做什麼？', 'Best day off?', ['🏖️', '出去玩', 'Going out'], ['🏠', '在家休息', 'Staying home']],
   ['早餐想吃什麼？', 'What for breakfast?', ['🍙', '飯糰', 'Rice ball'], ['🥪', '三明治', 'Sandwich']],
   ['比較想去哪裡玩？', 'Where would you rather go?', ['🌊', '海邊', 'The beach'], ['⛰️', '山上', 'The mountains']],
   ['想學哪一種樂器？', 'Which instrument?', ['🎹', '鋼琴', 'Piano'], ['🥁', '打鼓', 'Drums']],
   ['比較喜歡早上還是晚上？', 'Morning or evening?', ['🌅', '早上', 'Morning'], ['🌙', '晚上', 'Evening']],
   ['想看哪一種書？', 'Which kind of book?', ['🔍', '偵探故事', 'Mystery'], ['🦖', '恐龍圖鑑', 'Dinosaurs']],
-  ['打掃時間想做什麼？', 'Which cleaning job?', ['🧹', '掃地', 'Sweeping'], ['🪟', '擦窗戶', 'Wiping windows']],
+  ['在舞台上表演，喜歡哪一種？', 'On stage, which do you like?', ['🎤', '唱歌', 'Singing'], ['💃', '跳舞', 'Dancing']],
   ['比較喜歡哪個季節？', 'Which season?', ['🌸', '春天', 'Spring'], ['🍂', '秋天', 'Autumn']],
   ['點心想吃哪一種？', 'Which snack?', ['🍪', '餅乾', 'Cookies'], ['🍎', '水果', 'Fruit']],
   ['想去哪裡探險？', 'Where to explore?', ['🌌', '外太空', 'Outer space'], ['🐠', '深海', 'The deep sea']],
