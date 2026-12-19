@@ -12,6 +12,11 @@ export const GAMES = {                                  // 代號要跟規則的
   swim: { icon: '🏊', zh: '游泳比賽', en: 'Swim race', ask: ['比游泳', 'a swim race'], file: 'match-swim' },
   bad: { icon: '🏸', zh: '羽球對打', en: 'Badminton', ask: ['打羽球', 'play badminton'], file: 'match-rally' },
   pp: { icon: '🏓', zh: '桌球對打', en: 'Table tennis', ask: ['打桌球', 'play table tennis'], file: 'match-rally' },
+  // 原地就能玩的小遊戲（不用場地、不會傳送走）；draft＝題目還沒審過，只有本機看得到
+  rps: { icon: '✂️', zh: '剪刀石頭布', en: 'Rock-paper-scissors', ask: ['猜拳', 'rock-paper-scissors'], file: 'match-mini', mini: true },
+  look: { icon: '👉', zh: '看這邊', en: 'Look this way', ask: ['玩看這邊', 'Look this way'], file: 'match-mini', mini: true },
+  heart: { icon: '💕', zh: '默契大考驗', en: 'Mind meld', ask: ['玩默契大考驗', 'Mind meld'], file: 'match-mini', mini: true, draft: true },
+  bomb: { icon: '💣', zh: '終極密碼', en: 'Number bomb', ask: ['玩終極密碼', 'Number bomb'], file: 'match-mini', mini: true },
 };
 export const INV_WAIT = 15000;                          // 邀請等多久沒回就取消
 export const INV_GAP = 10000;                           // 兩次邀請至少隔幾毫秒（規則是 8000，留一點誤差）

@@ -837,7 +837,7 @@ export function makeBlockNPC(look) {
   }) });
   // 頭（含耳朵、鬍鬚、刺刺頭）放在脖子位置的群組裡，headScale 可以把頭放大
   const NECK = 1.32, hg = new THREE.Group();
-  hg.position.set(0, NECK, 0); hg.scale.setScalar(look.headScale || 1); g.add(hg);
+  hg.position.set(0, NECK, 0); hg.scale.setScalar(look.headScale || 1); g.add(hg); g.userData.neck = hg;   // neck：頭可以轉（跟同學玩「看這邊」）
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), [side, side, hair, skin, back, faceMat]);
   head.position.set(0, 1.55 - NECK, 0); head.castShadow = true; hg.add(head);
   if (look.glasses) {                                       // 立體眼鏡框（photo-blocks 人偶的眼鏡；老師的眼鏡畫在臉上，不用這個）

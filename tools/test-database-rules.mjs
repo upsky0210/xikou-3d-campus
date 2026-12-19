@@ -336,7 +336,7 @@ console.log('【找同學比賽】');
   const M = (o = {}) => ({ a: 's1', b: 's2', g: 'shoot', s: 5, v: 'hoop_1F_10_20', t: SV, ...o });
   ok(!can(() => db.write(s3, { '/online/match/s3_abcdef': M({ b: 's3' }), '/online/venue/hoop_1F_10_20': 's3_abcdef' })), '沒有被邀請不能建立比賽');
   ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ g: 'tug' }) })), '比賽種類要跟邀請一樣');
-  ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ g: 'chess' }) })), '比賽代號只能是那五種');
+  ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ g: 'chess' }) })), '比賽代號只能是固定的那幾種');
   ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ a: 's3' }) })), '不能拉沒邀請你的人進比賽');
   ok(!can(() => db.write(stu2, { '/online/match/s2_abcdef': M({ x: 1 }) })), '比賽不能多欄位');
   // 答應
@@ -385,6 +385,18 @@ console.log('【找同學比賽】');
   await mc.end(m2.id, m2.v, null); ok(true, '另一邊再清一次也不會出錯');
   ok(!c.c.discon.has('online/match/' + m2.id) && !t.c.discon.has('online/venue/' + m2.v), '比完：取消斷線清除');
   ok(!can(() => db.write(stu, { '/online/log/9_s1': { u: 's1', n: '王小明', k: 'e_shoot', f: '3F', t: SV, r: '我贏了' } })), '比分不能夾帶文字');
+  // 原地玩的小遊戲：四個代號都可以，場地代號就是兩個人站的位置
+  for (const g of ['rps', 'look', 'heart', 'bomb']) {
+    db.time += 11000; let r = null;
+    ok(await mc.invite('t1', g, '林老師', (st, id) => { r = [st, id]; }) === '', `可以邀請玩 ${g}`); await wait(2);
+    const x = await mt.accept('s3', g, [`${g}_3F_-4720_690_-4590_690`]); await wait(2);
+    ok(x?.id && r?.[0] === 'ok', `${g}：建立得起來`);
+    await mt.join(x.id, x.v, { data: () => {}, gone: () => {} });
+    const p = { h: g === 'bomb' ? String.fromCharCode(...Array(50).fill(300)) : '0'.repeat(40), r: 1, go: 1 };
+    ok(can(() => db.write(tea, { [`/online/match/${x.id}/p/t1`]: p })), `${g}：最長的狀態也送得出去`);
+    db.time += 1000; await mt.end(x.id, x.v, { g, o: '李小安', r: '2:1' }); await wait(2);
+    ok(!db.data.online.match?.[x.id] && !db.data.online.venue?.[x.v] && Object.values(db.data.online.log).some((l) => l.k === `e_${g}`), `${g}：比完清乾淨、有紀錄`);
+  }
   // 管理員關掉比賽
   db.write(boss, { '/online/config/match': false }); db.time += 11000;
   ok(await mc.invite('t1', 'shoot', '林老師', () => {}) === 'fail', '管理員關掉比賽：不能邀請');

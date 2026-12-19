@@ -29,8 +29,8 @@ const TNAME = `newData.isString() && newData.val().length >= 3 && newData.val().
 const NAME = `newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && (auth.token.name === newData.val() || auth.token.name === newData.val() + newData.val() || auth.token.name === newData.val() + ' ' + newData.val())`;
 
 // ---- 找同學比賽（一對一）：js/match-net.js ----
-// 比賽代號：投籃、拔河、游泳、羽球、桌球；要跟 js/match-net.js 的 GAMES 一樣
-const GAMES = 'shoot|tug|swim|bad|pp';
+// 比賽代號：投籃、拔河、游泳、羽球、桌球，原地玩的剪刀石頭布、看這邊、默契大考驗、終極密碼；要跟 js/match-net.js 的 GAMES 一樣
+const GAMES = 'shoot|tug|swim|bad|pp|rps|look|heart|bomb';
 const GAME_OK = `newData.isString() && newData.val().matches(/^(${GAMES})$/)`;
 const MATCH_ON = "root.child('online/config/match').val() !== false";            // 管理員可以關掉比賽（沒有這一欄＝開）
 const ID_RE = '/^[A-Za-z0-9_-]{6,64}$/', VENUE_RE = '/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/';

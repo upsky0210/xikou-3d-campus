@@ -4,8 +4,8 @@
    → 離開、對方斷線：比賽結束（不算輸贏），回到原本邀請的地方。
    連線在 match-net.js（本機測試的假網路在 match-bot.js）；每種比賽怎麼玩在 js/games/match-*.js（GAMES 的 file）。
    比完的「固定回應用語」還沒定稿（docs/同學比賽規劃.md 第三節），先不做。 */
-import { T, toast, player, placeAt, act, gameState, powerBox, ball, resetPose, busyNow, mode } from './app.js?v=408';
-import { GAMES, INV_WAIT, INV_OLD } from './match-net.js?v=408';
+import { T, toast, player, placeAt, act, gameState, powerBox, ball, resetPose, busyNow, mode } from './app.js?v=409';
+import { GAMES, INV_WAIT, INV_OLD } from './match-net.js?v=409';
 
 const NEAR = 2.5;                    // 多近才能邀請（公尺）
 const AGAIN_MS = 60000;              // 被拒絕後，對同一個人要等多久才能再邀
@@ -13,8 +13,10 @@ const READY_SEC = 20, GO_MS = 3500;  // 答應後等對方進場多久；兩邊�
 const PLAYED_KEY = 'campus-match-count';          // 跟同學比過幾局（護照顯示；跟著帳號走，跟其他小遊戲紀錄一樣）
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const gameName = (g) => `${GAMES[g].icon} ${T(GAMES[g].zh, GAMES[g].en)}`;
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const MENU = Object.keys(GAMES).filter((g) => !GAMES[g].draft || LOCAL).sort((a, b) => !!GAMES[b].mini - !!GAMES[a].mini);   // 選單：原地玩的小遊戲排前面
 const loads = {};
-const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=408`).catch((e) => { delete loads[g]; throw e; }));
+const loadGame = (g) => (loads[g] ||= import(`./games/${GAMES[g].file}.js?v=409`).catch((e) => { delete loads[g]; throw e; }));
 const QUIT = {
   afk: ['⏰ 太久沒出手，比賽結束了', '⏰ You took too long, so the match ended'],
   slow: ['🎮 對方好久沒動靜，比賽結束（不算輸贏）', '🎮 Your friend stopped responding. Match over (no result).'],
@@ -31,7 +33,7 @@ const box = document.createElement('div'); box.id = 'matchCard'; box.hidden = tr
 box.addEventListener('keydown', (e) => e.stopPropagation());
 
 /* net：MatchNet（或 match-bot.js 的假網路）
-   host：online.js 給的 { near(公尺) 旁邊的人, name(uid), pin(uid, 位置)/unpin(uid) 把對手釘在比賽位置, body(uid) 對手的方塊人,
+   host：online.js 給的 { near(公尺) 旁邊的人, name(uid), at(uid) 站在哪裡, pin(uid, 位置)/unpin(uid) 把對手釘在比賽位置, body(uid) 對手的方塊人,
                          refresh() 重畫下方小列, menu('match') 打開選單, cfg() 管理員設定, hidden() 我隱藏了嗎, accept() 我接受邀請嗎 } */
 export function initMatch({ net, host }) {
   const me = net.me.uid;
@@ -58,13 +60,13 @@ export function initMatch({ net, host }) {
   let menuFor = '';
   const button = (open) => {
     if (!open) menuFor = '';
-    return near.length ? `<button class="iconbtn m ${open ? 'on' : ''}" data-m="match">🎮 ${near.length === 1 ? T(`找${esc(near[0].n)}比賽`, `Play with ${esc(near[0].n)}`) : T('找同學比賽', 'Play a match')}<kbd class="kb">G</kbd></button>` : '';
+    return near.length ? `<button class="iconbtn m ${open ? 'on' : ''}" data-m="match">🎮 ${near.length === 1 ? T(`找${esc(near[0].n)}玩`, `Play with ${esc(near[0].n)}`) : T('找同學玩', 'Play a game')}<kbd class="kb">G</kbd></button>` : '';
   };
   const menu = () => {
     const p = near.length === 1 ? near[0] : near.find((x) => x.uid === menuFor);
     if (!p) return near.slice(0, 4).map((q) => `<button data-mp="${esc(q.uid)}">${q.r === 't' ? '🧑‍🏫' : '🙂'} ${esc(q.n)}</button>`);
     return [...(near.length > 1 ? [`<button data-mp="">⬅️ ${T('換人', 'Back')}</button>`] : []),
-      ...Object.keys(GAMES).map((g) => `<button data-mx="${esc(p.uid)}|${g}">${GAMES[g].icon} ${T(`邀請${esc(p.n)}${GAMES[g].ask[0]}`, `Invite ${esc(p.n)} to ${GAMES[g].ask[1]}`)}</button>`)];
+      ...MENU.map((g) => `<button data-mx="${esc(p.uid)}|${g}">${GAMES[g].icon} ${T(`邀請${esc(p.n)}${GAMES[g].ask[0]}`, `Invite ${esc(p.n)} to ${GAMES[g].ask[1]}`)}</button>`)];
   };
   const menuPerson = (uid) => { menuFor = String(uid || ''); };
 
@@ -80,7 +82,7 @@ export function initMatch({ net, host }) {
     } else if (cur?.step === 'result') {
       const r = cur.last, op = cur.oppP?.r > cur.round, wait = cur.myR > cur.round, name = esc(cur.name);
       box.innerHTML = `<div class="big">🤝 ${T('好比賽！', 'Good game!')}</div>`
-        + `<p class="res">${r.me > r.them ? T('🏆 你贏了這一局！', '🏆 You won this round!') : r.me < r.them ? T(`${name}贏了這一局`, `${name} won this round`) : T('平手！', 'A tie!')}　${r.note ? '' : `<b>${r.me}：${r.them}</b>`}</p>`
+        + `<p class="res">${r.coop ? r.coop : r.me > r.them ? T('🏆 你贏了這一局！', '🏆 You won this round!') : r.me < r.them ? T(`${name}贏了這一局`, `${name} won this round`) : T('平手！', 'A tie!')}　${r.note || r.coop ? '' : `<b>${r.me}：${r.them}</b>`}</p>`
         + (r.note ? `<p>${r.note}</p>` : '')
         + (op && !wait ? `<p>${T(`${name}想再比一局！`, `${name} wants a rematch!`)}</p>` : '')
         + `<div class="btns"><button class="go" data-a="again" ${wait ? 'disabled' : ''}>${wait ? T('等對方按…', 'Waiting…') : T('🤝 再比一局', '🤝 Rematch')}</button><button data-a="leave">${T('離開', 'Leave')}</button></div>`;
@@ -137,7 +139,9 @@ export function initMatch({ net, host }) {
     const c = inv; if (phase !== 'card' || !c) return;
     inv = null; setPhase('join'); draw();
     let mod; try { mod = await loadGame(c.g); } catch (e) { console.warn('比賽沒有載入', e); net.decline(c.from); toast(T(...QUIT.load)); setPhase('idle'); return; }
-    const r = await net.accept(c.from, c.g, mod.venues({ f: player.floor, x: player.x, z: player.z }, c.g));
+    const places = mod.venues({ f: player.floor, x: player.x, z: player.z, opp: host.at(c.from) }, c.g);
+    if (!places.length && GAMES[c.g].mini) { net.decline(c.from); toast(T('🎮 這裡太擠了，走到空一點的地方再玩', '🎮 Too crowded here. Move somewhere with more room.')); setPhase('idle'); return; }
+    const r = await net.accept(c.from, c.g, places);
     if (r === 'gone' || r === 'full') {
       if (r === 'full') net.decline(c.from);
       toast(r === 'full' ? T('🎮 場地都有人在用，等一下再來', '🎮 All the courts are busy. Try again later.') : T('🎮 邀請已經取消了', '🎮 The invite was cancelled'));

@@ -2,14 +2,14 @@
    跟 MatchNet（match-net.js）一樣的函式，對面是一個假同學「陳小華」，每次回應都故意延遲 0.15～0.4 秒。
    在主控台用 __matchBot 控制：
      __matchBot.mode = 'accept'｜'decline'｜'ignore'   我邀請他時：答應（預設）／說下次吧／不理（15 秒後取消）
-     __matchBot.inviteMe('tug')                       他邀請我（比賽代號：shoot tug swim bad pp，沒寫就是投籃）
+     __matchBot.inviteMe('tug')                       他邀請我（比賽代號：shoot tug swim bad pp rps look heart bomb，沒寫就是投籃）
      __matchBot.leave()                               比賽中他離開（跟斷線一樣）
      __matchBot.log                                   會寫進管理員紀錄的東西 */
-import { GAMES, INV_GAP } from './match-net.js?v=408';
+import { GAMES, INV_GAP } from './match-net.js?v=409';
 
 const lag = () => 150 + Math.random() * 250;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const load = (g) => import(`./games/${GAMES[g].file}.js?v=408`);
+const load = (g) => import(`./games/${GAMES[g].file}.js?v=409`);
 
 export class BotNet {
   /* me：{ uid, n }；bot：{ uid, n, at() 假同學站哪裡 { f, x, z } } */

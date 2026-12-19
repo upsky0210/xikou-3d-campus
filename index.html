@@ -321,7 +321,7 @@
   body.mc button:hover { filter: brightness(1.12); }
   body.mc button:disabled { background: #555; color: #999; text-shadow: none; filter: none; }
   /* 小遊戲視窗的按鈕是淺色底、深色字：不要石頭按鈕的字陰影（不然字會疊出殘影） */
-  body.mc #quiz button, body.mc #paint button, body.mc #rps button, body.mc #ooxx button, body.mc #bj button, body.mc #cm button, body.mc #zy button, body.mc #listen button, body.mc #p3d button, body.mc #kg button, body.mc #flute button, body.mc #swim button, body.mc #food button, body.mc #bb button { text-shadow: none; }
+  body.mc #quiz button, body.mc #paint button, body.mc #rps button, body.mc #ooxx button, body.mc #bj button, body.mc #cm button, body.mc #zy button, body.mc #listen button, body.mc #p3d button, body.mc #kg button, body.mc #flute button, body.mc #swim button, body.mc #food button, body.mc #bb button, body.mc #mini button { text-shadow: none; }
   body.mc .seg, body.mc #floors { background: none; box-shadow: none; padding: 0; gap: 4px; }
   body.mc .timeMenu { background: rgba(0,0,0,.45); padding: 4px; }
   body.mc .seg button.on, body.mc #floors button.on, body.mc #pano .tabs button.on { background: #4f8a2b; box-shadow: inset 2px 2px 0 #7fc04f, inset -2px -2px 0 #2f5a17; }
@@ -375,6 +375,19 @@
   #rps .btns button small { font-size: 11px; font-weight: 700; color: #234; line-height: 1.2; }
   #rps .btns button:disabled { opacity: .45; }
   #rps .btns .quit { background: #e5e1ee; color: #333; font-size: 12px; font-weight: 700; justify-content: center; }
+  /* 跟同學原地玩的小遊戲（js/games/match-mini.js） */
+  #mini { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); z-index: 12; background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 8px 12px 10px; text-align: center; }
+  #mini .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #555; } #mini .ttl { font-weight: 800; color: #2b2b2b; } #mini .tm { color: #c0392b; font-weight: 800; }
+  #mini .vs { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 2px 0; } #mini .vs > div:not(.score) { width: 100px; }
+  #mini .vs small { display: block; color: #555; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mini .score { font-size: 22px; font-weight: 900; white-space: nowrap; }
+  #mini .hand { font-size: 32px; line-height: 1.1; min-height: 36px; } #mini[data-g="bomb"] .vs > div:not(.score) { display: none; } #mini[data-g="bomb"] .score { font-size: 30px; }
+  #mini .msg { min-height: 1.5em; font-size: 14px; font-weight: 700; margin: 2px 0 8px; } #mini .msg .q { font-size: 18px; } #mini .msg.ok { color: #12702c; } #mini .msg.no { color: #b02a1c; }
+  #mini .opts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #mini .opts button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 24px; padding: 6px 8px; border-radius: 10px; background: #8fdc2c; color: #1d2b12; line-height: 1; }
+  #mini .opts button small { font-size: 13px; font-weight: 700; color: #1d2b12; line-height: 1.2; } #mini .opts button:disabled { opacity: .45; } #mini .opts button.on { opacity: 1; outline: 3px solid #2b2b2b; }
+  #mini .opts .num { flex: 1 0 100%; display: flex; justify-content: center; align-items: center; gap: 12px; } #mini .opts .num button { flex: none; font-size: 18px; padding: 8px 12px; } #mini .opts output { font-size: 34px; font-weight: 900; min-width: 2.2em; }
+  #mini .opts input { flex: 1 0 100%; margin: 2px 0 6px; accent-color: #2f6fb5; } #mini .opts .go { flex-direction: row; justify-content: center; font-size: 16px; font-weight: 800; padding: 9px; }
+  #mini .quit { background: #e5e1ee; color: #333; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; } #mini kbd { font-size: 11px; } @media (pointer: coarse) { #mini kbd { display: none; } }
   /* OOXX（杜老師）：一樣放在畫面下方 */
   #ooxx { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(260px, calc(100vw - 24px)); z-index: 6;
     background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 8px 12px 10px; text-align: center; }
@@ -426,10 +439,11 @@
   #online .lg { max-height: 200px; font-size: 13px; line-height: 1.4; }
   #onlineBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 11; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
   body:has(#swim:not([hidden])) #onlineBar { display: none; }   /* 游泳（跟老師、跟同學比賽）的按鈕在下面：說話、動作先收起來 */
+  body:has(#mini:not([hidden])) #onlineBar { display: none; }   /* 跟同學玩小遊戲：面板在下面 */
   #onlineBar > * { pointer-events: auto; }
   #onlineBar .row2 { display: flex; gap: 8px; }
   #onlineBar .iconbtn.m.on { background: var(--accent); color: #fff; } #onlineBar .iconbtn[disabled] { opacity: .5; }
-  #onlineBar .menu { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fbf6ea; border: 3px solid #2b2b2b; box-shadow: 6px 6px 0 rgba(0,0,0,.25); }
+  #onlineBar .menu { display: flex; flex-direction: column; gap: 6px; padding: 8px; max-height: calc(100vh - 190px); overflow-y: auto; background: #fbf6ea; border: 3px solid #2b2b2b; box-shadow: 6px 6px 0 rgba(0,0,0,.25); }
   #onlineBar .menu button { font: inherit; font-weight: 700; font-size: 15px; padding: 7px 14px; background: #fff; color: #2b2b2b; border: 2px solid #2b2b2b; border-radius: 0; text-shadow: none; box-shadow: none; text-align: left; white-space: nowrap; }
   #onlineBar .menu button:hover { background: #fff1c2; }
   /* 找同學比賽：邀請卡、等回覆、比完的結果（js/match.js） */
@@ -633,7 +647,7 @@
   #bb .btns { display: flex; gap: 6px; justify-content: center; }
   #bb .btns button { padding: 7px 16px; font-weight: 700; border-radius: 10px; background: #1f3a7a; color: #fff; font-size: 15px; }
   #bb .btns .quit { background: #e5e1ee; color: #333; font-size: 12px; }
-  body.mc .brand, body.mc #search, body.mc #info, body.mc #help .card, body.mc #gallery .card-wrap, body.mc #stairPanel, body.mc #quiz, body.mc #paint, body.mc #rps, body.mc #ooxx, body.mc #bj, body.mc #cm, body.mc #zy, body.mc #p3d, body.mc #kg, body.mc #flute, body.mc #swim, body.mc #food, body.mc #bb {
+  body.mc .brand, body.mc #search, body.mc #info, body.mc #help .card, body.mc #gallery .card-wrap, body.mc #stairPanel, body.mc #quiz, body.mc #paint, body.mc #rps, body.mc #ooxx, body.mc #bj, body.mc #cm, body.mc #zy, body.mc #p3d, body.mc #kg, body.mc #flute, body.mc #swim, body.mc #food, body.mc #bb, body.mc #mini {
     background: var(--mc-panel); color: var(--mc-ink); border: 3px solid #111; border-radius: 0;
     box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 0 6px 0 rgba(0,0,0,.25);
   }
@@ -850,6 +864,12 @@
     <button data-h="0">✌️<small data-en="Scissors 1">剪刀 1</small></button><button data-h="1">✊<small data-en="Rock 2">石頭 2</small></button><button data-h="2">🖐️<small data-en="Paper 3">布 3</small></button>
     <button class="quit" data-en="Quit<br>Esc">結束<br>Esc</button>
   </div>
+</div>
+<div id="mini" hidden>
+  <div class="top"><span class="ttl"></span><span class="round"></span><span class="tm"></span><button class="quit" data-en="Quit">結束</button></div>
+  <div class="vs"><div><small class="you"></small><div class="hand me"></div></div><div class="score"></div><div><small class="who"></small><div class="hand them"></div></div></div>
+  <div class="msg"></div>
+  <div class="opts"></div>
 </div>
 <div id="ooxx" hidden>
   <div class="top"><span><span data-en="⭕ Tic-tac-toe · You ⭕ vs">⭕ OOXX・你 ⭕ vs</span> <b class="who"></b> ❌</span></div>
@@ -1102,11 +1122,11 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/cover-data.js?v=408"></script>
-<script src="js/cover.js?v=408"></script>
-<script src="js/boot.js?v=408" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=408"></script>
-<script src="js/pano-data.js?v=408"></script>
+<script src="js/cover-data.js?v=409"></script>
+<script src="js/cover.js?v=409"></script>
+<script src="js/boot.js?v=409" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=409"></script>
+<script src="js/pano-data.js?v=409"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>
