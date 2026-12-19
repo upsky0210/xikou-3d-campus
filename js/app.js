@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=410';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=410';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=410';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=410';
-import { buildCampusWall } from './wall.js?v=410';
-import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=410';
-import { readFigureFile } from './figure-import.js?v=410';
-import { makeGameInfo } from './game-info.js?v=410';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=410';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=410';
+import { PanoViewer } from './pano.js?v=411';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=411';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=411';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=411';
+import { buildCampusWall } from './wall.js?v=411';
+import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=411';
+import { readFigureFile } from './figure-import.js?v=411';
+import { makeGameInfo } from './game-info.js?v=411';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=411';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=411';
 // 啟動花多久（效能面板 ?perf 顯示，帶去學校電腦看慢在哪裡）：網頁打開 → 程式下載好 → 校園蓋好 → 封面畫好
 const BOOT = { code: performance.now(), built: 0, cover: 0 };
 
@@ -2157,12 +2157,51 @@ function nearestFree(g, i, j) {
   return null;
 }
 
-function findPath(f, sx, sz, tx, tz) {
+// 起點被課桌圍成一小塊：粗格子覺得出不去，其實人擠得出來（12-19 全校自動試走：白雲班、英語教室一、輔導室會說「找不到路線」）。
+//   用跟走路一樣的碰撞、每 10 公分一步往外找，走到最近的「粗格子出得去的地方」（closed＝粗格子困住的那一塊）；真的出不去就回傳 null
+function escapePocket(f, g, sx, sz, closed) {
+  const ST = 0.1, R = 40, W = R * 2 + 1, from = new Int32Array(W * W).fill(-2), q = [R * W + R];
+  const at = (n) => [sx + (n % W - R) * ST, sz + ((n / W | 0) - R) * ST];
+  from[q[0]] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const n = q[h], [x, z] = at(n), i = Math.floor((x - g.minx) / CELL), j = Math.floor((z - g.minz) / CELL), m = j * g.W + i;
+    if (i >= 0 && j >= 0 && i < g.W && j < g.H && g.free[m] && !closed[m]) {
+      const pts = [];
+      for (let k = n; k >= 0; k = from[k]) pts.push(at(k));
+      pts.reverse();
+      const clear = (a, b) => { const s = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.05); for (let k = 1; k < s; k++) if (!canGo(f, a[0] + (b[0] - a[0]) * k / s, a[1] + (b[1] - a[1]) * k / s)) return false; return true; };
+      const out = [pts[0]];
+      for (let k = 0; k < pts.length - 1;) { let b = pts.length - 1; while (b > k + 1 && !clear(pts[k], pts[b])) b--; out.push(pts[b]); k = b; }
+      return out;
+    }
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = n % W + di, b = (n / W | 0) + dj, k = b * W + a;
+      if (a < 0 || b < 0 || a >= W || b >= W || from[k] !== -2) continue;
+      from[k] = canGo(f, ...at(k)) ? n : -3;
+      if (from[k] === n) q.push(k);
+    }
+  }
+  return null;
+}
+function findPath(f, sx, sz, tx, tz, seen = null) {                    // seen：從起點出不去的那些小塊（自己重算時才有）
   const g = getGrid(f);
   const toCell = (x, z) => [Math.floor((x - g.minx) / CELL), Math.floor((z - g.minz) / CELL)];
-  const s = nearestFree(g, ...toCell(sx, sz)), t = nearestFree(g, ...toCell(tx, tz));
+  const N = g.W * g.H;
+  const join = (out, rest) => {                                          // 先走 out（細的路），再接 rest
+    if (!rest) return null;
+    let len = rest.len;
+    for (let k = 1; k < out.length; k++) len += Math.hypot(out[k][0] - out[k - 1][0], out[k][1] - out[k - 1][1]);
+    return { pts: [...out, ...rest.pts], len };
+  };
+  // 站在貼著桌椅的地方（這一格不算路）：第一步要走到真的走得過去的格子，不能隨便挑一格（可能在桌子另一邊，人會在原地一直抖）
+  const [ci0, cj0] = toCell(sx, sz);
+  if (!(ci0 >= 0 && cj0 >= 0 && ci0 < g.W && cj0 < g.H && g.free[cj0 * g.W + ci0])) {
+    const out = escapePocket(f, g, sx, sz, seen || new Uint8Array(N));
+    if (out) return join(out, findPath(f, ...out.at(-1), tx, tz, seen));
+  }
+  const s = nearestFree(g, ci0, cj0), t = nearestFree(g, ...toCell(tx, tz));
   if (!s || !t) return null;
-  const N = g.W * g.H, gs = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1);
+  const gs = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1);
   const closed = new Uint8Array(N);
   const si = s[1] * g.W + s[0];
   let ti = t[1] * g.W + t[0];
@@ -2202,7 +2241,14 @@ function findPath(f, sx, sz, tx, tz) {
     }
   }
   // 目的地被家具圍住（課桌中間、關著門的廁所隔間）：帶到走得到、離它最近的地方（3 公尺內才算，太遠就當作走不到）
-  if (from[ti] < 0 && ti !== si) { if (bestH > 6) return null; ti = bestN; }
+  if (from[ti] < 0 && ti !== si) {
+    if (bestH > 6) {
+      if (seen) for (let n = 0; n < N; n++) closed[n] |= seen[n];       // 試過的小塊都記著，才不會在兩塊之間跳來跳去
+      const out = escapePocket(f, g, sx, sz, closed);
+      return out && join(out, findPath(f, ...out.at(-1), tx, tz, closed));
+    }
+    ti = bestN;
+  }
   const cells = [];
   for (let n = ti; n >= 0; n = from[n]) { cells.push(n); if (n === si) break; }
   cells.reverse();
@@ -2806,7 +2852,10 @@ function stepAuto(dt) {
   avatar.rotation.y += turn * Math.min(1, dt * 10);              // 轉彎時角色也是轉過去（不會一下子跳 90 度）
   const diff = ((want - player.yaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
   player.yaw += diff * Math.min(1, dt * 3);                     // 鏡頭慢慢轉到前進方向
-  auto.stuck = moved < step * 0.2 ? auto.stuck + dt : 0;
+  // 卡住：幾乎沒動，或是在原地左右抖（有動、可是沒有更靠近這一段的終點）
+  if (auto.at !== auto.pts[auto.i]) { auto.at = auto.pts[auto.i]; auto.near = Infinity; auto.idle = 0; }
+  if (d < auto.near - 0.03) { auto.near = d; auto.idle = 0; } else auto.idle += dt;
+  auto.stuck = auto.idle > 1 ? 1 : moved < step * 0.2 ? auto.stuck + dt : 0;
   if (auto.stuck > 0.6) stopAuto();
   return moved;
 }
@@ -3531,7 +3580,9 @@ function meetNPC(n) {
 // 換表情，過幾秒自動變回平常的臉
 function npcFace(n, ex, sec = 2.5) { n.exprT = sec; n.g.userData.setFace(ex); }
 const FUNNY_FACES = ['wink', 'tongue', 'surprised', 'happy', 'sleepy'];
+let greetWait = 0;                                                     // 剛玩完小遊戲：先不打招呼，成績才不會馬上被蓋掉（桌球、小田園會傳送回老師旁邊）
 function updateNPCs(t, dt) {
+  greetWait = act.busy || gameState.duel ? 3.5 : Math.max(0, greetWait - dt);
   for (const n of NPCS) {
     // 表情：有指定表情就維持幾秒；平常每 2～6 秒眨一下眼
     n.blinkT ??= 2 + Math.random() * 4;
@@ -3549,8 +3600,8 @@ function updateNPCs(t, dt) {
       n.moveT = (n.moveT || 0) + dt;
       if (n.moveT > 75 && player.floor !== n.f && !nav.target) { n.moveT = 0; movePlacesNPC(n); updateVisibility(); }
     }
-    if (near && !n.near) meetNPC(n);
-    n.near = near;
+    if (near && !n.near && !greetWait) meetNPC(n);
+    n.near = near && (n.near || !greetWait);
     // 靠近時轉身面向你、舉右手揮一揮；平常輕輕擺手
     const want = near ? Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z) : n.yaw;
     let d = want - n.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -3996,7 +4047,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=410`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=411`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -4225,7 +4276,7 @@ function startToy(sp) {
     const pl = toyProps.plane, f = player.floor, yaw = avatar.rotation.y;
     const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const start = new THREE.Vector3(player.x, f.y + (player.gy || 0) + 1.5, player.z).addScaledVector(dir, 0.4);
-    const dist = 9 + Math.random() * 6, T = 2.6;
+    const dist = 9 + Math.random() * 6, flyT = 2.6;
     pl.visible = false;
     act.busy = {
       label: '',
@@ -4233,12 +4284,12 @@ function startToy(sp) {
         t += dt;
         if (L) L.armR.rotation.x = t < 0.35 ? -2.6 * (t / 0.35) - 0.3 : Math.min(0, -2.9 + (t - 0.35) * 8);
         if (t < 0.35) return;
-        const k = Math.min(1, (t - 0.35) / T), gy = f.y + groundAt(f, start.x + dir.x * dist * k, start.z + dir.z * dist * k);
+        const k = Math.min(1, (t - 0.35) / flyT), gy = f.y + groundAt(f, start.x + dir.x * dist * k, start.z + dir.z * dist * k);
         pl.visible = true;
         pl.position.copy(start).addScaledVector(dir, dist * k);
         pl.position.y = Math.max(gy + 0.05, start.y + Math.sin(Math.PI * k) * 1.6 - k * (start.y - gy));
         pl.rotation.set(0, yaw, 0); pl.rotateX(-Math.cos(Math.PI * k) * 0.35); pl.rotateZ(Math.sin(t * 3) * 0.2);
-        if (t > 0.35 + T + 1.2) { pl.visible = false; resetPose(); act.busy = null; toast(T('✈️ 飛好遠！再丟一次？', '✈️ It flew so far! Throw again?')); }
+        if (t > 0.35 + flyT + 1.2) { pl.visible = false; resetPose(); act.busy = null; toast(T('✈️ 飛好遠！再丟一次？', '✈️ It flew so far! Throw again?')); }
       },
     };
   }
@@ -4380,7 +4431,7 @@ function shoot(sp, p, ideal, tol, ctx = {}) {
   // 沒進：太小力就短、太大力就長（打板），再加一點左右偏
   const side = made ? 0 : (Math.random() - 0.5) * 0.5, over = made ? 0 : Math.max(-1.5, Math.min(0.55, err * 3));
   const tx = sp.x + ux * over - uz * side, tz = sp.z + uz * over + ux * side, ty = sp.y + (made ? 0.12 : 0.05);
-  const T = 0.75 + dist * 0.05, G = 9.8, vy = (ty - sy + 0.5 * G * T * T) / T;
+  const airT = 0.75 + dist * 0.05, G = 9.8, vy = (ty - sy + 0.5 * G * airT * airT) / airT;
   ball.position.set(sx, sy, sz); ball.visible = true;
   if (!ctx.quiet) act.shots++;
   const L = ctx.limbs || limbs(); if (L) { L.armL.rotation.x = L.armR.rotation.x = -3.0; }
@@ -4391,11 +4442,11 @@ function shoot(sp, p, ideal, tol, ctx = {}) {
     tick(dt) {
       t += dt;
       if (!phys) {
-        const k = Math.min(1, t / T);
+        const k = Math.min(1, t / airT);
         ball.position.set(sx + (tx - sx) * k, sy + vy * t - 0.5 * G * t * t, sz + (tz - sz) * k);
         ball.rotation.x -= dt * 8;
         if (t > 0.35) relax();
-        if (t < T) return;
+        if (t < airT) return;
         // 到籃框了：進球就從網子掉下去；沒進就彈開
         if (made) { phys = { vx: 0, vy: -1.5, vz: 0 }; if (!ctx.quiet) { act.makes++; toast(T(`🏀 進球！（${act.makes} / ${act.shots}）`, `🏀 Score! (${act.makes} / ${act.shots})`)); } }
         else {
@@ -6234,12 +6285,12 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109／304／305（&auto：選單先指到「自動播放」；選單裡也可以換教室）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=410').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=411').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
 // 🎒 劇本（js/story.js，用到才載入）：網址 ?story=newstudent（新生入學・第一天，打樣）
-if (params.get('story')) import('./story.js?v=410').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
+if (params.get('story')) import('./story.js?v=411').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
 export { camBlocked, setQuestUI, refreshPassport, PANO_SPOTS, rName as roomTitle, swapAvatar, NPCS, lookById, findPath, busyNow, setStaffLook, setTryOn, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, ADULT_SCALE, isTeacherLook, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
@@ -6249,6 +6300,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, setStaffLook, movePla
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=410').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=410').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=410').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=411').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=411').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=411').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

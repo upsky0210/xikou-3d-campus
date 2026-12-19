@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=410';
-import { trafficBasement } from './basement.js?v=410';
-import { hallThemeWall, hallXmas } from './hall.js?v=410';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=410';
+import { Batch, mat, SPOTS } from './blocks.js?v=411';
+import { trafficBasement } from './basement.js?v=411';
+import { hallThemeWall, hallXmas } from './hall.js?v=411';
+import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=411';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -3119,8 +3119,8 @@ function cloudClass(put, fr) {
   put(M.dark(), 0.05, 0.55, 0.36, 2.95, D * (s - 0.8), 0.8); put(screenMat(), 0.02, 0.5, 0.32, 3.0, D * (s - 0.8), 0.82);
   put(M.dark(), 0.35, 0.18, 0.4, 2.6, D * (s - 0.45), 0.78);
   put(mat('wool', '#e8323a'), 0.5, 0.35, 0.15, c1 + 0.35, D * (s - 0.22), 0.9);       // 紅色籃子（不鏽鋼杯）
-  put(mat('wool', '#e8323a'), 0.3, 0.3, 0.4, 2.0, D * 1.6, 0.32);               // 紅色背包（放在小藍椅上）
-  kidChair(2.0, D * 1.6, mat('wool', '#5a9ad8')); kidChair(2.0, D * 1.1, mat('wool', '#5a9ad8'));
+  put(mat('wool', '#e8323a'), 0.3, 0.3, 0.4, 0.85, D * 1.6, 0.32);              // 紅色背包（放在小藍椅上）
+  kidChair(0.85, D * 1.6, mat('wool', '#5a9ad8')); kidChair(0.85, D * 1.1, mat('wool', '#5a9ad8'));   // 靠著老師矮櫃：放在 u=2.0 會把通往教室東半邊的走道堵住（12-19）
 
   /* ---- 中間 ---- */
   // 白色長桌＋小木椅（靠西兩張）
@@ -3147,8 +3147,8 @@ function cloudClass(put, fr) {
   put.geo(mat('wool', '#d9d8c0'), new THREE.CylinderGeometry(0.5, 0.52, 0.5, 18), 6.2, A * 0.6, 0.25);
   put.geo(mat('wool', '#d8323a'), new THREE.CylinderGeometry(0.2, 0.2, 0.3, 14), 6.35, A * -0.15, 0.15);
   put.geo(mat('wool', '#f5c518'), new THREE.CylinderGeometry(0.2, 0.2, 0.3, 14), 6.95, A * 0.55, 0.15);
-  put(mat('planks', '#c99a62'), 0.35, 1.3, 1.05, 6.1, A * (s - 1.2), 0);      // 繪本展示架（面向西）
-  for (let i = 0; i < 3; i++) for (const k of [-1, 0, 1]) put(mat('wool', ['#e8505b', '#f2c94c', '#5fb3e0'][(i + k + 3) % 3]), 0.02, 0.3, 0.26, 5.92, A * (s - 1.2 + k * 0.4), 0.12 + i * 0.32, true);
+  put(mat('planks', '#c99a62'), 0.35, 0.9, 1.05, 6.1, A * (s - 0.98), 0);     // 繪本展示架（西邊留走道，才走得到後面的欣欣老師）
+  for (let i = 0; i < 3; i++) for (const k of [-1, 0, 1]) put(mat('wool', ['#e8505b', '#f2c94c', '#5fb3e0'][(i + k + 3) % 3]), 0.02, 0.24, 0.26, 5.92, A * (s - 0.98 + k * 0.28), 0.12 + i * 0.32, true);
 }
 const houseChartMat = () => once('cloudhouse', () => new THREE.MeshLambertMaterial({ map: bigTex(260, 190, (c, w, h) => {
   c.fillStyle = '#f2f4f2'; c.fillRect(0, 0, w, h);

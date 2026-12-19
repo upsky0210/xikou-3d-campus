@@ -1,9 +1,9 @@
 /* 幼兒園與各科老師的題庫小遊戲（kgPlay、mcGame）
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=410';
-import { useSheet, threeChoice } from './bank.js?v=410';
-import { p3dGroup, p3dImage } from './puzzle3d.js?v=410';
-import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=410';
+import { faceTeacher } from './common.js?v=411';
+import { useSheet, threeChoice } from './bank.js?v=411';
+import { p3dGroup, p3dImage } from './puzzle3d.js?v=411';
+import { D, T, mx, mz, floors, rooms, player, avatar, placeAt, updateVisibility, stopAuto, toast, placeNPC, npcFace, act, spotFloor, gameState } from '../app.js?v=411';
 
 /* ---------------- 幼兒園小遊戲（共用一個面板 #kg）：動物疊疊樂（小粉老師）、空間方塊（雅如老師）、串珠遊戲（何何老師）、
    摺紙遊戲（喵喵老師）、炒菜遊戲（高阿姨）。每個遊戲只寫自己的玩法，開始／結束／Esc／紀錄交給 kgPlay ---------------- */
@@ -19,7 +19,7 @@ function kgPlay(n, G) {
   if (!G.noFace) faceTeacher(n);                                       // noFace：B1 的巴士、體操遊戲沒有老師，不用把人移到老師前面
   const ctx = {
     n, best, stage: $('.stage'),
-    prog: (t) => { $('.prog').textContent = t; const m = /\/\s*(\d+)/.exec(t); if (m) total = +m[1]; },   // 記下一局幾題（任務算 8 成用）
+    prog: (t) => { $('.prog').textContent = t; const m = /[\/／]\s*(\d+)/.exec(t); if (m) total = +m[1]; },   // 記下一局幾題（任務算 8 成用）
     ask: (t) => { $('.ask').innerHTML = t; },
     msg: (t, cls = '') => { const m = $('.msg'); m.innerHTML = t; m.className = `msg ${cls}`; },
     face: (ex, sec = 1.5) => npcFace(n, ex, sec),

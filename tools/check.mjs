@@ -289,6 +289,11 @@ window.__chk = (() => {
         if (!f) { out.push(who + ' 在「' + where + '」：找不到樓層'); continue; }
         if (!v || !v.slice(0, 3).every(Number.isFinite)) { out.push(who + ' 在「' + where + '」：位置不是數字'); continue; }
         if (!c.isWalkable(f, v[0], v[1])) out.push(who + ' 在「' + where + '」：站的地方不是可以走的地板（' + v[0].toFixed(1) + ', ' + v[1].toFixed(1) + '）');
+        // 從教室門口（不在教室裡就從樓梯口）走得到老師旁邊嗎？（12-19 白雲班：家具把教室隔成兩半，兩位老師走不到）
+        const inr = c.rooms.find((r) => r.f === f && r.doorPts?.length && v[0] > r.m.x1 && v[0] < r.m.x2 && v[1] > r.m.z1 && v[1] < r.m.z2);
+        const st = c.stairs.find((s) => !s.elevator && s.floors.includes(f.id)), d = inr && inr.doorPts[0];
+        const from = d ? [d.x, d.z] : st ? [st.ex ?? st.cx, st.ez ?? st.cz] : null, p = from && c.findPath(f, from[0], from[1], v[0], v[1]), e = p && p.pts.at(-1);
+        if (from && !(e && Math.hypot(e[0] - v[0], e[1] - v[1]) < 2.2)) out.push(who + ' 在「' + where + '」：從門口走不到老師旁邊（家具擋住了？）');
       }
     }
     return { count: c.NPCS.length, out };
@@ -376,7 +381,7 @@ async function browserChecks() {
     if (!only.length) {
       console.log('\n【5】每位老師');
       const n = await b.run('return __chk.npcs()');
-      n.out.length ? n.out.forEach((m) => bad(m)) : ok(`${n.count} 位老師的位置和小遊戲都正常`);
+      n.out.length ? n.out.forEach((m) => bad(m)) : ok(`${n.count} 位老師的位置和小遊戲都正常、都走得到`);
     }
 
     if (has('--update')) {
