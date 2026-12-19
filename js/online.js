@@ -2,10 +2,12 @@
    只有登入的溪口師生，而且按了「加入」才會被看到；按「離開」、關網頁、分頁放到背景 3 分鐘就消失。
    登入後由 auth.js 載入。沒加入之前不開即時連線（免費方案同時 100 個），只用一般的網路請求看一下有沒有開放、幾個人。 */
 import * as THREE from 'three';
-import { makeBlockPerson, makeBlockNPC, animatePerson, mergeStatic } from './blocks.js?v=411';
-import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, groundAt, AVATAR_SCALE, ADULT_SCALE, isTeacherLook, NPCS, lookById, setStaffLook, setTryOn } from './app.js?v=411';
-import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=411';
-import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=411';
+import { makeBlockPerson, makeBlockNPC, animatePerson, mergeStatic } from './blocks.js?v=413';
+import { T, scene, floors, player, avatar, wearing, mode, makeLabel, toast, frameHooks, mapHooks, groundAt, AVATAR_SCALE, ADULT_SCALE, isTeacherLook, NPCS, lookById, setStaffLook, setTryOn, setFigureEarly } from './app.js?v=413';
+import { decodeFigure } from './figure-import.js?v=413';
+import { FIGURE_FROM } from './event-dates.js?v=413';
+import { DB_URL, SAY_GAP, KEEP_DAYS, OnlineNet, cleanName, teacherName, emailKey, denyReason } from './online-net.js?v=413';
+import { GAMES as MATCH_GAMES, MatchNet } from './match-net.js?v=413';
 
 const JOIN_KEY = 'campus-online';                            // 這台電腦上次加入的帳號（記 uid；換人登入不會自動加入）
 const MAX_BODY = 24, FAR = 45, LABEL_FAR = 16;               // 最多畫幾個人、多遠就不畫、名牌多遠就不顯示
@@ -44,12 +46,20 @@ const people = new Map();                                    // uid → { card, 
 const group = new THREE.Group(); scene.add(group);
 const protos = {};
 // 同一種角色＋服裝只做一次，其他人共用形狀和材質（複製很便宜）；每個部位的小方塊先合併，一個人只要十幾次繪圖
-function cloneBody(g, o, k) {
+//   自己做的人偶（p）每個人都不一樣：最多留 FIG_MAX 種，沒人在用的先丟掉
+const FIG_MAX = 30;
+function dropProto(key) { const p = protos[key]; delete protos[key]; p.traverse((x) => { x.geometry?.dispose(); for (const m of [].concat(x.material || [])) { m.map?.dispose(); m.dispose(); } }); }
+function cloneBody(g, o, k, code) {
   const npc = k && lookById(k);              // 老師分身：用那位老師 NPC 的造型（不換衣服）
-  const key = npc ? `npc/${k}` : `${g}/${o}`;
+  const fig = !npc && code ? decodeFigure(code) : null;       // 格式不對＝照學生造型畫
+  const key = npc ? `npc/${k}` : fig ? `fig/${code}` : `${g}/${o}`;
   if (!protos[key]) {
     let p;
-    if (npc) p = makeBlockNPC(npc.look);
+    if (fig) {
+      const old = Object.keys(protos).filter((x) => x.startsWith('fig/')), used = new Set([...people.values()].map((q) => `fig/${q.card?.p}`));
+      if (old.length >= FIG_MAX) old.filter((x) => !used.has(x)).slice(0, 10).forEach(dropProto);
+      p = makeBlockNPC(fig.look); p.userData.setFace(fig.face);
+    } else if (npc) p = makeBlockNPC(npc.look);
     else { p = makeBlockPerson(g === 'girl' ? 'girl' : 'boy'); p.userData.setOutfit(o); }
     for (const [k, v] of Object.entries(p.userData.limbs)) v.name = k;
     const groups = []; p.traverse((x) => { if (x.isGroup) groups.push(x); });
@@ -76,7 +86,7 @@ function setCard(uid, card) {
   if (card && muted.has(uid)) card = null;                    // 不看的人：當作不在
   if (!card) { const q = people.get(uid); if (q) { dropBody(q); q.cur = q.to = null; people.delete(uid); orderT = 0; } return; }
   const q = people.get(uid) || { uid, phase: 0, amt: 0 };
-  if (q.card && (q.card.g !== card.g || q.card.o !== card.o || q.card.n !== card.n || q.card.k !== card.k)) dropBody(q);
+  if (q.card && (q.card.g !== card.g || q.card.o !== card.o || q.card.n !== card.n || q.card.k !== card.k || q.card.p !== card.p)) dropBody(q);
   q.card = card; people.set(uid, q);
 }
 function setPos(uid, p) {
@@ -132,10 +142,11 @@ frameHooks.push((dt) => {
       q.cur.yaw = turnTo(q.cur.yaw, q.to.yaw, Math.min(1, dt * 9));
     }
     if (!q.show) continue;
+    const code = barCtx.cfg()?.figure === true ? q.card.p : undefined;   // 管理員關掉人偶：馬上變回學生造型
     const fit = pin?.fit || q.card.o;                        // 比賽可以讓對手換衣服（游泳比賽穿泳裝）
-    if (q.g && q.fit !== fit) dropBody(q);
+    if (q.g && (q.fit !== fit || q.code !== code)) dropBody(q);
     if (!q.g) {
-      q.g = cloneBody(q.card.g, fit, q.card.k); q.fit = fit; group.add(q.g);
+      q.g = cloneBody(q.card.g, fit, q.card.k, code); q.fit = fit; q.code = code; group.add(q.g);
       q.g.rotation.order = 'YXZ';                            // 先轉方向，再往前趴／往後倒
       q.label = makeLabel(`${q.card.r === 't' ? '🧑‍🏫 ' : ''}${q.card.n}`, '', 0, 0, 0, { bg: q.card.r === 't' ? '#2d6a4f' : '#2f6fb5', h: 0.34 }); group.add(q.label);
     }
@@ -268,7 +279,8 @@ function clap() {
 }
 
 /* ---- 我自己的狀態（給連線用） ---- */
-const look = () => ({ g: avatar.userData.gender, o: wearing(avatar.userData.gender), ...(avatar.userData.npcId ? { k: avatar.userData.npcId } : {}) });
+let figSend = () => false;                                    // 現在可不可以把人偶送上線（跟規則一樣：開放日期到了、管理員、提早名單），不然會被規則拒絕、踢出線上
+const look = () => ({ g: avatar.userData.gender, o: wearing(avatar.userData.gender), ...(avatar.userData.npcId ? { k: avatar.userData.npcId } : avatar.userData.figure && barCtx.cfg()?.figure === true && figSend() ? { p: avatar.userData.figure } : {}) });
 let last = { x: 0, z: 0, t: 0 };
 function where() {
   const now = performance.now(), walk = Math.hypot(player.x - last.x, player.z - last.z) > 0.05;
@@ -357,7 +369,7 @@ export function initOnline({ app, user, role, SDK, after }) {
     if (matchUi || matchLoad) return;
     matchLoad = true;
     try {
-      const [M, W] = await Promise.all([import('./match.js?v=411'), import('./match-watch.js?v=411')]);
+      const [M, W] = await Promise.all([import('./match.js?v=413'), import('./match-watch.js?v=413')]);
       if (state === 'online' && !matchUi) {
         matchUi = M.initMatch({ net: new MatchNet({ D, db, me: { uid: me.uid, n: me.n }, now: () => net.now(), floor: () => player.floor.id }), host: matchHost });
         // 觀戰：旁邊的場地有人在比賽，就看得到比分和球
@@ -380,7 +392,9 @@ export function initOnline({ app, user, role, SDK, after }) {
     const t = await user.getIdTokenResult(), key = emailKey(user.email);
     let given = ''; try { const o = JSON.parse(localStorage.getItem('campus-given-name')); if (o?.uid === user.uid) given = o.g; } catch { /* 沒有就算了 */ }
     const full = t.claims.name || user.displayName;
-    me = { uid: user.uid, n: role === 'teacher' ? teacherName(full, given) : cleanName(full), r: role === 'teacher' ? 't' : 's', admin: false, tester: false };
+    me = { uid: user.uid, n: role === 'teacher' ? teacherName(full, given) : cleanName(full), r: role === 'teacher' ? 't' : 's', admin: false, tester: false, fig: false };
+    figSend = () => net?.now() >= FIGURE_FROM || me.admin || me.fig;
+    rest(`online/figEarly/${key}`).then((v) => { me.fig = v === true; setFigureEarly(me.fig); }).catch(() => {});   // 人偶提早名單（不在名單、規則還沒發布就照舊）
     rest(`online/staffLook/${key}`).then((id) => setStaffLook(typeof id === 'string' ? id : null)).catch(() => {});   // 老師分身（沒綁就照舊）
     [cfg, me.admin, me.tester] = await Promise.all([rest('online/config').catch(() => null), rest(`online/admins/${key}`).then((v) => v === true).catch(() => false), rest(`online/testers/${key}`).then((v) => v === true).catch(() => false)]);
     setTryOn(me.admin);                                                            // 🧪 試穿模式：只有管理員
@@ -520,17 +534,19 @@ export function initOnline({ app, user, role, SDK, after }) {
       <label>開放對象 <select class="stage"><option value="test">只有測試名單</option><option value="all">全校師生</option></select></label>
       <label>說話 <select class="chat"><option value="1">開（5 句話＋4 個動作）</option><option value="0">關（只留動作）</option></select></label>
       <label>比賽 <select class="match"><option value="1">開（可以邀請旁邊的同學比賽）</option><option value="0">關</option></select></label>
+      <label>人偶 <select class="figure"><option value="0">關（別人看到的是學生造型）</option><option value="1">開（別人看得到自己做的人偶）</option></select></label>
       <label>時段 <input class="from" type="number" min="0" max="24" value="${c.from}"> 點到 <input class="to" type="number" min="0" max="24" value="${c.to}"> 點</label>
       <div>測試名單<ul class="t">${Object.keys(testers).map((k) => `<li><span>${esc(k.replaceAll(',', '.'))}</span><button data-k="${esc(k)}">移除</button></li>`).join('') || '<li class="none">還沒有人</li>'}</ul>
       <span class="row"><input class="mail" type="email" placeholder="學校帳號 email"><button class="add">加入</button></span></div>
       <div><button class="logbtn">📜 看紀錄（最近 50 筆）</button><ul class="lg">${logRows}</ul><small>每次打開管理面板，會自動清掉 ${KEEP_DAYS} 天前的紀錄。</small></div>
       <div><button class="statbtn">📊 比賽次數</button><ul class="lg">${statRows}</ul>${statRows ? `<small>「全部」是 ${KEEP_DAYS} 天內的紀錄；不分輸贏，也沒有排行榜。</small>` : ''}</div>
       ${Object.keys(blocked).length ? `<div>停用的帳號<ul class="b">${Object.entries(blocked).map(([u, nm]) => `<li><span>${esc(nm)}</span><button data-u="${esc(u)}">解除</button></li>`).join('')}</ul></div>` : ''}`;
-    a.querySelector('.stage').value = c.stage; a.querySelector('.chat').value = c.chat === false ? '0' : '1'; a.querySelector('.match').value = c.match === false ? '0' : '1';
+    a.querySelector('.stage').value = c.stage; a.querySelector('.chat').value = c.chat === false ? '0' : '1'; a.querySelector('.match').value = c.match === false ? '0' : '1'; a.querySelector('.figure').value = c.figure === true ? '1' : '0';
     a.querySelector('.sw').onclick = () => save({ on: !c.on });
     a.querySelector('.stage').onchange = (e) => { if (e.target.value === 'all' && !confirm('要開放給全校師生嗎？')) { e.target.value = 'test'; return; } e.target.blur(); save({ stage: e.target.value }); };
     a.querySelector('.chat').onchange = (e) => { const v = e.target.value === '1'; e.target.blur(); save({ chat: v }); };
     a.querySelector('.match').onchange = (e) => { const v = e.target.value === '1'; e.target.blur(); save({ match: v }); };
+    a.querySelector('.figure').onchange = (e) => { const v = e.target.value === '1'; e.target.blur(); save({ figure: v }); };
     for (const k of ['from', 'to']) a.querySelector('.' + k).onchange = (e) => { const v = Math.max(0, Math.min(24, +e.target.value || 0)); e.target.blur(); save({ [k]: v }); };
     a.querySelector('.add').onclick = () => {
       const m = a.querySelector('.mail').value.trim().toLowerCase();
@@ -546,17 +562,19 @@ export function initOnline({ app, user, role, SDK, after }) {
 }
 
 /* 本機測試用（網址 ?onlinedemo=30，只在 localhost 有效）：放幾個假的同學走來走去，看畫面、測效能 */
+const demoFig = (i) => { const h = (k) => ((i * 7919 + k * 104729) % 0xffffff).toString(16).padStart(6, '0'); return '1' + 'edbd96' + [1, 2, 3, 4, 5, 6].map(h).join('') + `${i % 4}${(i + 1) % 4}${i % 7}${(i >> 1) % 4}${i % 5}${(i + 2) % 5}${i % 8}${(i % 16).toString(16)}08`; };
 export function demo(n) {
   const NAMES = ['王小明', '陳小華', '林小美', '張小強', '李小安', '黃小婷'], FITS = ['uniform', 'basketball', 'recorder', 'dance', 'swimteam'];
   const bots = Array.from({ length: n }, (_, i) => ({ uid: 'bot' + i, a: i * 2.4, r: 2 + (i % 8), x: player.x, z: player.z }));
-  bots.forEach((b, i) => setCard(b.uid, { n: NAMES[i % 6] + (i > 5 ? i : ''), r: i % 11 === 10 ? 't' : 's', g: i % 2 ? 'girl' : 'boy', o: FITS[i % 5], ...(i % 11 === 10 ? { k: '3DS-066' } : {}), f: player.floor.id }));   // 第 11 個是老師，用阿喵老師的分身
+  bots.forEach((b, i) => setCard(b.uid, { n: NAMES[i % 6] + (i > 5 ? i : ''), r: i % 11 === 10 ? 't' : 's', g: i % 2 ? 'girl' : 'boy', o: FITS[i % 5], ...(i % 11 === 10 ? { k: '3DS-066' } : i % 3 === 1 ? { p: demoFig(i) } : {}), f: player.floor.id }));
+  barCtx.cfg = () => ({ figure: window.__figureOff !== true });                       // 假同學每 3 個有 1 個用自己做的人偶   // 第 11 個是老師，用阿喵老師的分身
   const step = () => bots.forEach((b) => { b.a += 0.35; const x = b.x + Math.cos(b.a) * b.r, z = b.z + Math.sin(b.a) * b.r; setPos(b.uid, { x, z, yaw: -b.a - Math.PI, walk: true, h: player.gy || 0 }); });
   step(); const timer = setInterval(step, 500);
   window.__onlineDemo = { people, receiveAct, showMine, pose, confetti, stop: () => { clearInterval(timer); for (const b of bots) setCard(b.uid, null); } };
 }
 /* 本機測試「找同學比賽」（網址再加 &matchbot）：右邊 1.6 公尺站一個假同學「陳小華」，用假網路（match-bot.js）跟你比；主控台用 __matchBot 控制 */
 export async function matchDemo() {
-  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=411'), import('./match.js?v=411')]);
+  const [{ BotNet }, M] = await Promise.all([import('./match-bot.js?v=413'), import('./match.js?v=413')]);
   const uid = 'mbot', at = { f: player.floor, x: player.x + 1.6, z: player.z };
   setCard(uid, { n: '陳小華', r: 's', g: 'girl', o: 'uniform', f: at.f.id });
   const stand = () => setPos(uid, player.floor === at.f ? { x: at.x, z: at.z, yaw: Math.PI / 2, walk: false, h: 0 } : null);
@@ -566,7 +584,7 @@ export async function matchDemo() {
   matchUi = M.initMatch({ net, host: matchHost });
   window.__matchBot = net; updateBar();
   // 觀戰測試：__matchBot.watchDemo('bad') → 旁邊最近的場地有兩個假同學在比賽（雙方都照遊戲的 botMove 出手），走過去看
-  const W = await import('./match-watch.js?v=411'), demoV = { list: {}, subs: new Set(), ms: new Set(), m: null };
+  const W = await import('./match-watch.js?v=413'), demoV = { list: {}, subs: new Set(), ms: new Set(), m: null };
   const push = () => { for (const f of demoV.subs) f(); for (const f of demoV.ms) f(); };
   const src = {
     now: () => Date.now(),
@@ -576,7 +594,7 @@ export async function matchDemo() {
   W.initWatch({ src, host: matchHost, busy: () => !!matchUi?.playing });
   net.watchDemo = async (g = 'bad') => {
     if (!MATCH_GAMES[g]) return `比賽代號：${Object.keys(MATCH_GAMES).join(' ')}`;
-    const mod = await import(`./games/${MATCH_GAMES[g].file}.js?v=411`);
+    const mod = await import(`./games/${MATCH_GAMES[g].file}.js?v=413`);
     const v = mod.venues({ f: player.floor, x: player.x, z: player.z }, g)[0], w = mod.where(v), go = Date.now() + 2500;
     const m = demoV.m = { id: 'demo' + Date.now().toString(36), a: 'w1', b: 'w2', g, v, s: 4321, t: Date.now(), p: { w1: { r: 1, go, gr: 1 }, w2: { r: 1 } } };
     demoV.list = { [v]: m.id };

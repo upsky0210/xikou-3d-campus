@@ -25,7 +25,7 @@ const CONFIG = {
 };
 const DOMAINS = { 'skps.tp.edu.tw': 'teacher', 'st.skps.tp.edu.tw': 'student' };
 // 要跟著帳號走的進度（其他 campus-* 是這台電腦的設定）
-const SYNC = /^campus-(avatar|outfit|outfit-bbgirl|passport|quest|cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$/;
+const SYNC = /^campus-(avatar|outfit|outfit-bbgirl|figure|passport|quest|cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$/;
 export const roleOf = (email) => DOMAINS[String(email || '').toLowerCase().split('@')[1]] || null;
 
 const syncKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (SYNC.test(k)) out.push(k); } } catch { /* 私密模式 */ } return out; };
@@ -39,7 +39,7 @@ const SCORE = /^campus-(cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$
 const FEWER_IS_BETTER = new Set(['campus-colors-best']);
 const PASSPORT = 'campus-passport';
 const DIRTY_KEY = 'campus-sync-dirty';
-const isProgress = (k) => !/^campus-(avatar|outfit|outfit-bbgirl)$/.test(k);   // 角色、服裝不算進度
+const isProgress = (k) => !/^campus-(avatar|outfit|outfit-bbgirl|figure)$/.test(k);   // 角色、服裝不算進度
 const hasProgress = (saved) => Object.keys(saved).some((k) => SYNC.test(k) && isProgress(k));
 const positive = (v) => { const n = Number(v); return n > 0 ? n : 0; };   // 壞掉的值、0 都當作沒有紀錄
 function mergeScore(k, a, b) {
@@ -220,9 +220,9 @@ export async function initLogin({ T, toast }) {
     let reloaded = false; try { reloaded = sessionStorage.getItem('campus-auth-reload') === u.uid; sessionStorage.setItem('campus-auth-reload', u.uid); } catch { /* 私密模式 */ }
     if (!reloaded && JSON.stringify(snapshot()) !== before) { location.reload(); return; }
     // 同學在線上（有開放才會出現 👥 按鈕）
-    import('./online.js?v=411').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
+    import('./online.js?v=413').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
     // 任務・幸福徽章・模範生獎狀（訪客看不到）
-    import('./quest.js?v=411').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
+    import('./quest.js?v=413').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
     toast(T(`👋 已登入（${r === 'teacher' ? '老師' : '學生'}），進度會自動存起來`, `👋 Signed in (${r}). Progress will be saved.`));
   });
   render();

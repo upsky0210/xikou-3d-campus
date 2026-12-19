@@ -4,7 +4,7 @@
      online/admins/{email}    管理員（只能在主控台新增；email 小寫、「.」換成「,」）
      online/testers/{email}   測試階段可以加入的帳號
      online/blocked/{uid}     停用的帳號
-     online/players/{uid}     { n 名字, r 's' 學生｜'t' 老師, g 'boy'｜'girl', o 服裝, k 老師分身編號（3DS-○○○，可以沒有）, f 樓層, t 加入時間 }
+     online/players/{uid}     { n 名字, r 's' 學生｜'t' 老師, g 'boy'｜'girl', o 服裝, k 老師分身編號（3DS-○○○，可以沒有）, p 人偶代號（figure-import.js，可以沒有；管理員打開 config.figure 才送）, f 樓層, t 加入時間 }
      online/staffLook/{email} 老師分身：信箱 → NPC 編號（只有管理員能寫，老師讀得到自己的）
      online/pos/{樓層}/{uid}  "x,z,面向,走路,高度"（公分、公分、角度、0/1、公分）
      online/act/{樓層}/{uid}  { k 說的話或動作的代號, t 時間 }：只能從固定的幾句話和幾個動作選（SAY／ACT），不能打字；同一人至少隔 4 秒
@@ -47,6 +47,7 @@ export function denyReason(cfg, { admin, tester, now }) {
   if (cfg.stage !== 'all' && !admin && !tester) return 'test';
   return inHours(cfg, now) ? '' : 'hours';
 }
+const lookKey = (l) => `${l.g}/${l.o}/${l.k || ''}/${l.p || ''}`;
 export const packPos = (p) => `${Math.round(p.x * 100)},${Math.round(p.z * 100)},${((Math.round(p.yaw * 180 / Math.PI) % 360) + 360) % 360},${p.walk ? 1 : 0},${Math.round(p.h * 100)}`;
 export function unpackPos(s) {
   const a = String(s).split(',').map(Number);
@@ -54,7 +55,7 @@ export function unpackPos(s) {
 }
 
 /* D：firebase-database 的函式；db：getDatabase(app, DB_URL)；me：{ uid, n, r, admin, tester }
-   look()：{ g, o, k? }；where()：{ f, x, z, yaw, walk, h }；on：{ player(uid, 資料或 null), pos(uid, 資料或 null), floor(), state(狀態, 原因) } */
+   look()：{ g, o, k?, p? }；where()：{ f, x, z, yaw, walk, h }；on：{ player(uid, 資料或 null), pos(uid, 資料或 null), floor(), state(狀態, 原因) } */
 export class OnlineNet {
   constructor({ D, db, me, look, where, on }) {
     Object.assign(this, { D, db, me, look, where, on });
@@ -99,7 +100,7 @@ export class OnlineNet {
     const a = this.ref(`online/act/${this.floor}`), say = (s) => { if (s.key !== this.me.uid && s.val()) this.on.act?.(s.key, s.val()); };
     this.posOffs.push(D.onChildAdded(a, say, err), D.onChildChanged(a, say, err));
   }
-  card() { const l = this.look(); this.look0 = `${l.g}/${l.o}/${l.k || ''}`; return { n: this.me.n, r: this.me.r, g: l.g, o: l.o, ...(l.k ? { k: l.k } : {}), f: this.floor, t: this.D.serverTimestamp() }; }
+  card() { const l = this.look(); this.look0 = lookKey(l); return { n: this.me.n, r: this.me.r, g: l.g, o: l.o, ...(l.k ? { k: l.k } : {}), ...(l.p ? { p: l.p } : {}), f: this.floor, t: this.D.serverTimestamp() }; }
   async announce() {
     const { D, me } = this, w = this.where();
     try {
@@ -132,7 +133,7 @@ export class OnlineNet {
         await Promise.all([D.onDisconnect(this.ref(`online/pos/${w.f}/${me.uid}`)).remove(), D.onDisconnect(this.ref(`online/act/${w.f}/${me.uid}`)).remove()]);
         await D.update(this.ref('online'), { [`pos/${old}/${me.uid}`]: null, [`act/${old}/${me.uid}`]: null, [`pos/${w.f}/${me.uid}`]: this.sent, [`players/${me.uid}`]: this.card() });
         await Promise.all([D.onDisconnect(this.ref(`online/pos/${old}/${me.uid}`)).cancel(), D.onDisconnect(this.ref(`online/act/${old}/${me.uid}`)).cancel()]);
-      } else if (`${l.g}/${l.o}/${l.k || ''}` !== this.look0) {                         // 換角色、換衣服、換分身
+      } else if (lookKey(l) !== this.look0) {                         // 換角色、換衣服、換分身
         await D.set(this.ref(`online/players/${me.uid}`), this.card());
       } else {
         const str = packPos(w);

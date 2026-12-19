@@ -254,6 +254,25 @@ function person(db, auth, over = {}) {
   const a2 = person(db, stu, { tester: true }); a2.net.join(); await wait(10); ok(a2.states.at(-1) === 'online', '測試名單可以加入');
   await a2.net.leave('user'); await wait(5); ok(!db.data.online.players && a2.states.at(-1) === 'left:user' && !a2.c.online, '自己離開：清乾淨、斷線');
 }
+console.log('【photo-blocks 人偶（p）】');
+{
+  const db = fresh(), fig = '1' + 'edbd96' + '403028'.repeat(6) + '0120347f16', { FIGURE_RE, decodeFigure } = await import('../js/figure-import.js');
+  ok(FIGURE_RE.test(fig) && decodeFigure(fig).face === 'tongue' && !decodeFigure('1罵人的話') && !decodeFigure(fig + '0'), '代號讀得出來，亂寫的不收');
+  const E = (a) => '/online/figEarly/' + emailKey(a.token.email), t0 = db.time;
+  ok(!can(() => db.write(stu, { [P('s1')]: card({ p: fig }) })) && can(() => db.write(stu, { [P('s1')]: card() })), '開放前：一般學生不能帶人偶（學生造型照常加入）');
+  ok(can(() => db.write(boss, { [P('a1')]: card({ n: '管理老師', r: 't', p: fig }) })), '開放前：管理員可以');
+  ok(!can(() => db.write(stu, { [E(stu)]: true })) && can(() => db.write(boss, { [E(stu)]: true })) && db.canRead(stu, E(stu)) && !db.canRead(stu2, E(stu)) && !db.canRead(stu, '/online/figEarly'), '提早名單只有管理員能改，自己只看得到自己');
+  ok(can(() => db.write(stu, { [P('s1')]: card({ p: fig }) })) && !can(() => db.write(stu2, { [P('s2')]: card({ n: '陳小華', p: fig }) })), '名單裡的學生可以，其他人不行');
+  db.write(boss, { [E(stu)]: null }); db.time = Date.UTC(2027, 0, 4, 2);
+  ok(can(() => db.write(stu2, { [P('s2')]: card({ n: '陳小華', p: fig }) })), '2027/1/4 以後大家都可以'); db.write(stu2, { [P('s2')]: null });
+  ok(can(() => db.write(stu, { [P('s1')]: card({ p: fig }) })) && can(() => db.write(tea, { [P('t1')]: card({ n: '林老師', r: 't', p: fig }) })), '學生、老師都可以帶人偶');
+  ok(['罵人的話', fig + '1', fig.slice(0, -1), fig.replace(/16$/, '17'), fig.replace('edbd96', 'EDBD9G'), fig.replace(/^1/, '2'), 5, { a: 1 }].every((p) => !can(() => db.write(stu, { [P('s1')]: card({ p }) }))), '格式不對、夾帶文字都不行');
+  ok(can(() => db.write(boss, { '/online/config/figure': true })) && !can(() => db.write(boss, { '/online/config/figure': 'x' })) && !can(() => db.write(stu, { '/online/config/figure': true })), '人偶開關只有管理員能改');
+  const a = person(db, stu), b = person(db, stu2); a.net.join(); b.net.join(); await wait(5);
+  a.look = { g: 'boy', o: 'uniform', p: fig }; await a.net.tick(); ok(b.players.get('s1').p === fig, '換成人偶：同學收得到');
+  a.look = { g: 'boy', o: 'uniform' }; await a.net.tick(); ok(!b.players.get('s1').p && a.net.joined, '換回學生造型');
+  for (const p of [a, b]) clearInterval(p.net.timer);
+}
 console.log('【說話、動作、紀錄】');
 {
   const db = fresh(), a = person(db, stu), b = person(db, stu2), c = person(db, A('s3', 's3@st.skps.tp.edu.tw', '李小安')), t = person(db, tea), AT = '/online/act/3F/';

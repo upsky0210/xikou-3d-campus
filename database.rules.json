@@ -25,6 +25,9 @@
         "match": {
           ".validate": "newData.isBoolean()"
         },
+        "figure": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }
@@ -48,6 +51,14 @@
           ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && auth.token.email.toLowerCase().replace('.', ',') === $key",
           ".write": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
           ".validate": "newData.isString() && newData.val().matches(/^3DS-[0-9]{3}$/)"
+        }
+      },
+      "figEarly": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        "$key": {
+          ".read": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && auth.token.email.toLowerCase().replace('.', ',') === $key",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+          ".validate": "newData.val() === true"
         }
       },
       "blocked": {
@@ -80,6 +91,9 @@
           },
           "t": {
             ".validate": "newData.val() === now"
+          },
+          "p": {
+            ".validate": "newData.isString() && newData.val().matches(/^1[0-9a-f]{42}[0-3][0-3][0-6][0-3][0-4][0-4][0-7][0-9a-f](0[0-9]|1[0-6])$/) && (now >= 1798992000000 || root.child('online/figEarly/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true || root.child('online/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() === true)"
           },
           "k": {
             ".validate": "(auth.token.email.toLowerCase().matches(/^[^@]+@skps[.]tp[.]edu[.]tw$/) || auth.token.email.toLowerCase().matches(/^[^@]+@st[.]skps[.]tp[.]edu[.]tw$/)) && root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).exists() && (newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val() || newData.val() === root.child('online/staffLook/' + auth.token.email.toLowerCase().replace('.', ',')).val() + 'b')"

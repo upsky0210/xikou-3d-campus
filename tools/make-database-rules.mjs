@@ -34,6 +34,10 @@ const GAMES = 'shoot|tug|swim|bad|pp|rps|look|heart|bomb';
 const GAME_OK = `newData.isString() && newData.val().matches(/^(${GAMES})$/)`;
 const MATCH_ON = "root.child('online/config/match').val() !== false";            // 管理員可以關掉比賽（沒有這一欄＝開）
 const ID_RE = '/^[A-Za-z0-9_-]{6,64}$/', VENUE_RE = '/^[a-z]{1,8}_[-_0-9A-Za-z]{1,40}$/';
+// photo-blocks 人偶的代號：要跟 js/figure-import.js 的 FIGURE_RE 一樣（7 個顏色＋固定選項，夾帶不了文字）
+const FIG_RE = '/^1[0-9a-f]{42}[0-3][0-3][0-6][0-3][0-4][0-4][0-7][0-9a-f](0[0-9]|1[0-6])$/';
+const FIG_FROM = Date.UTC(2027, 0, 4) - 8 * 3600e3;                                // 2027/01/04 0:00 開放；跟 js/event-dates.js 的 FIGURE_FROM 一樣
+const FIG_CAN = `(now >= ${FIG_FROM} || root.child('online/figEarly/' + ${KEY}).val() === true || root.child('online/admins/' + ${KEY}).val() === true)`;
 const PL = (u) => `root.child('online/players/' + ${u})`;
 const UP4 = 'newData.parent().parent().parent().parent()';                         // inv/$to/$from/欄位 → online
 // 比賽的兩位選手才讀得到、寫得到自己那一格
@@ -54,6 +58,7 @@ const rules = {
         to: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 24' },
         chat: { '.validate': 'newData.isBoolean()' },                         // false＝只留動作、不能說話（沒有這一欄＝可以說話）
         match: { '.validate': 'newData.isBoolean()' },                        // false＝不能找同學比賽（沒有這一欄＝可以）
+        figure: { '.validate': 'newData.isBoolean()' },                       // true＝別人看得到 photo-blocks 人偶（沒有這一欄＝看不到）
         $other: { '.validate': false },
       },
       admins: { $key: { '.read': `${SCHOOL} && ${KEY} === $key` } },
@@ -65,6 +70,11 @@ const rules = {
       staffLook: {
         '.read': ADMIN,
         $key: { '.read': `${SCHOOL} && ${KEY} === $key`, '.write': ADMIN, '.validate': 'newData.isString() && newData.val().matches(/^3DS-[0-9]{3}$/)' },
+      },
+      // 人偶提早名單：開放日期前可以先用 photo-blocks 人偶的帳號。只有管理員能改，自己只讀得到自己那一格
+      figEarly: {
+        '.read': ADMIN,
+        $key: { '.read': `${SCHOOL} && ${KEY} === $key`, '.write': ADMIN, '.validate': 'newData.val() === true' },
       },
       blocked: {
         '.read': ADMIN,
@@ -81,6 +91,7 @@ const rules = {
           o: { '.validate': 'newData.isString() && newData.val().length <= 24 && newData.val().matches(/^[-a-z]+$/)' },
           f: { '.validate': 'newData.isString() && newData.val().matches(/^[B1-5][1F]$/)' },
           t: { '.validate': 'newData.val() === now' },
+          p: { '.validate': `newData.isString() && newData.val().matches(${FIG_RE}) && ${FIG_CAN}` },   // 自己做的人偶（開關 config.figure 由網站處理：關掉就不送、也不畫）
           k: { '.validate': `(${TEACHER} || ${STUDENT}) && root.child('online/staffLook/' + ${KEY}).exists() && (newData.val() === root.child('online/staffLook/' + ${KEY}).val() || newData.val() === root.child('online/staffLook/' + ${KEY}).val() + 'b')` },   // 分身：只能是管理員綁在自己信箱的編號，或它的第二個造型（編號後面加 b，例如 3DS-901b）；沒有這一欄＝學生造型
           $other: { '.validate': false },
         },

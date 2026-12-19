@@ -7,9 +7,9 @@
    寫法：每一段是一個產生器（function*），每張畫面 yield 一次拿到 dt；walk() 走一段路（可以跨樓層爬樓梯）、say() 下面字幕、card() 黑底大字轉場。 */
 import * as THREE from 'three';
 import { swapAvatar, T, scene, camera, player, avatar, rooms, floors, act, toast, setMode, mode, groundAt, placeNPC, placeAt,
-  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=411';
-import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=411';
-import { makeCrowd } from './crowd.js?v=411';
+  frameHooks, limbs, resetPose, NPCS, findPath, WALL_T } from './app.js?v=413';
+import { makeBlockNPC, makeBlockPerson } from './blocks.js?v=413';
+import { makeCrowd } from './crowd.js?v=413';
 
 const yawOf = (fx, fz) => Math.atan2(-fx, -fz);                // 面向 (fx, fz) 的角度（跟 app.js 一樣）
 const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * k;
@@ -123,7 +123,7 @@ export function playStory(id = 'newstudent') {
   if (!C3?.g || !c101) { toast(T('找不到劇本需要的地方 😅', 'Missing places for the story 😅')); return; }
   const prevMode = mode, back = { f: player.floor, x: player.x, z: player.z, yaw: player.yaw };
   const prevAvatar = avatar;                           // 劇本主角是小一女生：暫時換成穿制服的女生，結束再換回來
-  if (avatar.userData.gender !== 'girl' || avatar.userData.npcId || avatar.userData.tryId) { const gl = makeBlockPerson('girl'); gl.userData.setOutfit?.('uniform'); swapAvatar(gl, true); }
+  if (avatar.userData.gender !== 'girl' || avatar.userData.npcId || avatar.userData.tryId || avatar.userData.figure) { const gl = makeBlockPerson('girl'); gl.userData.setOutfit?.('uniform'); swapAvatar(gl, true); }
   const prevOrder = prevAvatar.rotation.order; avatar.rotation.order = 'YXZ';
   if (mode !== 'third') setMode('third');
   act.drill = true;                                    // 老師 NPC 不打招呼（劇本自己安排台詞）

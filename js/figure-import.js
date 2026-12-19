@@ -2,7 +2,9 @@
 //   檔案格式：{ format: 'photo-blocks-figure', version: 1, name, look }
 //   不直接用檔案裡的 npcLook（檔案是學生電腦來的），只讀 look 裡認得的選項、顏色要是 #rrggbb，再自己換成校園方塊人的 look。
 //   下面的 CHOICES／DEFAULTS／toCampusLook 照 photo-blocks js/figure/model.js（sanitize、npcLook）抄；那邊加新選項時這裡也要跟著加。
-//   目前先不開放：只有管理員在「角色」畫面的試穿那一列看得到匯入按鈕（docs/交接.md）。
+//   開放日期在 event-dates.js 的 FIGURE_ON；之前只有管理員看得到（docs/交接.md）。
+//   存檔、連線都只用一串 53 個字的代號（encodeFigure：1＋7 個顏色＋7 個選項＋配件＋眼鏡高度），不存檔案、不存名字；
+//   線上規則（tools/make-database-rules.mjs 的 FIG_RE）照這個格式擋，所以不能夾帶文字。CHOICES 加新選項只能加在最後面，FIG_RE 也要改。
 
 const CHOICES = {
   kind: ['person', 'animal'],
@@ -54,16 +56,33 @@ function toCampusLook(s) {
   };
 }
 
-// 讀檔：成功回傳 { name, look, face }；失敗丟出中文錯誤訊息
+const COLORS = ['skin', 'hair', 'top', 'sleeve', 'pants', 'shoe', 'accent'], PICKS = ['hairstyle', 'hat', 'shirt', 'bottom', 'holdL', 'holdR', 'expression'], FLAGS = ['scarf', 'bag', 'whistle', 'glasses'];
+function encodeFigure(s) {
+  return '1' + COLORS.map((k) => s[k].slice(1)).join('') + PICKS.map((k) => CHOICES[k].indexOf(s[k])).join('')
+    + FLAGS.reduce((n, k, i) => n + (s[k] ? 1 << i : 0), 0).toString(16) + String(Math.round((s.glassesY + 0.08) * 100)).padStart(2, '0');
+}
+// 代號 → { look, face }；格式不對回傳 null（別人傳來的也走這裡，只會變成認得的選項）
+export const FIGURE_RE = /^1[0-9a-f]{42}[0-3][0-3][0-6][0-3][0-4][0-4][0-7][0-9a-f](0[0-9]|1[0-6])$/;
+export function decodeFigure(code) {
+  if (typeof code !== 'string' || !FIGURE_RE.test(code)) return null;
+  const s = { ...DEFAULTS };
+  COLORS.forEach((k, i) => { s[k] = '#' + code.slice(1 + i * 6, 7 + i * 6); });
+  PICKS.forEach((k, i) => { s[k] = CHOICES[k][+code[43 + i]]; });
+  FLAGS.forEach((k, i) => { s[k] = !!(parseInt(code[50], 16) & (1 << i)); });
+  s.glassesY = +code.slice(51) / 100 - 0.08;
+  return { look: toCampusLook(s), face: s.expression };
+}
+
+// 讀檔：成功回傳代號；失敗丟出錯誤訊息（[中文, 英文]）
 export async function readFigureFile(file) {
-  if (!file) throw Error('沒有選檔案');
-  if (file.size > 100000) throw Error('檔案太大，不像是角色檔');
+  const no = (zh, en) => { throw Object.assign(Error(zh), { en }); };
+  if (!file) no('沒有選檔案', 'No file chosen');
+  if (file.size > 100000) no('檔案太大，不像是角色檔', 'This file is too big to be a figure');
   let json;
-  try { json = JSON.parse(await file.text()); } catch { throw Error('打不開，要用 photo-blocks 下載的「角色檔 .json」'); }
-  if (json?.format !== 'photo-blocks-figure' || json.version !== 1) throw Error('不是 photo-blocks 的角色檔');
+  try { json = JSON.parse(await file.text()); } catch { no('打不開，要用 photo-blocks 下載的「角色檔 .json」', 'Could not read it. Use the .json figure file from photo-blocks'); }
+  if (json?.format !== 'photo-blocks-figure' || json.version !== 1) no('不是 photo-blocks 的角色檔', 'This is not a photo-blocks figure');
   let s;
-  try { s = sanitize(json.look); } catch { throw Error('角色檔內容不完整'); }
-  if (s.kind !== 'person') throw Error('小動物還不能帶進校園，先做「人」的人偶');
-  const name = (typeof json.name === 'string' ? json.name : '').replace(/[<>]/g, '').trim().slice(0, 12) || '我的人偶';
-  return { name, look: toCampusLook(s), face: s.expression };
+  try { s = sanitize(json.look); } catch { no('角色檔內容不完整', 'This figure file is incomplete'); }
+  if (s.kind !== 'person') no('小動物還不能帶進校園，先做「人」的人偶', 'Animals cannot come in yet. Please make a person');
+  return encodeFigure(s);
 }
