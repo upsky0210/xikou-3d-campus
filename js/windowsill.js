@@ -8,7 +8,7 @@
    座標（站在走廊面向窗戶）：x 往右、y 往上（從這層地板算）、z 從牆面往走廊。
    一間教室只有三個網格（實色、會發光的、貼圖），繪圖指令很少。 */
 import * as THREE from 'three';
-import { mat } from './blocks.js?v=416';
+import { mat } from './blocks.js?v=417';
 
 const DEPTH = 0.42, TOP = 0.96;                                        // 窗台深度、檯面高度（窗戶從 1.0 開始）
 const DIR = { W: { n: [-1, 0], r: [0, 1] }, N: { n: [0, -1], r: [-1, 0] }, E: { n: [1, 0], r: [0, -1] } };   // n：往走廊、r：往右

@@ -43,6 +43,13 @@
     cv.querySelectorAll('[data-en-alt]').forEach(function (el) { if (el.dataset.zhAlt === undefined) el.dataset.zhAlt = el.getAttribute('alt') || ''; el.setAttribute('alt', el.dataset.enAlt); });
     cv.querySelectorAll('.langBtn').forEach(function (b) { b.textContent = '中文'; });
   }
+  // 登入鈕：登入功能還沒載入好以前按了沒反應，先寫清楚；這台電腦上次有登入（campus-signed-in）就寫「登入中」，好了由 auth.js 換掉
+  var lb = cv.querySelector('[data-act=login]'), was = false;
+  try { was = !!localStorage.getItem('campus-signed-in'); } catch (e) { /* 私密模式 */ }
+  lb.dataset.zh = was ? '⏳ 登入中，請稍等…' : '⏳ 登入準備中…';
+  lb.dataset.en = was ? '⏳ Signing in, please wait…' : '⏳ Getting sign-in ready…';
+  lb.innerHTML = EN ? lb.dataset.en : lb.dataset.zh;
+  lb.disabled = true;
   cv.hidden = false;
   var loading = document.getElementById('loading');
   if (loading) loading.style.display = 'none';            // 先藏起來就好（boot.js 出錯時會自己拿掉、改顯示提示）

@@ -39,6 +39,7 @@ const SCORE = /^campus-(cat-found|sand-castles|rps-wins.*|.+-(best|wins|count))$
 const FEWER_IS_BETTER = new Set(['campus-colors-best']);
 const PASSPORT = 'campus-passport';
 const DIRTY_KEY = 'campus-sync-dirty';
+const HINT_KEY = 'campus-signed-in';                                  // 這台電腦目前有人登入（只記 1，不記是誰）：重新整理後先寫「登入中」
 const isProgress = (k) => !/^campus-(avatar|outfit|outfit-bbgirl|figure)$/.test(k);   // 角色、服裝不算進度
 const hasProgress = (saved) => Object.keys(saved).some((k) => SYNC.test(k) && isProgress(k));
 const positive = (v) => { const n = Number(v); return n > 0 ? n : 0; };   // 壞掉的值、0 都當作沒有紀錄
@@ -82,9 +83,22 @@ export function mergeSaved(cloud, local, dirtyKeys = []) {
 const sameSaved = (a, b) => { const keys = Object.keys(a); return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]); };
 
 export async function initLogin({ T, toast }) {
-  const [{ initializeApp }, A, F] = await Promise.all([
-    import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js'),
-  ]);
+  // 登入按鈕有兩顆：上方工具列、封面。還不能按、正在登入的時候寫清楚而且不能按
+  //   （12-24 學生要登入兩三次：選完帳號會重新整理，封面又出現「登入」，其實已經登入了，學生又按一次）
+  const topBtn = document.getElementById('loginBtn'), coverBtn = document.querySelector('#cover [data-act=login]');
+  const setLabel = (b, zh, en) => { b.dataset.zh = zh; b.dataset.en = en; b.innerHTML = T(zh, en); };
+  const setBoth = (zh, en, off) => { for (const b of [topBtn, coverBtn]) if (b) { setLabel(b, zh, en); b.disabled = off; } topBtn.hidden = false; };
+  const showBusy = () => setBoth('⏳ 登入中，請稍等…', '⏳ Signing in, please wait…', true);
+  let hint = false; try { hint = !!localStorage.getItem(HINT_KEY); } catch { /* 私密模式 */ }
+  if (hint) showBusy(); else setBoth('⏳ 登入準備中…', '⏳ Getting sign-in ready…', true);
+  const [{ initializeApp }, A, F] = await Promise.race([
+    Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]),
+    new Promise((_, no) => setTimeout(() => no(new Error('登入功能載入逾時')), 30000)),
+  ]).catch((e) => {
+    setBoth('🔄 登入連不上，按這裡重試', '🔄 Sign-in unavailable. Click to retry', false);
+    topBtn.onclick = () => location.reload(); if (coverBtn) coverBtn.onclick = topBtn.onclick;
+    throw e;
+  });
   const app = initializeApp(CONFIG), auth = A.getAuth(app), db = F.getFirestore(app);
   const setItem = Storage.prototype.setItem;
   // 這台電腦改過、還沒上傳成功的 key；也記在 localStorage，關掉分頁、斷網也不會丟，下次登入時補傳
@@ -92,6 +106,9 @@ export async function initLogin({ T, toast }) {
   const saveDirty = () => { try { if (dirty.size) setItem.call(localStorage, DIRTY_KEY, JSON.stringify({ uid: user.uid, keys: [...dirty] })); else localStorage.removeItem(DIRTY_KEY); } catch { /* 私密模式 */ } };
   const loadDirty = (uid) => { try { const o = JSON.parse(localStorage.getItem(DIRTY_KEY)); return o?.uid === uid && Array.isArray(o.keys) ? o.keys : []; } catch { return []; } };
   let user = null, role = null, timer = 0;
+  let busy = true, busyT = 0;                                          // 正在登入（一開始要先等 Firebase 說有沒有登入過）
+  const setBusy = (on) => { busy = on; clearTimeout(busyT); if (on) busyT = setTimeout(() => { busy = false; render(); }, 60000); render(); };   // 登入視窗一直沒有回應：一分鐘後可以再按
+  const setHint = (on) => { try { if (on) setItem.call(localStorage, HINT_KEY, '1'); else localStorage.removeItem(HINT_KEY); } catch { /* 私密模式 */ } };
 
   // 上傳：進度有變動 1.5 秒後存一次（連續答題不會一直寫）。先讀雲端那份合併再寫回；兩邊一樣就不寫。
   const upload = async () => {
@@ -131,22 +148,27 @@ export async function initLogin({ T, toast }) {
   addEventListener('online', upload);
 
   // 按鈕：上方工具列一顆、首頁一顆
-  const topBtn = document.getElementById('loginBtn'), coverBtn = document.querySelector('#cover [data-act=login]');
-  const label = (zh, en) => { topBtn.dataset.zh = zh; topBtn.dataset.en = en; topBtn.innerHTML = T(zh, en); };
+  const label = (zh, en) => setLabel(topBtn, zh, en);
   // 老師（和 staff 名單裡的學生網域管理者）多一顆「學生進度」按鈕，開 teacher.html
   let canView = false;
+  let ready = false;                                                   // Firebase 回報過登入狀態了
   const viewBtn = document.createElement('a');
   viewBtn.className = 'iconbtn'; viewBtn.href = 'teacher.html'; viewBtn.target = '_blank'; viewBtn.rel = 'noopener'; viewBtn.hidden = true;
   viewBtn.style.cssText = 'text-decoration:none;color:inherit'; viewBtn.dataset.zh = '📊 學生進度'; viewBtn.dataset.en = '📊 Student progress';
   topBtn.after(viewBtn);
   const render = () => {
-    topBtn.hidden = false; if (coverBtn) coverBtn.parentElement.hidden = !!user;
+    if (busy && !user) { if (ready || hint) showBusy(); return; }
+    topBtn.hidden = false; topBtn.disabled = false;
+    if (coverBtn) { setLabel(coverBtn, '🔑 用學校 Google 帳號登入', '🔑 Sign in with school Google account'); coverBtn.disabled = false; }
+    if (coverBtn) coverBtn.parentElement.hidden = !!user;
     viewBtn.hidden = !(user && canView); viewBtn.innerHTML = T('📊 學生進度', '📊 Student progress');
     if (!user) label('🔑 登入', '🔑 Sign in');
     else label(role === 'teacher' ? '🧑‍🏫 老師・登出' : '🎒 學生・登出', role === 'teacher' ? '🧑‍🏫 Teacher · Sign out' : '🎒 Student · Sign out');
     topBtn.title = user ? user.email : T('用學校 Google 帳號登入，進度會存起來', 'Sign in with your school Google account to save progress');
   };
   const signIn = async () => {
+    if (busy || user) return;
+    setBusy(true);
     const p = new A.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     try {
@@ -156,6 +178,7 @@ export async function initLogin({ T, toast }) {
       if (g) try { localStorage.setItem('campus-given-name', JSON.stringify({ uid: res.user.uid, g })); } catch { /* 私密模式 */ }
     }
     catch (e) {
+      if (e.code !== 'auth/cancelled-popup-request') setBusy(false);
       if (e.code === 'auth/popup-blocked') toast(T('瀏覽器擋住了登入視窗，請允許這個網站開彈出式視窗', 'The sign-in popup was blocked. Please allow popups.'));
       else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast(T('登入失敗，請再試一次', 'Sign-in failed. Please try again.'));
     }
@@ -176,7 +199,9 @@ export async function initLogin({ T, toast }) {
   if (coverBtn) coverBtn.onclick = signIn;
 
   A.onAuthStateChanged(auth, async (u) => {
-    if (!u) { user = role = null; canView = false; seenAt = 0; render(); return; }
+    ready = true;
+    if (!u) { user = role = null; canView = false; seenAt = 0; setHint(false); setBusy(false); return; }
+    if (!user) setBusy(true);
     const r = roleOf(u.email);
     if (!r || !u.emailVerified) {
       await A.signOut(auth);
@@ -185,15 +210,25 @@ export async function initLogin({ T, toast }) {
     }
     // 用雲端那份進度蓋掉這台電腦的；第一次登入就從頭開始記錄
     let cloud = {};
-    try {
-      const s = await F.getDoc(F.doc(db, 'users', u.uid));
-      if (s.exists()) cloud = s.data().saved || {};
-      else await F.setDoc(F.doc(db, 'users', u.uid), { email: u.email, role: r, saved: {}, updatedAt: F.serverTimestamp() });
-    } catch (e) {
-      console.warn('讀取進度失敗', e);
-      await A.signOut(auth);
-      toast(T('連不上進度資料庫，先用訪客身分逛逛吧', 'Could not reach the server. Browsing as a guest.'));
-      return;
+    for (let n = 0; ; n++) {                                             // 全班同時登入網路會塞車：失敗了自動再試 3 次，都不行才登出
+      try {
+        const s = await F.getDoc(F.doc(db, 'users', u.uid));
+        if (s.exists()) cloud = s.data().saved || {};
+        else await F.setDoc(F.doc(db, 'users', u.uid), { email: u.email, role: r, saved: {}, updatedAt: F.serverTimestamp() });
+        break;
+      } catch (e) {
+        console.warn('讀取進度失敗', n + 1, e);
+        if (auth.currentUser?.uid !== u.uid) return;
+        if (n < 3) {
+          toast(T('⏳ 網路有點忙，正在自動重試，請稍等…', '⏳ The network is busy. Retrying, please wait…'), 5000);
+          await new Promise((go) => setTimeout(go, [1000, 2500, 5000][n] * (0.7 + Math.random() * 0.6)));   // 錯開，不要全班一起重試
+          if (auth.currentUser?.uid !== u.uid) return;
+          continue;
+        }
+        await A.signOut(auth);
+        toast(T('連不上進度資料庫，先用訪客身分逛逛吧。<br>等一下再按「🔑 登入」試試看。', 'Could not reach the server. Browsing as a guest.<br>Please try signing in again later.'), 8000);
+        return;
+      }
     }
     const before = JSON.stringify(snapshot());
     // 上次沒傳完的（關掉分頁、斷網）是這個帳號自己的，先合併進來；別的帳號留下的不算
@@ -212,7 +247,7 @@ export async function initLogin({ T, toast }) {
     for (const [k, v] of Object.entries(next)) if (SYNC.test(k) && typeof v === 'string') setItem.call(localStorage, k, v);
     canView = r === 'teacher';
     if (!canView) { try { canView = (await F.getDoc(F.doc(db, 'staff', u.email.toLowerCase()))).exists(); } catch { /* 規則還沒更新、不在名單 */ } }
-    user = u; role = r; render();
+    user = u; role = r; setHint(true); setBusy(false);
     for (const k of pending) dirty.add(k);
     saveDirty();
     await upload();
@@ -221,9 +256,9 @@ export async function initLogin({ T, toast }) {
     let reloaded = false; try { reloaded = sessionStorage.getItem('campus-auth-reload') === u.uid; sessionStorage.setItem('campus-auth-reload', u.uid); } catch { /* 私密模式 */ }
     if (!reloaded && JSON.stringify(snapshot()) !== before) { location.reload(); return; }
     // 同學在線上（有開放才會出現 👥 按鈕）
-    import('./online.js?v=416').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
+    import('./online.js?v=417').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
     // 任務・幸福徽章・模範生獎狀（訪客看不到）
-    import('./quest.js?v=416').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
+    import('./quest.js?v=417').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
     toast(T(`👋 已登入（${r === 'teacher' ? '老師' : '學生'}），進度會自動存起來`, `👋 Signed in (${r}). Progress will be saved.`));
   });
   render();

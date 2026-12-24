@@ -729,6 +729,7 @@
   #cover .login { margin: 4px 0 0; }
   #cover .coverWait { margin: 8px 0 0; display: inline-block; padding: 4px 10px; background: #fff3c4; border: 2px solid #2b2b2b; font-weight: 700; font-size: 14px; }
   #cover .login button { padding: 6px 12px; font-weight: 800; font-size: 14px; border: 2px solid #2b2b2b; background: #fff; color: #2b2b2b; text-shadow: none; cursor: pointer; }
+  #cover .login button:disabled { background: #fff3c4; color: #2b2b2b; opacity: 1; cursor: wait; }
   #cover .login small { display: inline-block; margin-top: 4px; padding: 1px 6px; font-size: 12px; color: #444; background: rgba(255,255,255,.85); }
   #cover .guide { position: absolute; left: 4vw; bottom: 5vh; width: min(380px, calc(100vw - 32px)); background: #fbf6ea; border: 3px solid #2b2b2b;
     box-shadow: 8px 8px 0 rgba(0,0,0,.25); padding: 0 16px 14px; transform: rotate(-.6deg); }
@@ -1128,11 +1129,11 @@
     if (s !== 'classic') document.body.classList.add('mc');
   })();
 </script>
-<script src="js/cover-data.js?v=416"></script>
-<script src="js/cover.js?v=416"></script>
-<script src="js/boot.js?v=416" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
-<script src="js/campus-data.js?v=416"></script>
-<script src="js/pano-data.js?v=416"></script>
+<script src="js/cover-data.js?v=417"></script>
+<script src="js/cover.js?v=417"></script>
+<script src="js/boot.js?v=417" onerror="document.querySelector('#loading span').textContent='載入失敗，請檢查網路後重新整理 / Failed to load. Check the network and reload.'"></script>
+<script src="js/campus-data.js?v=417"></script>
+<script src="js/pano-data.js?v=417"></script>
 <!-- js/app.js 由 boot.js 確認支援 WebGL 後才載入 -->
 </body>
 </html>
