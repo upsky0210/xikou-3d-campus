@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mat } from './blocks.js?v=417';
+import { mat } from './blocks.js?v=418';
 
 /* =========================================================
  * 勤學樓地下室（丙梯～丁梯）：交通安全教室

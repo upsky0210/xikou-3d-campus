@@ -5,12 +5,14 @@
    照片裡小朋友的大頭照、老師的照片和姓名都不放進來：剪影小精靈改成方塊臉，新進教師介紹只放空白卡片。
    教室的門在模型裡是開著的（沒有門板），門上的花圈、掛布、耶誕樹改掛在門旁邊的牆上。
 
+   一年級到六年級各班外面的磁磚窗台也在這裡（buildLedges）；各班的耶誕布置在 windowsill-class.js（進網站以後才載入）。
+
    座標（站在走廊面向窗戶）：x 往右、y 往上（從這層地板算）、z 從牆面往走廊。
    一間教室只有三個網格（實色、會發光的、貼圖），繪圖指令很少。 */
 import * as THREE from 'three';
-import { mat } from './blocks.js?v=417';
+import { mat } from './blocks.js?v=418';
 
-const DEPTH = 0.42, TOP = 0.96;                                        // 窗台深度、檯面高度（窗戶從 1.0 開始）
+export const DEPTH = 0.42, TOP = 0.96;                                        // 窗台深度、檯面高度（窗戶從 1.0 開始）
 const DIR = { W: { n: [-1, 0], r: [0, 1] }, N: { n: [0, -1], r: [-1, 0] }, E: { n: [1, 0], r: [0, -1] } };   // n：往走廊、r：往右
 const KIDS = '幼兒園';
 const PLACES = {
@@ -18,9 +20,12 @@ const PLACES = {
   '白雲班（幼 2 歲）': { kind: KIDS, panel: '#d9bfa6', draw: cloudClass }, '輔導室': { panel: '#a3d9b4', draw: counseling },
   '教務處': { side: 'E', draw: academic }, '家長會': { side: 'N', draw: parents },
 };
+// 照片看得到磁磚窗台的班（使用者 2026-12-24 的 42 張照片）：檯面、前面、兩旁和中間的柱子都是土黃色小磁磚。
+//   101、102、103、602 沒有照片，601 只要做吊飾，都沒有加
+const TILED = new Set('104 201 202 203 204 301 302 303 304 305 401 402 403 404 405 501 502 503 504 505 603 604 605'.split(' '));
 /** 窗台的範圍：兩扇門中間那段牆（兩格窗、中間一根柱子） */
-function frameFor(room, wallT) {
-  const p = PLACES[room.name], side = p.side || room.doors[0], { n, r } = DIR[side], m = room.m;
+export function frameFor(room, wallT) {
+  const p = PLACES[room.name] || {}, side = p.side || room.doors[0], { n, r } = DIR[side], m = room.m;
   const wall = side === 'W' ? m.x1 : side === 'E' ? m.x2 : m.z1, along = side === 'N' ? 'x' : 'z';
   const lo = side === 'N' ? m.x1 : m.z1, hi = side === 'N' ? m.x2 : m.z2;
   const ds = (room.doorPts || []).filter((d) => d.side === side).map((d) => d[along]).sort((a, b) => a - b);
@@ -49,7 +54,8 @@ function mosaic() {
 }
 export function buildLedges(f, wallT, batch) {
   for (const room of f.rooms) {
-    if (!PLACES[room.name] || room.name === '家長會') continue;             // 家長會的磁磚窗台在 furniture.js
+    const tiled = room.type === 'class' && TILED.has(room.code);
+    if (!tiled && (!PLACES[room.name] || room.name === '家長會')) continue;   // 家長會的磁磚窗台在 furniture.js
     const F = frameFor(room, wallT), tile = mosaic();
     const box = (m, w, h, d, x, y, z) => {
       const X = F.O[0] + F.r[0] * x + F.n[0] * z, Z = F.O[1] + F.r[1] * x + F.n[1] * z;
@@ -57,20 +63,24 @@ export function buildLedges(f, wallT, batch) {
     };
     if (room.name === '教務處') { box(tile, F.half * 2, TOP, 0.34, 0, 0, 0.17); continue; }
     const W = F.half * 2;
-    box(mat('wool', F.panel || '#d9d0c8'), W, TOP - 0.03, DEPTH, 0, 0, DEPTH / 2);
-    box(mat('wool', '#c99a62'), W, 0.03, 0.03, 0, TOP - 0.03, DEPTH - 0.015);            // 木頭收邊
-    box(mat('wool', '#2f9a35'), W, 0.03, DEPTH - 0.03, 0, TOP - 0.03, (DEPTH - 0.03) / 2);    // 人工草皮
+    if (tiled) box(tile, W, TOP, DEPTH, 0, 0, DEPTH / 2);
+    else {
+      box(mat('wool', F.panel || '#d9d0c8'), W, TOP - 0.03, DEPTH, 0, 0, DEPTH / 2);
+      box(mat('wool', '#c99a62'), W, 0.03, 0.03, 0, TOP - 0.03, DEPTH - 0.015);            // 木頭收邊
+      box(mat('wool', '#2f9a35'), W, 0.03, DEPTH - 0.03, 0, TOP - 0.03, (DEPTH - 0.03) / 2);    // 人工草皮
+    }
     for (const [x, w] of [[-F.half + 0.05, 0.1], [0, 0.22], [F.half - 0.05, 0.1]]) box(tile, w, 2.98 - TOP, DEPTH, x, TOP, DEPTH / 2);
   }
 }
 
 /* ---------------- 畫圖工具 ---------------- */
 const tmpC = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
-class Kit {
-  constructor() {
-    this.solid = { p: [], n: [], c: [], i: [] }; this.glow = { p: [], n: [], c: [], i: [] }; this.flat = { p: [], n: [], u: [], i: [] };
-    this.defs = new Map(); this.cards = [];
-  }
+/* 用法：畫一間 → seal(這一間的位置) → …再畫下一間 → 最後 finish() 一次做成網格。
+   圖案（def）畫在同一張貼圖上，key 一樣就共用；group 一樣的會合成同一組網格（同一條走廊），看不到的走廊不用畫。 */
+export class Kit {
+  constructor(W = 1024) { this.W = W; this.defs = new Map(); this.rooms = []; this.fresh(); }
+  fresh() { this.solid = { p: [], n: [], c: [], i: [] }; this.glow = { p: [], n: [], c: [], i: [] }; this.cards = []; }
+  seal(matrix, group = '') { this.rooms.push({ solid: this.solid, glow: this.glow, cards: this.cards, matrix, group }); this.fresh(); }
   geo(to, color, g) {
     if (!g.index) { const k = g.attributes.position.count; g.setIndex([...Array(k).keys()]); }
     const base = to.p.length / 3, { r, g: gg, b } = tmpC.set(color);
@@ -91,7 +101,7 @@ class Kit {
     A.add(B).multiplyScalar(0.5); this.add(c, g, A.x, A.y, A.z);
   }
   line(c, pts, r) { for (let i = 1; i < pts.length; i++) this.rod(c, pts[i - 1], pts[i], r); }
-  dot(c, r, x, y, z) { const g = new THREE.OctahedronGeometry(r); g.translate(x, y, z); this.geo(this.glow, c, g); }
+  dot(c, r, x, y, z, round = false) { const g = round ? new THREE.SphereGeometry(r, 7, 5) : new THREE.OctahedronGeometry(r); g.translate(x, y, z); this.geo(this.glow, c, g); }
   star(c, R, x, y, z, { rz = 0, glow = false, thick = 0.4 } = {}) {                              // 立體星星（中間凸起）
     const p = [], idx = [];
     p.push(0, 0, R * thick, 0, 0, -R * thick);
@@ -112,42 +122,65 @@ class Kit {
   // 平面圖案：畫在貼圖上（key 一樣就共用）；(x, y) 是中心
   def(key, w, h, draw) { if (!this.defs.has(key)) this.defs.set(key, { w, h, draw }); return key; }
   card(key, w, h, x, y, z, { rz = 0, ry = 0, rx = 0 } = {}) { this.cards.push({ key, w, h, x, y, z, rz, ry, rx }); }
+  /** 沿著一條線的帶狀圖案（松枝彩帶）：at(0～1) 是線上的點，分 n 段，每段繞著線交叉 turns 片，看起來是立體的 */
+  ribbon(key, at, n, w, turns = 3) {
+    for (let t = 0; t < turns; t++) for (let i = 0; i < n; i++) {
+      const a = (t / turns) * Math.PI, A = new THREE.Vector3(...at(i / n)), B = new THREE.Vector3(...at((i + 1) / n)), D = B.clone().sub(A).normalize();
+      const S = new THREE.Vector3(-D.y * Math.cos(a), D.x * Math.cos(a), Math.sin(a)).multiplyScalar(w / 2);
+      this.cards.push({ key, quad: [A.clone().sub(S), B.clone().sub(S), B.clone().add(S), A.clone().add(S)] });
+    }
+  }
   /** 站著的剪影：(x, y) 是底部中間 */
   stand(key, w, h, x, y, z, o) { this.card(key, w, h, x, y + h / 2, z, o); }
 
-  finish(parent, matrix) {
-    const mesh = (d, m) => {
-      if (!d.p.length) return;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
-      if (d.c) g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3));
-      if (d.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(d.u, 2));
-      g.setIndex(d.i); g.applyMatrix4(matrix);
-      const o = new THREE.Mesh(g, m); o.userData.windowDecor = true; parent.add(o);
-    };
-    if (this.cards.length) {
+  /** 做成網格放進 parent，傳回貼圖（沒有圖案就沒有） */
+  finish(parent) {
+    const { W } = this, v = new THREE.Vector3(), nn = new THREE.Vector3(), M = new THREE.Matrix4(), e = new THREE.Euler(); let tex = null, H = 0;
+    if (this.rooms.some((r) => r.cards.length)) {
       // 排進一張貼圖：由高到低一列一列放
-      const W = 1024, list = [...this.defs.values()].sort((a, b) => b.h - a.h); let x = 0, y = 0, row = 0;
+      const list = [...this.defs.values()].sort((a, b) => b.h - a.h); let x = 0, y = 0, row = 0;
       for (const d of list) { if (x + d.w + 4 > W) { x = 0; y += row + 4; row = 0; } d.x = x; d.y = y; x += d.w + 4; row = Math.max(row, d.h); }
-      const H = Math.ceil((y + row) / 64) * 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      H = Math.ceil((y + row) / 64) * 64; const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const c = cv.getContext('2d');
       for (const d of list) { c.save(); c.translate(d.x, d.y); c.beginPath(); c.rect(0, 0, d.w, d.h); c.clip(); d.draw(c, d.w, d.h); c.restore(); }
-      const e = new THREE.Euler(), M = new THREE.Matrix4(), v = new THREE.Vector3(), nn = new THREE.Vector3(), F = this.flat;
-      for (const q of this.cards) {
-        const d = this.defs.get(q.key), b = F.p.length / 3; M.makeRotationFromEuler(e.set(q.rx, q.ry, q.rz, 'YXZ'));
-        nn.set(0, 0, 1).applyMatrix4(M);
-        for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          v.set((i - 0.5) * q.w, (j - 0.5) * q.h, 0).applyMatrix4(M); F.p.push(v.x + q.x, v.y + q.y, v.z + q.z); F.n.push(nn.x, nn.y, nn.z);
-          F.u.push((d.x + 0.5 + i * (d.w - 1)) / W, 1 - (d.y + 0.5 + (1 - j) * (d.h - 1)) / H);
-        }
-        F.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
-      }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-      mesh(F, new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.16 }));
+      tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     }
     SOLID ||= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.05 });
     GLOW ||= new THREE.MeshBasicMaterial({ vertexColors: true });
-    mesh(this.solid, SOLID); mesh(this.glow, GLOW);
+    const FLAT = tex && new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.16 });
+    for (const group of new Set(this.rooms.map((r) => r.group))) {
+      const part = { solid: { p: [], n: [], c: [], i: [] }, glow: { p: [], n: [], c: [], i: [] }, flat: { p: [], n: [], u: [], i: [] } };
+      for (const r of this.rooms) {
+        if (r.group !== group) continue;
+        const put = (to) => { v.applyMatrix4(r.matrix); nn.transformDirection(r.matrix); to.p.push(v.x, v.y, v.z); to.n.push(nn.x, nn.y, nn.z); };
+        for (const k of ['solid', 'glow']) {
+          const from = r[k], to = part[k], base = to.p.length / 3;
+          for (let i = 0; i < from.p.length; i += 3) { v.fromArray(from.p, i); nn.fromArray(from.n, i); put(to); }
+          for (const q of from.c) to.c.push(q);
+          for (const q of from.i) to.i.push(base + q);
+        }
+        for (const q of r.cards) {
+          const d = this.defs.get(q.key), to = part.flat, b = to.p.length / 3; if (!q.quad) M.makeRotationFromEuler(e.set(q.rx, q.ry, q.rz, 'YXZ'));
+          for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+            if (q.quad) { v.copy(q.quad[j ? 3 - i : i]); nn.set(0, 0.3, 0.95); }
+            else { v.set((i - 0.5) * q.w, (j - 0.5) * q.h, 0).applyMatrix4(M); v.x += q.x; v.y += q.y; v.z += q.z; nn.set(0, 0, 1).applyMatrix4(M); }
+            put(to);
+            to.u.push((d.x + 0.5 + i * (d.w - 1)) / W, 1 - (d.y + 0.5 + (1 - j) * (d.h - 1)) / H);
+          }
+          to.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
+        }
+      }
+      for (const [d, m] of [[part.flat, FLAT], [part.solid, SOLID], [part.glow, GLOW]]) {
+        if (!d.p.length) continue;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
+        if (d.c) g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3));
+        if (d.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(d.u, 2));
+        g.setIndex(d.i);
+        const o = new THREE.Mesh(g, m); o.userData.windowDecor = true; parent.add(o);
+      }
+    }
+    return tex;
   }
 }
 let SOLID, GLOW;
@@ -157,38 +190,41 @@ export function buildSillDecor(f, wallT) {
   const g = new THREE.Group();
   for (const room of f.rooms) {
     if (!PLACES[room.name]) continue;
-    const F = frameFor(room, wallT), K = new Kit(), h = F.half;
-    // 一格窗：p 0（左）～1（右）換成 x
-    const bay = (a, b) => { const q = (p) => a + p * (b - a); q.w = b - a; q.a = a; q.b = b; return q; };
-    F.draw(K, bay(-h + 0.12, -0.13), bay(0.13, h - 0.12), F);
-    K.finish(g, new THREE.Matrix4().makeBasis(new THREE.Vector3(F.r[0], 0, F.r[1]), UP, new THREE.Vector3(F.n[0], 0, F.n[1])).setPosition(F.O[0], f.y, F.O[1]));
+    const K = new Kit(); drawRoom(K, f, room, wallT, PLACES[room.name].draw); K.finish(g);
   }
   return g;
 }
+/** 畫一間：draw(K, 左格, 右格, 位置資料) */
+export function drawRoom(K, f, room, wallT, draw, group) {
+  const F = frameFor(room, wallT), h = F.half;
+  const bay = (a, b) => { const q = (p) => a + p * (b - a); q.w = b - a; q.a = a; q.b = b; return q; };   // 一格窗：p 0（左）～1（右）換成 x
+  draw(K, bay(-h + 0.12, -0.13), bay(0.13, h - 0.12), F);
+  K.seal(new THREE.Matrix4().makeBasis(new THREE.Vector3(F.r[0], 0, F.r[1]), UP, new THREE.Vector3(F.n[0], 0, F.n[1])).setPosition(F.O[0], f.y, F.O[1]), group ?? '');
+}
 
 /* ---------------- 共用的小東西 ---------------- */
-const RED = '#cf2430', WHITE = '#f7f6f2', GREEN = '#2c7a3a', GOLD = '#e6b93c', WOOD = '#cf9f66', DARK = '#26241f';
-const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+export const RED = '#cf2430', WHITE = '#f7f6f2', GREEN = '#2c7a3a', GOLD = '#e6b93c', WOOD = '#cf9f66', DARK = '#26241f';
+export const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const EYE = '#1c1a18', CARROT = '#ee7d2b';
 
-function snowman(K, x, y, z, k = 0.12, { scarf = RED, hat = RED } = {}) {           // k：身高
+export function snowman(K, x, y, z, k = 0.12, { scarf = RED, hat = RED } = {}) {           // k：身高
   K.ball(WHITE, k * 0.3, k * 0.28, k * 0.28, x, y + k * 0.26, z); K.ball(WHITE, k * 0.22, k * 0.21, k * 0.21, x, y + k * 0.64, z);
   K.ring(scarf, k * 0.19, k * 0.055, x, y + k * 0.49, z, { rx: Math.PI / 2, seg: 10 });
   K.cyl(hat, k * 0.04, k * 0.19, k * 0.26, x, y + k * 0.77, z, 8);
   for (const q of [-1, 1]) K.ball(EYE, k * 0.03, k * 0.035, k * 0.02, x + q * k * 0.08, y + k * 0.68, z + k * 0.2, 5);
   K.rod(CARROT, [x, y + k * 0.62, z + k * 0.19], [x, y + k * 0.61, z + k * 0.32], k * 0.03, k * 0.005);
 }
-function santa(K, x, y, z, k = 0.13) {
+export function santa(K, x, y, z, k = 0.13) {
   K.cyl(RED, k * 0.16, k * 0.3, k * 0.5, x, y, z, 10); K.cyl('#1f1d1d', k * 0.265, k * 0.275, k * 0.06, x, y + k * 0.13, z, 10);
   K.ball('#f0c8a4', k * 0.2, k * 0.19, k * 0.18, x, y + k * 0.61, z); K.ball(WHITE, k * 0.19, k * 0.19, k * 0.1, x, y + k * 0.5, z + k * 0.12);
   K.cyl(WHITE, k * 0.2, k * 0.2, k * 0.07, x, y + k * 0.7, z, 10); K.cyl(RED, k * 0.02, k * 0.18, k * 0.25, x, y + k * 0.75, z, 8); K.ball(WHITE, k * 0.06, k * 0.06, k * 0.06, x, y + k, z, 6);
   for (const q of [-1, 1]) { K.ball(EYE, k * 0.025, k * 0.03, k * 0.02, x + q * k * 0.07, y + k * 0.65, z + k * 0.175, 5); K.ball(RED, k * 0.08, k * 0.17, k * 0.09, x + q * k * 0.25, y + k * 0.34, z + k * 0.03, 6); }
 }
-function deer(K, x, y, z, k = 0.12, c = '#d9843a') {
+export function deer(K, x, y, z, k = 0.12, c = '#d9843a') {
   K.ball(c, k * 0.2, k * 0.25, k * 0.2, x, y + k * 0.24, z); K.ball(c, k * 0.17, k * 0.17, k * 0.16, x, y + k * 0.6, z); K.ball(RED, k * 0.05, k * 0.05, k * 0.05, x, y + k * 0.57, z + k * 0.17, 6);
   for (const q of [-1, 1]) { K.ball(EYE, k * 0.03, k * 0.035, k * 0.02, x + q * k * 0.07, y + k * 0.66, z + k * 0.145, 5); K.rod('#6b4526', [x + q * k * 0.07, y + k * 0.74, z], [x + q * k * 0.18, y + k, z], k * 0.03); }
 }
-function pine(K, x, y, z, k = 0.14, c = GREEN, star = true) {
+export function pine(K, x, y, z, k = 0.14, c = GREEN, star = true) {
   K.cyl('#6b4526', k * 0.06, k * 0.06, k * 0.15, x, y, z, 6);
   for (let i = 0; i < 3; i++) K.cyl(c, 0.002, k * (0.32 - i * 0.075), k * 0.42, x, y + k * (0.12 + i * 0.22), z, 8);
   if (star) K.star('#f7cf3a', k * 0.1, x, y + k * 1.02, z);
@@ -196,19 +232,19 @@ function pine(K, x, y, z, k = 0.14, c = GREEN, star = true) {
 function clay(K, x, y, z, i, k = 0.12) { [() => snowman(K, x, y, z, k), () => santa(K, x, y, z, k), () => deer(K, x, y, z, k), () => snowman(K, x, y, z, k, { scarf: '#3d7fd0', hat: '#26241f' })][i % 4](); }
 function cone(K, x, y, z, k = 0.035) { K.ball('#6a4a30', k, k * 1.25, k, x, y + k, z, 7); K.ball('#8a6845', k * 0.8, k * 0.5, k * 0.8, x, y + k * 1.5, z, 7); }     // 松果
 function bench(K, x, y, z, w = 0.26, h = 0.09, d = 0.13) { K.box(WOOD, w, 0.018, d, x, y + h - 0.018, z); for (const q of [-1, 1]) K.box(WOOD, 0.018, h - 0.018, d, x + q * (w / 2 - 0.009), y, z); }
-function gift(K, x, y, z, s = 0.06, c = '#2f62c8', rib = GOLD) { K.box(c, s, s * 0.8, s, x, y, z); K.box(rib, s * 0.2, s * 0.82, s * 1.02, x, y, z); K.box(rib, s * 1.02, s * 0.82, s * 0.2, x, y, z); }
-function garland(K, pts, r = 0.022, cols = [RED], step = 0.022) {                       // 金蔥彩帶：一小段一小段的方塊
+export function gift(K, x, y, z, s = 0.06, c = '#2f62c8', rib = GOLD) { K.box(c, s, s * 0.8, s, x, y, z); K.box(rib, s * 0.2, s * 0.82, s * 1.02, x, y, z); K.box(rib, s * 1.02, s * 0.82, s * 0.2, x, y, z); }
+export function garland(K, pts, r = 0.022, cols = [RED], step = 0.022) {                       // 金蔥彩帶：一小段一小段的方塊
   const cv = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n = Math.max(3, Math.round(cv.getLength() / step)), q = rnd(7 + n);
   for (let i = 0; i <= n; i++) { const p = cv.getPoint(i / n), g = new THREE.BoxGeometry(r * 1.8, r * 1.8, r * 0.7); g.rotateX(q() * 3); g.rotateY(q() * 3); g.rotateZ(q() * 3); K.add(cols[i % cols.length], g, p.x, p.y, p.z); }
 }
-function bow(K, x, y, z, k = 0.05, c = '#c0141f') { for (const q of [-1, 1]) { K.ball(c, k * 0.55, k * 0.36, k * 0.2, x + q * k * 0.5, y, z, 6); K.box(c, k * 0.28, k * 0.95, k * 0.1, x + q * k * 0.28, y - k * 0.95, z, 0, q * 0.25); } K.ball(c, k * 0.18, k * 0.2, k * 0.25, x, y, z + 0.004, 5); }
-function wreath(K, x, y, z, R = 0.2, { c = ['#23512c', '#3a7340', '#dfe9df'], bows = 6 } = {}) {
+export function bow(K, x, y, z, k = 0.05, c = '#c0141f') { for (const q of [-1, 1]) { K.ball(c, k * 0.55, k * 0.36, k * 0.2, x + q * k * 0.5, y, z, 6); K.box(c, k * 0.28, k * 0.95, k * 0.1, x + q * k * 0.28, y - k * 0.95, z, 0, q * 0.25); } K.ball(c, k * 0.18, k * 0.2, k * 0.25, x, y, z + 0.004, 5); }
+export function wreath(K, x, y, z, R = 0.2, { c = ['#23512c', '#3a7340', '#dfe9df'], bows = 6 } = {}) {
   const pts = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2; pts.push([x + Math.cos(a) * R, y + Math.sin(a) * R, z]); }
   K.ring(c[0], R, R * 0.16, x, y, z, { seg: 20 }); garland(K, pts, R * 0.2, c, 0.018);
   for (let i = 0; i < bows; i++) { const a = Math.PI / 2 + 0.5 + i * Math.PI * 2 / bows; bow(K, x + Math.cos(a) * R, y + Math.sin(a) * R, z + R * 0.24, R * 0.26); }
 }
-const WARM = '#ffe7a6';
-function curtainLights(K, a, b, n, y1, lens, c = WARM, wire = '#d8d3c4', every = 0.11) {          // 從上面垂下來的小燈串
+export const WARM = '#ffe7a6';
+export function curtainLights(K, a, b, n, y1, lens, c = WARM, wire = '#d8d3c4', every = 0.11) {          // 從上面垂下來的小燈串
   K.line(wire, [[a, y1, 0.3], [(a + b) / 2, y1 - 0.05, 0.3], [b, y1, 0.3]], 0.0035);
   for (let i = 0; i < n; i++) {
     const x = a + (i + 0.5) * (b - a) / n, len = lens[i % lens.length]; K.rod(wire, [x, y1 - 0.02, 0.3], [x, y1 - len, 0.3], 0.0022);
@@ -216,14 +252,14 @@ function curtainLights(K, a, b, n, y1, lens, c = WARM, wire = '#d8d3c4', every =
   }
 }
 /** 垂下來的吊飾：線＋燈＋（雪花、星星、鈴鐺…的透明塑膠燈） */
-function hangLamp(K, key, x, y, size, z = 0.3) { K.rod('#d8d3c4', [x, 2.72, z], [x, y + size * 0.45, z], 0.0022); for (let q = 2.6; q > y + size; q -= 0.16) K.dot(WARM, 0.008, x + 0.006, q, z); K.card(key, size, size, x, y, z); }
+export function hangLamp(K, key, x, y, size, z = 0.3) { K.rod('#d8d3c4', [x, 2.72, z], [x, y + size * 0.45, z], 0.0022); for (let q = 2.6; q > y + size; q -= 0.16) K.dot(WARM, 0.008, x + 0.006, q, z); K.card(key, size, size, x, y, z); }
 function bulb(K, x, y, z = 0.3, r = 0.055) {                                                      // 透明球燈
   K.rod('#d8d3c4', [x, 2.72, z], [x, y + r, z], 0.0022); K.cyl('#f4f2ea', r * 0.42, r * 0.42, r * 0.4, x, y + r * 0.85, z, 8); lampDefs(K); K.card('globe', r * 2.2, r * 2.2, x, y, z); K.card('globe', r * 2.2, r * 2.2, x, y, z, { ry: Math.PI / 2 });
   for (const [a, b] of [[-0.3, -0.25], [0.25, -0.35], [0, 0.1]]) K.dot(WARM, 0.01, x + a * r, y + b * r, z);
 }
-const starPath = (c, x, y, R, k = 0.42) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * k : R; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); };
-const treePath = (c, x, top, w, h, n = 3) => { c.beginPath(); c.moveTo(x, top); for (const q of [1, -1]) { const idx = q > 0 ? [...Array(n).keys()] : [...Array(n).keys()].reverse(); for (const i of idx) { const y = top + h * (i + 1) / n, r = w / 2 * (0.5 + 0.5 * (i + 1) / n); if (q > 0) { c.lineTo(x + r, y); if (i < n - 1) c.lineTo(x + r * 0.5, y); } else { if (i < n - 1) c.lineTo(x - r * 0.5, y); c.lineTo(x - r, y); } } } c.closePath(); };
-function lampDefs(K) {
+export const starPath = (c, x, y, R, k = 0.42) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * k : R; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); };
+export const treePath = (c, x, top, w, h, n = 3) => { c.beginPath(); c.moveTo(x, top); for (const q of [1, -1]) { const idx = q > 0 ? [...Array(n).keys()] : [...Array(n).keys()].reverse(); for (const i of idx) { const y = top + h * (i + 1) / n, r = w / 2 * (0.5 + 0.5 * (i + 1) / n); if (q > 0) { c.lineTo(x + r, y); if (i < n - 1) c.lineTo(x + r * 0.5, y); } else { if (i < n - 1) c.lineTo(x - r * 0.5, y); c.lineTo(x - r, y); } } } c.closePath(); };
+export function lampDefs(K) {
   const outline = (c, path) => { c.lineJoin = 'round'; c.strokeStyle = '#fffdf0'; c.lineWidth = 9; path(); c.stroke(); c.strokeStyle = '#e9d9a4'; c.lineWidth = 3; path(); c.stroke(); };
   K.def('flake', 128, 128, (c) => {
     c.translate(64, 64); c.lineCap = 'round';
@@ -237,7 +273,7 @@ function lampDefs(K) {
   K.def('globe', 80, 80, (c) => { c.strokeStyle = '#eef2f0'; c.lineWidth = 4; c.beginPath(); c.arc(40, 40, 36, 0, 7); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.beginPath(); c.arc(40, 40, 26, 3.5, 4.4); c.stroke(); });
 }
 // 小精靈剪影（照片裡是小朋友的大頭照，這裡一律畫方塊臉）
-function elfDefs(K) {
+export function elfDefs(K) {
   const skin = '#f3cba6';
   for (let i = 0; i < 4; i++) K.def(`elf${i}`, 120, 200, (c) => {
     const red = i % 2 === 1, coat = red ? '#c9242e' : '#2f7d42', body = (g) => {
@@ -254,7 +290,7 @@ function elfDefs(K) {
     c.fillStyle = '#ffffff'; c.fillRect(56, 96, 8, 48); c.fillStyle = '#2b2320'; c.fillRect(34, 120, 52, 7); c.fillStyle = '#f2c33a'; c.fillRect(55, 118, 11, 11);
   });
 }
-const cane = (K) => K.def('cane', 56, 112, (c) => { c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 17], ['#d6232e', 13]]) { c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(col === '#d6232e' ? [9, 17] : []); c.beginPath(); c.moveTo(40, 102); c.lineTo(40, 32); c.arc(26, 32, 14, 0, Math.PI, true); c.lineTo(12, 40); c.stroke(); } });
+export const cane = (K) => K.def('cane', 56, 112, (c) => { c.lineCap = 'round'; for (const [col, lw] of [['#ffffff', 17], ['#d6232e', 13]]) { c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(col === '#d6232e' ? [9, 17] : []); c.beginPath(); c.moveTo(40, 102); c.lineTo(40, 32); c.arc(26, 32, 14, 0, Math.PI, true); c.lineTo(12, 40); c.stroke(); } });
 function lego(K, x, y, z, rows, s = 0.028) {                                                     // 積木作品：每列是顏色代號字串（空白＝沒有）
   const C = { r: '#d5262f', w: '#f4f3ee', k: '#232323', g: '#2f9b3d', y: '#f4c61f', b: '#2a63c9', o: '#ee7f25', n: '#7b4a2a', s: '#f0c9a2', l: '#8ccf3f', p: '#e978ab', v: '#7d4cb8' };
   rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ' ') K.box(C[ch], s, s, s * 1.5, x + (i - (row.length - 1) / 2) * s, y + (rows.length - 1 - j) * s, z); }));
