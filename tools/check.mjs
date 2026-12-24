@@ -26,10 +26,10 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { launchBrowser } from './browser.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { launchBrowser } = await import(pathToFileURL(path.join(ROOT, 'tools', 'browser.mjs')).href);   // 用 ROOT 找：別的程式擷取這一段去用時也找得到
 const BASELINE = path.join(ROOT, 'tools', 'check-baseline.json');
 const LIVE_URL = 'https://upsky0210.github.io/xikou-3d-campus/';
 const args = process.argv.slice(2);
