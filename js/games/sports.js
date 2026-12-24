@@ -1,8 +1,8 @@
 /* 羽球、桌球、投籃比賽、樂樂棒球
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
 import * as THREE from 'three';
-import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=415';
-import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot, camera } from '../app.js?v=415';
+import { mat, Batch, SPOTS, makeRacket, makeShuttle, animatePerson } from '../blocks.js?v=416';
+import { T, WALL_T, floors, rooms, isWalkable, groundAt, scene, makeLabel, player, avatar, placeAt, mode, keys, stopAuto, joy, toast, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, gameState, ball, startShot, shoot, camera } from '../app.js?v=416';
 
 /* ---------------- 羽球小遊戲：在操場或活動中心遇到會打羽球的老師，就可以跟老師對打 ----------------
    架起球網、學生站到 6 公尺外；左右移動接球（A D／← →／搖桿），羽毛球飛到身邊時按 F／空白鍵（手機按橘色按鈕）揮拍。
@@ -134,6 +134,7 @@ function startBadminton(n, P = BAD) {
   };
   const end = () => {
     over = 1;
+    dispatchEvent(new CustomEvent('campus:played', { detail: { key: P.key } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
     if (rally > best) { best = rally; try { localStorage.setItem(P.key, String(best)); } catch { /* 私密模式 */ } }
   };
   act.busy = {
@@ -306,6 +307,7 @@ function startShootout(n) {
             npcFace(n, made ? 'happy' : 'sad', 1.6);
             if (k < SHOOTOUT_N) wait(1.0, T(`🏀 換你投　${score()}`, `🏀 Your turn　${score()}`), myTurn);
             else wait(1.2, T(`🏁 比賽結束　${score()}`, `🏁 Game over　${score()}`), () => {
+              dispatchEvent(new CustomEvent('campus:played', { detail: { key: SHOOTOUT_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
               if (me > them) { wins++; try { localStorage.setItem(SHOOTOUT_KEY, String(wins)); } catch { /* 私密模式 */ } }
               toast(me > them ? T(`🏆 你贏了！${me}：${them}（已經贏${n.name} ${wins} 次）`, `🏆 You win! ${me}:${them} (beat ${n.name} ${wins}×)`)
                 : me === them ? T(`🤝 平手！${me}：${them}，再比一次？`, `🤝 A tie! ${me}:${them}. Play again?`) : T(`💪 ${n.name}贏了 ${them}：${me}，再接再厲！`, `💪 ${n.name} wins ${them}:${me}. Keep trying!`));
@@ -392,6 +394,7 @@ function startBaseball(n) {
     msg(`${text}　出局！`, 'no'); npcFace(n, 'wink', 1.6);
     if (outs >= 3) {
       over = 1;
+      dispatchEvent(new CustomEvent('campus:played', { detail: { key: BB_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
       if (runs > best) { best = runs; try { localStorage.setItem(BB_KEY, String(best)); } catch { /* 私密模式 */ } }
       setTimeout(() => {
         if (done) return;

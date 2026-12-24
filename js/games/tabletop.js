@@ -1,7 +1,7 @@
 /* 剪刀石頭布、顏色對對碰、21 點、OOXX
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=415';
-import { T, scene, makeLabel, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=415';
+import { faceTeacher } from './common.js?v=416';
+import { T, scene, makeLabel, updateVisibility, stopAuto, toast, npcFace, act, gameState } from '../app.js?v=416';
 
 /* ---------------- 剪刀石頭布：在五年一班遇到 Poyen 老師，可以猜拳（三戰兩勝，平手重來） ----------------
    點按鈕或按 1／2／3 出拳；喊完「剪刀、石頭、布！」一起亮出來，老師頭上也會冒出他出的拳。 */
@@ -70,6 +70,7 @@ function startRps(n) {
       // 三戰兩勝結束
       setTimeout(() => {
         if (done) return;
+        dispatchEvent(new CustomEvent('campus:played', { detail: { key: n.rpsKey || RPS_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
         if (me > them) { wins++; try { localStorage.setItem(n.rpsKey || RPS_KEY, String(wins)); } catch { /* 私密模式 */ } }
         npcFace(n, me > them ? 'surprised' : 'happy', 3);
         finish();
@@ -198,6 +199,7 @@ function startBlackjack(n) {
   };
   const over = (text, cls, face, win) => {
     phase = 'over';
+    dispatchEvent(new CustomEvent('campus:played', { detail: { key: BJ_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
     if (win) { wins++; try { localStorage.setItem(BJ_KEY, String(wins)); } catch { /* 私密模式 */ } }
     draw(); msg(text, cls); npcFace(n, face, 2.5);
   };
@@ -292,6 +294,7 @@ function startOoxx(n) {
   };
   const end = (text, cls, face, toastText, line) => {
     locked = true; draw(line); msg(text, cls); npcFace(n, face, 3);
+    dispatchEvent(new CustomEvent('campus:played', { detail: { key: OOXX_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
     setTimeout(() => { if (done) return; finish(); toast(toastText); }, 1800);
   };
   const choose = (i) => {

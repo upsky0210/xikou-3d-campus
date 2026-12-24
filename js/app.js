@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PanoViewer } from './pano.js?v=415';
-import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=415';
-import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=415';
-import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=415';
-import { buildCampusWall } from './wall.js?v=415';
-import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=415';
-import { readFigureFile, decodeFigure } from './figure-import.js?v=415';
-import { makeGameInfo } from './game-info.js?v=415';
-import { SPORTS_DAY_ON, XMAS_ON, FIGURE_ON } from './event-dates.js?v=415';
-import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=415';
+import { PanoViewer } from './pano.js?v=416';
+import { furnishFloor, ROOM_EN, INDOOR_RAISED } from './furniture.js?v=416';
+import { poolWallMat, poolStripeMat, poolStripeGeo, poolDoor, poolSideDoor, POOL_SIDE_DOOR_H, poolWater, buildPool, buildPoolPlayground, buildElevator, makeCat, makeGlider, makeTurtle, makeHamster, makeDog } from './extras.js?v=416';
+import { buildField, buildStage, buildArch, buildFacadeC, buildMuralBlock, buildCourtyard, buildParking, buildFrontYard, buildGuardHouse } from './field.js?v=416';
+import { buildCampusWall } from './wall.js?v=416';
+import { makeNPCS, SPECIAL_LOOKS } from './npcs.js?v=416';
+import { readFigureFile, decodeFigure } from './figure-import.js?v=416';
+import { makeGameInfo } from './game-info.js?v=416';
+import { SPORTS_DAY_ON, XMAS_ON, FIGURE_ON } from './event-dates.js?v=416';
+import { BLOCKY, STYLE, setStyle, mat, blockBox, Batch, mergeStatic, SPOTS, makeBlockPerson, OUTFITS, COSTUMES, BB_GIRL, outfitFor, makeBlockNPC, NPC_FACES, animatePerson, addBlockTree, makeClouds } from './blocks.js?v=416';
 // 啟動花多久（效能面板 ?perf 顯示，帶去學校電腦看慢在哪裡）：網頁打開 → 程式下載好 → 校園蓋好 → 封面畫好
 const BOOT = { code: performance.now(), built: 0, cover: 0 };
 
@@ -2334,9 +2334,22 @@ function findPath(f, sx, sz, tx, tz, seen = null) {                    // seen�
 
 /* ---------------- 導航 ---------------- */
 
-const nav = { target: null, legs: [], stair: null, reveal: true, gaveUp: false };
+// legs：一層一段 { f, p, stair, to }，stair＝這一段走到哪座樓梯（電梯）、to＝從那裡到哪一層；最後一段沒有 stair。k＝現在走到第幾段
+//   大部分是一段（同一層）或兩段；地下室兩邊、交通安全教室和 5 樓沒有同一座樓梯可以到，要三段（中間換一座樓梯）
+const nav = { target: null, legs: [], k: 0, redo: false, reveal: true, gaveUp: false };
+const navLeg = () => nav.legs[nav.k];
+// 換了樓層：看現在走到第幾段。同一層可能有兩段（B1 → 1F → B1），看從哪座樓梯來的
+function navSync() {
+  const L = nav.legs, f = player.floor;
+  if (!L.length || L[nav.k].f === f) return;
+  const hit = L.map((l, i) => i).filter((i) => L[i].f === f);
+  if (!hit.length) { if (!L[nav.k].stair) nav.redo = true; return; }           // 還在樓梯中間的樓層；到了目的地那層又跑去別層：重算
+  if (hit.length === 1) { nav.k = hit[0]; return; }
+  const s = stairAt(), i = hit.find((n) => L[n].stair === s || L[n - 1]?.stair === s);
+  if (s && i !== undefined) nav.k = i; else nav.redo = true;                     // 走了別座樓梯：離開樓梯後重算
+}
 
-// 「優先搭電梯」：勾選後跨樓層只走電梯；電梯到不了時才走樓梯，並說明原因
+// 「需要搭電梯」：勾選後跨樓層只走電梯；電梯到不了就停下來說明，不會改帶去走樓梯（12-24 決定）
 const ELEV_KEY = 'campus-prefer-elevator';
 let preferElevator = false;
 try { preferElevator = localStorage.getItem(ELEV_KEY) === '1'; } catch { /* 私密模式 */ }
@@ -2368,7 +2381,7 @@ function drawRoute() {
   const r = nav.target;
   for (const l of nav.legs) drawLeg(l.f, l.p.pts);
   addBeacon(r.f, r.cx, r.cz);
-  if (nav.stair) addBeacon(nav.from, nav.stair.ex ?? nav.stair.cx, nav.stair.ez ?? nav.stair.cz, '#ff9f1c');
+  for (const { f, stair: s } of nav.legs) if (s) addBeacon(f, s.ex ?? s.cx, s.ez ?? s.cz, '#ff9f1c');
 }
 function revealNav() {
   if (!nav.target || nav.reveal) return;
@@ -2379,7 +2392,7 @@ const pathMat = new THREE.MeshBasicMaterial({ color: '#ffd400' });
 
 function clearNav() {
   for (const f of floors) f.navGroup.clear();
-  nav.target = null; nav.legs = []; nav.stair = null; nav.reveal = true; nav.gaveUp = false;
+  nav.target = null; nav.legs = []; nav.k = 0; nav.redo = false; nav.reveal = true; nav.gaveUp = false;
   if (guide.on) setGuide(false);
   document.getElementById('navbar').hidden = true;
 }
@@ -2407,14 +2420,15 @@ function updateGuideBtns() {
 function stepGuide(dt) {
   if (!guide.on || auto.pts || act.busy || mode === 'bird') return;
   if ((guide.wait -= dt) > 0) return;                       // 搭電梯換場、剛換樓層：等一下再走
-  const r = nav.target, s = nav.stair;
+  navSync();
+  const r = nav.target, { stair: s, to } = navLeg();
   let tx, tz;
-  if (player.floor !== r.f) {
+  if (s || player.floor !== r.f) {
     if (!s) { setGuide(false); return; }
     if (stairAt() === s || Math.hypot((s.ex ?? s.cx) - player.x, (s.ez ?? s.cz) - player.z) < 1) {   // 到樓梯口了
-      const n = s.floors.indexOf(r.f.id) - s.floors.indexOf(player.floor.id);
+      const n = s.floors.indexOf(to.id) - s.floors.indexOf(player.floor.id);
       if (s.g) climbStairs(s, Math.sign(n), Math.abs(n));
-      else { gotoFloor(r.f); guide.wait = 0.5; }
+      else { gotoFloor(to); guide.wait = 0.5; }
       guide.fails = 0; guide.lastD = Infinity;
       return;
     }
@@ -2463,11 +2477,30 @@ function addBeacon(f, x, z, color = '#ffd400') {
   f.navGroup.add(beam, ring);
 }
 
+// 同一座樓梯到不了：中間換一座（例如 B1 桌球教室 → 1F → B1 交通安全教室）。挑全程最短的
+function transferRoute(pf, tf, room) {
+  const at = (s) => [s.ex ?? s.cx, s.ez ?? s.cz], walk = stairs.filter((s) => !s.elevator);
+  const A = walk.filter((s) => s.floors.includes(pf.id)).map((s) => ({ s, p: findPath(pf, player.x, player.z, ...at(s)) })).filter((o) => o.p);
+  const B = walk.filter((s) => s.floors.includes(tf.id)).map((s) => ({ s, p: findPath(tf, ...at(s), room.cx, room.cz) })).filter((o) => o.p);
+  let best = null;
+  const tries = [];
+  for (const a of A) for (const b of B) for (const f of floors) {
+    if (a.s === b.s || f === pf || f === tf || !a.s.floors.includes(f.id) || !b.s.floors.includes(f.id)) continue;
+    tries.push({ a, b, f, len: a.p.len + b.p.len + (Math.abs(pf.level - f.level) + Math.abs(tf.level - f.level)) * 6 });
+  }
+  tries.sort((x, y) => x.len - y.len);
+  for (const { a, b, f, len } of tries) {
+    if (best && len >= best.len) break;                                          // 還沒算中間那段就比較遠了
+    const p = findPath(f, ...at(a.s), ...at(b.s));
+    if (p && (!best || len + p.len < best.len)) best = { legs: [{ f: pf, p: a.p, stair: a.s, to: f }, { f, p, stair: b.s, to: tf }, { f: tf, p: b.p }], len: len + p.len };
+  }
+  return best;
+}
 function navigateTo(room) {
   const again = nav.target === room, t0 = nav.t0, gaveUp = nav.gaveUp, guiding = guide.on;   // 同一個目的地重算路線（換電梯、換模式）：計時不重來、自動帶路繼續
   clearNav();
   const pf = player.floor, tf = room.f;
-  let best = null;
+  let best = null, noElev = false;
   if (pf === tf) {
     const p = findPath(pf, player.x, player.z, room.cx, room.cz);
     if (p) best = { legs: [{ f: pf, p }], len: p.len };
@@ -2481,21 +2514,21 @@ function navigateTo(room) {
       const b = findPath(tf, sx, sz, room.cx, room.cz);
       if (!a || !b) continue;
       const len = a.len + b.len + Math.abs(pf.level - tf.level) * (s.elevator ? 12 : 6);
-      const r = { legs: [{ f: pf, p: a }, { f: tf, p: b }], len, stair: s };
+      const r = { legs: [{ f: pf, p: a, stair: s, to: tf }, { f: tf, p: b }], len };
       if (!best || len < best.len) best = r;
       if (s.elevator && (!bestElev || len < bestElev.len)) bestElev = r;
     }
-    if (preferElevator) {
-      if (bestElev) best = bestElev;
-      else if (best) {
-        const ef = stairs.filter((s) => s.elevator).flatMap((s) => s.floors);
-        const why = ef.length ? T(`電梯只到 ${ef[0]}～${ef.at(-1)}`, `The elevator only goes ${ef[0]}–${ef.at(-1)}`) : T('學校沒有電梯', 'There is no elevator');
-        toast(T(`🛗 ${why}，到 ${tf.id} 這次要走樓梯`, `🛗 ${why}, so take the stairs to ${tf.id} this time`));
-      }
-    }
+    if (preferElevator) { noElev = !bestElev; best = bestElev; }
+  }
+  if (!best && !preferElevator) best = transferRoute(pf, tf, room);
+  if (!best && preferElevator && (noElev || transferRoute(pf, tf, room))) {   // 要走樓梯才到得了：不帶去走樓梯
+    const ef = stairs.filter((s) => s.elevator).flatMap((s) => s.floors);
+    toast(T(`🛗 電梯只到 ${ef[0]}～${ef.at(-1)}，從 ${pf.id} 沒辦法只搭電梯到 <b>${tf.id} ${room.display}</b><br>請找老師幫忙。可以走樓梯的話，取消勾選「需要搭電梯」再按一次。`,
+      `🛗 The elevator only serves ${ef[0]}–${ef.at(-1)}, so there is no step-free route from ${pf.id} to <b>${rName(room)} (${tf.id})</b><br>Please ask a teacher for help. If you can use stairs, untick "I need the elevator" and try again.`), 7000);
+    return;
   }
   if (!best) { toast(T('找不到路線 😢', 'No route found 😢')); return; }
-  nav.target = room; nav.legs = best.legs; nav.stair = best.stair || null; nav.from = pf;
+  nav.target = room; nav.legs = best.legs; nav.k = 0; nav.redo = false;
   nav.t0 = again ? t0 : performance.now(); nav.gaveUp = again && gaveUp;
   nav.reveal = !navChallenge || nav.gaveUp;
   if (nav.reveal) drawRoute();
@@ -2507,6 +2540,7 @@ function navigateTo(room) {
 function updateNavBar() {
   const bar = document.getElementById('navbar');
   if (!nav.target) { bar.hidden = true; return; }
+  navSync();
   updateGuideBtns();
   const r = nav.target;
   let msg;
@@ -2516,17 +2550,18 @@ function updateNavBar() {
     const dl = r.f.level - player.floor.level, dist = Math.round(Math.hypot(r.cx - player.x, r.cz - player.z));
     msg = T(`🧭 挑戰：找到 <b>${r.display}</b>（${where}）・`, `🧭 Challenge: find <b>${rName(r)}</b> (${where}) · `)
       + (dl ? T(`要${dl > 0 ? '往上' : '往下'} ${Math.abs(dl)} 層`, `go ${dl > 0 ? 'up' : 'down'} ${Math.abs(dl)} floor${Math.abs(dl) > 1 ? 's' : ''}`)
+        : navLeg().stair ? T('在同一層的另一邊，要先到別層換一座樓梯', 'it is on this floor but in another section: change stairs on another floor')
         : T(`在你的<b>${dirTo(r.cx, r.cz)}</b>方，直線約 ${dist} 公尺`, `it is to your <b>${dirToEn(r.cx, r.cz)}</b>, about ${dist} m away`));
     bar.querySelector('.msg').innerHTML = msg;
     bar.hidden = false;
     return;
   }
-  if (player.floor !== r.f) {
-    const s = nav.stair, d = remainingLen();
-    const up = r.f.level > player.floor.level;
+  const { stair: s, to } = navLeg();
+  if (s || player.floor !== r.f) {
+    const d = remainingLen(), up = to?.level > player.floor.level, nx = nav.legs[nav.k + 1];
     msg = !s ? T(`目的地在 ${r.f.id}`, `Destination is on ${r.f.id}`)
-      : T(`先沿黃線走到 <b>${s.id}</b>${d != null ? `（還有約 ${Math.round(d)} 公尺）` : ''}，再${s.elevator ? '搭電梯' : (up ? '走上樓梯' : '走下樓梯')}到 <b>${r.f.id}</b>`,
-        `Follow the yellow line to <b>${stairName(s)}</b>${d != null ? ` (about ${Math.round(d)} m)` : ''}, then ${s.elevator ? 'take the elevator' : (up ? 'go upstairs' : 'go downstairs')} to <b>${r.f.id}</b>`);
+      : T(`先沿黃線走到 <b>${s.id}</b>${d != null ? `（還有約 ${Math.round(d)} 公尺）` : ''}，再${s.elevator ? '搭電梯' : (up ? '走上樓梯' : '走下樓梯')}到 <b>${to.id}</b>${nx?.stair ? `，換 <b>${nx.stair.id}</b> 到 <b>${nx.to.id}</b>` : ''}`,
+        `Follow the yellow line to <b>${stairName(s)}</b>${d != null ? ` (about ${Math.round(d)} m)` : ''}, then ${s.elevator ? 'take the elevator' : (up ? 'go upstairs' : 'go downstairs')} to <b>${to.id}</b>${nx?.stair ? `, and change to <b>${stairName(nx.stair)}</b> for <b>${nx.to.id}</b>` : ''}`);
   } else {
     const d = remainingLen() ?? Math.hypot(player.x - r.cx, player.z - r.cz);
     msg = T(`沿黃線前往 <b>${r.display}</b>（還有約 ${Math.round(d)} 公尺）`, `Follow the yellow line to <b>${rName(r)}</b> (about ${Math.round(d)} m)`);
@@ -2544,8 +2579,8 @@ function updateNavBar() {
 
 // 全程還剩多長：這一層黃線剩下的，加上後面還沒走的樓層
 function remainingTotal() {
-  const i = nav.legs.findIndex((l) => l.f === player.floor);
-  if (i < 0) return null;
+  const i = nav.k;
+  if (navLeg()?.f !== player.floor) return null;
   const cur = remainingLen();
   if (cur == null) return null;
   return cur + nav.legs.slice(i + 1).reduce((s, l) => s + l.p.len, 0);
@@ -2553,7 +2588,7 @@ function remainingTotal() {
 
 // 這一層黃線還剩多長：找出角色在黃線上最近的位置，從那裡加到這一段的終點
 function remainingLen() {
-  const pts = nav.legs.find((l) => l.f === player.floor)?.p.pts;
+  const pts = navLeg()?.f === player.floor ? navLeg().p.pts : null;
   if (!pts || pts.length < 2) return null;
   let bi = 0, bt = 0, bd = Infinity;
   for (let i = 1; i < pts.length; i++) {
@@ -2696,7 +2731,7 @@ let stairPanelKey = '';
 function updateStairPanel() {
   const s = stairAt();
   const panel = document.getElementById('stairPanel');
-  const key = s && mode !== 'bird' ? `${s.id}|${player.floor.id}|${nav.target?.id || ''}` : '';
+  const key = s && mode !== 'bird' ? `${s.id}|${player.floor.id}|${nav.target?.id || ''}|${nav.k}` : '';
   currentStair = s;
   if (key === stairPanelKey) return;
   stairPanelKey = key;
@@ -2707,7 +2742,7 @@ function updateStairPanel() {
     html += s.floors.map((fid) => `<button data-goto="${fid}" ${fid === player.floor.id ? 'disabled' : ''}>${fid}</button>`).join('');
   } else {
     // 導航中而且目的地在別層：一鍵走到那一層
-    const tf = nav.target?.f, ti = tf ? s.floors.indexOf(tf.id) : -1;
+    const tf = nav.legs.length > 2 ? (navLeg().stair === s ? navLeg().to : null) : nav.target?.f, ti = tf ? s.floors.indexOf(tf.id) : -1;
     if (ti >= 0 && ti !== idx && Math.abs(ti - idx) > 1) {
       html += `<button data-delta="${Math.sign(ti - idx)}" data-n="${Math.abs(ti - idx)}">${T('🧭 走到', '🧭 Go to')} ${tf.id}</button>`;
     }
@@ -3110,6 +3145,7 @@ function teleportTo(room) {
   if (nav.target && !nav.reveal) { nav.gaveUp = true; nav.reveal = true; drawRoute(); }   // 挑戰尋路中用傳送：算放棄，不記成績
   placeAt(room.f, ...landingSpot(room));
   if (mode === 'bird') setMode('third');
+  if (nav.legs.length > 2) navigateTo(nav.target);                 // 要換樓梯的路線：傳送後從新的位置重算
   toast(T(`已傳送到 ${room.display}`, `Teleported to ${rName(room)}`));
   updateNavBar();
 }
@@ -3222,11 +3258,11 @@ document.getElementById('helpBtn').onclick = () => (document.getElementById('hel
 document.getElementById('help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.closest('.close')) e.currentTarget.hidden = true; });
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 2200) {
   const t = document.getElementById('toast');
   t.innerHTML = msg; t.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('on'), ms);
 }
 
 /* ---------------- 背景音樂：溪口校歌（循環播放） ----------------
@@ -4105,7 +4141,7 @@ const gameModules = {};       // 已經載入好的檔案
 const gameLoads = {};         // 檔案 → 載入中／載入完的 Promise（失敗就清掉，下次按 F 再試）
 let gameFailed = false;       // 自動載入失敗後先不再試，等玩家按 F
 function loadGameFile(file) {
-  return gameLoads[file] ||= import(`./games/${file}.js?v=415`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
+  return gameLoads[file] ||= import(`./games/${file}.js?v=416`).then((m) => { gameFailed = false; return (gameModules[file] = m); })
     .catch((e) => { delete gameLoads[file]; gameFailed = true; throw e; });
 }
 function preloadGame(kind) {
@@ -4744,8 +4780,9 @@ function update(dt) {
     }
     if (nav.target && (navTick += dt) > 0.3) {
       navTick = 0;
+      if (nav.redo && (!player.onStair || Math.abs(player.gy ?? 0) < 0.3)) navigateTo(nav.target);
       updateNavBar();
-      if (player.floor === nav.target.f && (inRect(nav.target.m, player.x, player.z, -0.4) || Math.hypot(player.x - nav.target.cx, player.z - nav.target.cz) < 1.6)) {   // 走進教室就算到（教室中間有桌椅，走不到正中央）
+      if (nav.target && player.floor === nav.target.f && (inRect(nav.target.m, player.x, player.z, -0.4) || Math.hypot(player.x - nav.target.cx, player.z - nav.target.cz) < 1.6)) {   // 走進教室就算到（教室中間有桌椅，走不到正中央）
         const r = nav.target, sec = (performance.now() - nav.t0) / 1000;
         if (navChallenge && !nav.gaveUp) {
           const best = passNav(sec);
@@ -4882,7 +4919,7 @@ const PASS_KEY = 'campus-passport';
 const pass = (() => {
   let o = null;
   try { o = JSON.parse(localStorage.getItem(PASS_KEY) || 'null'); } catch { /* 私密模式 */ }
-  return { v: 1, npc: {}, pano: {}, rooms: {}, eggs: {}, nav: { n: 0, best: 0 }, ...(o || {}) };
+  return { v: 1, npc: {}, pano: {}, rooms: {}, eggs: {}, played: {}, nav: { n: 0, best: 0 }, ...(o || {}) };
 })();
 const passSave = () => { try { localStorage.setItem(PASS_KEY, JSON.stringify(pass)); } catch { /* 私密模式 */ } };
 const passBtn = document.getElementById('passBtn'), passBox = document.getElementById('passport');
@@ -4892,6 +4929,13 @@ function passMark(kind, id) {
   pass[kind][id] = new Date().toLocaleDateString('sv');
   passSave(); passStampFx();
 }
+// 玩完過一局的小遊戲（輸了、0 分也算；中途退出不算）：還沒有成績時，護照寫「玩過了，還沒得分」，跟沒玩過分得開。不算蓋章
+for (const ev of ['campus:score', 'campus:played']) addEventListener(ev, (e) => {
+  const k = e.detail?.key;
+  if (!k || pass.played[k]) return;
+  pass.played[k] = new Date().toLocaleDateString('sv');
+  passSave();
+});
 function passNav(sec) {                                         // 挑戰尋路成功一次；回傳是不是新紀錄
   const best = !pass.nav.best || sec < pass.nav.best;
   pass.nav.n++; if (best) pass.nav.best = Math.max(1, Math.round(sec));
@@ -4944,7 +4988,7 @@ function renderPassport() {
     }).join('')}</div>`)}
     ${sec('🎮', T('小遊戲', 'Mini-games'), gameGot, games.length, `<ul class="plist">${games.map((g) => {
       const v = lsNum(g.key);
-      return `<li class="${v > 0 ? 'got' : ''}"><b>${esc(g.name)}</b><small>${esc(g.who.join('、'))}</small><span>${v > 0 ? esc(g.fmt(v)) : T('還沒有紀錄', 'No record yet')}</span></li>`;
+      return `<li class="${v > 0 ? 'got' : ''}"><b>${esc(g.name)}</b><small>${esc(g.who.join('、'))}</small><span>${v > 0 ? esc(g.fmt(v)) : pass.played[g.key] ? T('玩過了，還沒得分', 'Played, no score yet') : T('還沒有紀錄', 'No record yet')}</span></li>`;
     }).join('')}</ul>`)}
     ${sec('📷', T('看過的 360° 實景', '360° views seen'), panoGot, panoScenes.length, '')}
     ${sec('🚪', T('走過的教室和地點', 'Rooms and places visited'), roomGot, searchList.length, '')}
@@ -6344,12 +6388,12 @@ const busyNow = () => !!(act.busy || gameState.duel || viewer.isOpen || !passBox
 // 🚨 防災演練（js/drill.js，用到才載入）：上方「🚨 演練」按鈕、網址 ?drill=109／304／305（&auto：選單先指到「自動播放」；選單裡也可以換教室）
 const openDrill = (id, auto) => {
   if (busyNow()) { toast(T('先把正在玩的遊戲結束，再開始演練', 'Finish the current game first')); return; }
-  import('./drill.js?v=415').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
+  import('./drill.js?v=416').then((m) => m.openDrill(id, auto)).catch(() => toast(T('演練載入失敗，請重新整理', 'Could not load the drill. Please reload.')));
 };
 document.getElementById('drillBtn').addEventListener('click', () => openDrill('109'));
 if (params.get('drill')) openDrill(params.get('drill'), params.has('auto'));
 // 🎒 劇本（js/story.js，用到才載入）：網址 ?story=newstudent（新生入學・第一天，打樣）
-if (params.get('story')) import('./story.js?v=415').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
+if (params.get('story')) import('./story.js?v=416').then((m) => m.playStory(params.get('story'))).catch(() => toast(T('劇本載入失敗，請重新整理', 'Could not load the story. Please reload.')));
 export { camBlocked, setQuestUI, refreshPassport, PANO_SPOTS, rName as roomTitle, swapAvatar, NPCS, lookById, findPath, busyNow, setStaffLook, setTryOn, setFigureEarly, cam, renderer, passMark, frameHooks, mapHooks, AVATAR_SCALE, ADULT_SCALE, isTeacherLook, D, T, WALL_T, BASE, mx, mz, rectM, floors, rooms, isWalkable, canGo, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, keys, stopAuto, joy, toast, bgmHold, BB, placeNPC, npcFace, act, powerBox, spotFloor, limbs, resetPose, blocksBoard, ball, startShot, shoot, fmtSec };
 
 // 除錯用：在主控台可用 __campus 檢查狀態、__campus.step(秒) 手動推進
@@ -6359,6 +6403,6 @@ window.__campus = { guide, setGuide, THREE, collide, NPCS, setStaffLook, movePla
   tryMove, canGo, clearAt, groundAt, GAME_FILE, cellAt, getGrid };
 
 // 學校 Google 帳號登入（js/auth.js）：另外載入，Firebase 連不上也不影響逛校園
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=415').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
-import('./flashmob.js?v=415').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
-import('./auth.js?v=415').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('onlinedemo')) import('./online.js?v=416').then((m) => { m.demo(+new URLSearchParams(location.search).get('onlinedemo') || 6); if (new URLSearchParams(location.search).has('matchbot')) m.matchDemo(); });   // 本機測試「同學在線上」的畫面（加 &matchbot：放一個可以比賽的假同學）
+import('./flashmob.js?v=416').catch((e) => console.warn('健康操彩蛋沒有載入', e));   // 操場彩蛋：走進籃球場中間的黃色圈圈
+import('./auth.js?v=416').then((m) => m.initLogin({ T, toast })).catch((e) => console.warn('登入功能沒有載入', e));

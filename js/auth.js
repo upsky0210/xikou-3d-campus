@@ -49,7 +49,7 @@ function mergeScore(k, a, b) {
 function mergePassport(cloud, local) {
   const parse = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
   const c = parse(cloud), l = parse(local), out = { ...l, ...c };
-  for (const kind of ['npc', 'pano', 'rooms', 'eggs']) out[kind] = { ...l[kind], ...c[kind] };   // 兩邊都有的章，留雲端那天的日期
+  for (const kind of ['npc', 'pano', 'rooms', 'eggs', 'played']) out[kind] = { ...l[kind], ...c[kind] };   // 兩邊都有的章，留雲端那天的日期
   const best = [positive(c.nav?.best), positive(l.nav?.best)].filter(Boolean);
   out.nav = { n: Math.max(positive(c.nav?.n), positive(l.nav?.n)), best: best.length ? Math.min(...best) : 0 };
   return JSON.stringify(out);
@@ -221,9 +221,9 @@ export async function initLogin({ T, toast }) {
     let reloaded = false; try { reloaded = sessionStorage.getItem('campus-auth-reload') === u.uid; sessionStorage.setItem('campus-auth-reload', u.uid); } catch { /* 私密模式 */ }
     if (!reloaded && JSON.stringify(snapshot()) !== before) { location.reload(); return; }
     // 同學在線上（有開放才會出現 👥 按鈕）
-    import('./online.js?v=415').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
+    import('./online.js?v=416').then((m) => m.initOnline({ app, user, role, SDK, after: viewBtn })).catch((e) => console.warn('同學在線上沒有載入', e));
     // 任務・幸福徽章・模範生獎狀（訪客看不到）
-    import('./quest.js?v=415').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
+    import('./quest.js?v=416').then((m) => m.initQuest({ T, toast, user })).catch((e) => console.warn('任務沒有載入', e));
     toast(T(`👋 已登入（${r === 'teacher' ? '老師' : '學生'}），進度會自動存起來`, `👋 Signed in (${r}). Progress will be saved.`));
   });
   render();

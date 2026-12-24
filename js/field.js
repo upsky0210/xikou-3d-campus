@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=415';
-import { SPORTS_DAY_ON } from './event-dates.js?v=415';
+import { Batch, mat, SPOTS } from './blocks.js?v=416';
+import { SPORTS_DAY_ON } from './event-dates.js?v=416';
 
 /* =========================================================
  * 操場一帶（依 2026-10-12 使用者照片）

@@ -1,9 +1,9 @@
 /* 直笛記憶、節奏划水
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
 import * as THREE from 'three';
-import { poolWater } from '../extras.js?v=415';
-import { faceTeacher } from './common.js?v=415';
-import { D, T, BASE, rectM, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, limbs, resetPose, gameState, fmtSec } from '../app.js?v=415';
+import { poolWater } from '../extras.js?v=416';
+import { faceTeacher } from './common.js?v=416';
+import { D, T, BASE, rectM, groundAt, scene, camera, makeLabel, player, wearing, avatar, placeAt, mode, setMode, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, limbs, resetPose, gameState, fmtSec } from '../app.js?v=416';
 
 /* ---------------- 直笛記憶：在音樂教室二遇到小瑜老師，老師吹一段，你照順序吹回去（每過一關多一個音） ----------------
    用直笛最先學的五個音 Sol La Si 高音Do 高音Re；點按鈕或按 1～5。吹錯了老師會再吹一次（兩顆愛心），第二次錯就結束，記錄最高關數。 */
@@ -122,6 +122,7 @@ function startFlute(n) {
     npcFace(n, 'sad', 1.8);
     msg(T(`❌ 第 ${pos + 1} 個音應該是 ${fluteName(seq[pos])}`, `❌ Note ${pos + 1} should be ${fluteName(seq[pos])}`), 'no');
     const lv = level() - 1;
+    dispatchEvent(new CustomEvent('campus:played', { detail: { key: FLUTE_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
     setTimeout(() => {
       if (done) return;
       npcFace(n, 'happy', 3);
@@ -353,6 +354,7 @@ function startSwim(n, race = null) {
       return;
     }
     let line;
+    dispatchEvent(new CustomEvent('campus:played', { detail: { key: SWIM_KEY } }));   // 玩完一局（輸了、0 分也算）：護照寫「玩過了」
     if (md === 'challenge') {
       const rec = acc > best;
       if (rec) { best = acc; try { localStorage.setItem(SWIM_KEY, String(best)); } catch { /* 私密模式 */ } }
