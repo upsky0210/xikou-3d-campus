@@ -19,13 +19,15 @@
  *   5. 每位老師：站的位置算得出來、站在走得到的地板上、小遊戲有對應的檔案
  *
  * 「已知清單」：以前就有、確認過不影響的位置（走不進去的小縫等）。只有清單以外「新出現」的才算沒過。
+ * 電腦負擔：整台電腦最多同時 2 份（tools/browser.mjs），第 3 份會排隊。要分開跑就用 --rooms 分兩批；不要複製這支去開更多份。
  * 結束碼：0＝通過，1＝有新問題。 */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from './browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = path.join(ROOT, 'tools', 'check-baseline.json');
@@ -128,9 +130,8 @@ function findBrowser() {
 async function launch() {
   const exe = findBrowser();
   if (!exe) throw new Error('找不到 Chrome 或 Edge（可以用環境變數 CHROME_PATH 指定）');
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'campus-check-'));
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=800,550', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const { proc, profile, release } = await launchBrowser(exe, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
+    '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=800,550', 'about:blank'], 'campus-check-');
   const wsBase = await new Promise((resolve, reject) => {
     let buf = '';
     const t = setTimeout(() => reject(new Error('瀏覽器沒有啟動')), 20000);
@@ -154,7 +155,7 @@ async function launch() {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return JSON.parse(r.result.value);
   };
-  const close = () => { try { ws.close(); } catch { /* 已經關了 */ } proc.kill(); setTimeout(() => fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }), 500).unref?.(); };
+  const close = () => { try { ws.close(); } catch { /* 已經關了 */ } proc.kill(); release(); setTimeout(() => fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }), 500).unref?.(); };
   return { send, run, on: (h) => handlers.push(h), close };
 }
 

@@ -20,10 +20,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../site');
+const { launchBrowser } = await import(new URL('../../../../site/tools/browser.mjs', import.meta.url));   // 最多同時 2 份、不會鎖住 Windows 帳戶
 const OUT = path.resolve(process.argv[3] || '.');
 fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
@@ -41,8 +41,7 @@ const srv = await new Promise((resolve) => {
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => p && fs.existsSync(p));
 if (!exe) { console.error('找不到 Chrome 或 Edge'); process.exit(1); }
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'snap-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=1000,650', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const { proc, profile, release } = await launchBrowser(exe, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=1000,650', 'about:blank'], 'snap-');
 const wsBase = await new Promise((resolve) => { let buf = ''; proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (m) resolve(m[1]); }); });
 const list = await (await fetch(`http://127.0.0.1:${new URL(wsBase).port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
@@ -76,5 +75,5 @@ try {
     console.log(file, JSON.stringify(info));
   }
 } catch (e) { console.error(e); process.exitCode = 1; }
-ws.close(); proc.kill(); srv.close();
+ws.close(); proc.kill(); release(); srv.close();
 setTimeout(() => { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); process.exit(); }, 500);

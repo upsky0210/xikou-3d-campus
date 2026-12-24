@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from './browser.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = [['wide', 1920, 1080], ['tall', 900, 1600]];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
@@ -28,8 +28,7 @@ const srv = await new Promise((resolve) => {
 });
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cover-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=1920,1600', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const { proc, profile, release } = await launchBrowser(exe, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--mute-audio', '--window-size=1920,1600', 'about:blank'], 'cover-');
 const wsBase = await new Promise((resolve) => { let buf = ''; proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (m) resolve(m[1]); }); });
 const list = await (await fetch(`http://127.0.0.1:${new URL(wsBase).port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
@@ -63,6 +62,6 @@ try {
   fs.writeFileSync(path.join(ROOT, 'js/cover-data.js'), `/* 封面圖和紙條位置（tools/make-cover.mjs 自動產生，不要手改；js/cover.js 用） */\nwindow.COVER_SHOT = ${JSON.stringify(data, null, 1)};\n`);
   console.log('已寫入 js/cover-data.js');
 } finally {
-  ws.close(); proc.kill(); srv.close();
+  ws.close(); proc.kill(); release(); srv.close();
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome 還沒放開檔案 */ }
 }

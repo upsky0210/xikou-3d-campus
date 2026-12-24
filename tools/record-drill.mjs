@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from './browser.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOM = process.argv[2] || '304';
 const OUT = path.resolve(process.argv[3] || 'rec');
@@ -30,8 +31,7 @@ const srv = await new Promise((resolve) => {
 });
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rec-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', ...(process.env.GPU !== '0' ? ['--use-angle=d3d11', '--enable-gpu-rasterization'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const { proc, profile, release } = await launchBrowser(exe, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', ...(process.env.GPU !== '0' ? ['--use-angle=d3d11', '--enable-gpu-rasterization'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', `--window-size=${W},${H}`, 'about:blank'], 'rec-');
 const wsBase = await new Promise((resolve) => { let buf = ''; proc.stderr.on('data', (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (m) resolve(m[1]); }); });
 const list = await (await fetch(`http://127.0.0.1:${new URL(wsBase).port}/json/list`)).json();
 const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
@@ -213,7 +213,7 @@ try {
   fs.writeFileSync(path.join(OUT, 'sounds.json'), JSON.stringify({ frames: fi, snd }));
   console.log('total frames', fi, 'sounds', JSON.stringify(snd));
 } catch (e) { console.error(e); process.exitCode = 1; }
-ws.close(); proc.kill(); srv.close();
+ws.close(); proc.kill(); release(); srv.close();
 if (STRIDE === 1 && !process.exitCode) {
   // 合成音軌（python 產生 wav），再跟畫面接起來
   const wav = path.join(OUT, 'sound.wav');
