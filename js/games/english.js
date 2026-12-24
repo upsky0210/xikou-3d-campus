@@ -1,7 +1,7 @@
 /* 英文單字、英文聽力
    靠近老師（出現互動提示）時才由 app.js 載入，見 app.js 的 GAME_FILE。 */
-import { faceTeacher } from './common.js?v=414';
-import { T, player, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, gameState } from '../app.js?v=414';
+import { faceTeacher } from './common.js?v=415';
+import { T, player, updateVisibility, stopAuto, toast, bgmHold, npcFace, act, gameState } from '../app.js?v=415';
 
 /* ---------------- 英文單字小測驗：遇到 Ashley 老師（輔導室外走廊、2F 英語教室一）可以練背單字 ----------------
    看中文和圖示，用鍵盤打出英文單字，按 Enter 送出；每次隨機考 3～5 個（顏色、動物、文具）。
@@ -33,7 +33,7 @@ function startWords(n) {
   const all = Object.entries(WORD_BANK).flatMap(([cat, list]) => list.map(([en, zh, emo]) => ({ en, zh, emo, cat })));
   for (let i = all.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [all[i], all[j]] = [all[j], all[i]]; }
   const qs = all.slice(0, 3 + (Math.random() * 3 | 0));
-  let k = 0, tries = 0, right = 0, locked = false;
+  let k = 0, tries = 0, right = 0, locked = false, done = false;   // done：這一局已經結束，還沒到時間的下一題、對準輸入框都不要再跑（不然會動到下一局）
   n.playing = true;
   const face = Math.atan2(n.g.position.x - player.x, n.g.position.z - player.z);
   n.g.rotation.y = face;                                                // 老師面向你
@@ -50,9 +50,10 @@ function startWords(n) {
     $('.emo').textContent = q.emo; $('.q').textContent = q.zh;
     hint(); msg('');
     quizInput.value = ''; quizInput.disabled = false;
-    setTimeout(() => { quizInput.value = ''; quizInput.focus(); }, 60);   // 等按 F 的那一下結束再對準輸入框，F 才不會被打進去
+    setTimeout(() => { if (done) return; quizInput.value = ''; quizInput.focus(); }, 60);   // 等按 F 的那一下結束再對準輸入框，F 才不會被打進去
   };
   const next = () => {
+    if (done) return;
     k++;
     if (k < qs.length) { ask(); return; }
     let best = 0;
@@ -82,7 +83,7 @@ function startWords(n) {
     reveal(false);
   };
   const finish = () => {
-    quizBox.hidden = true; quizInput.blur();
+    done = true; quizBox.hidden = true; quizInput.blur();
     n.playing = false; act.busy = null; gameState.duel = null;
     quizInput.onkeydown = null;
   };

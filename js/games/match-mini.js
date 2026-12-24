@@ -3,9 +3,9 @@
    邀請、倒數、再比一局、斷線都在 match.js；規則（純計算）在 match-mini-rules.js；畫面是 index.html 的 #mini。
    同步：每個人只送自己的 { h: 一步一個字 }；兩邊都出了才同時亮出來。 */
 import * as THREE from 'three';
-import { T, floors, player, avatar, placeAt, act, gameState, canGo, isWalkable, groundAt, camBlocked, camera, scene, makeLabel, resetPose } from '../app.js?v=414';
-import { GAMES } from '../match-net.js?v=414';
-import { sim, validStr, questions, secretOf, guessCh, botMove, BOMB_MAX, HEART_N } from './match-mini-rules.js?v=414';
+import { T, floors, player, avatar, placeAt, act, gameState, canGo, isWalkable, groundAt, camBlocked, camera, scene, makeLabel, resetPose } from '../app.js?v=415';
+import { GAMES } from '../match-net.js?v=415';
+import { sim, validStr, questions, secretOf, guessCh, botMove, BOMB_MAX, HEART_N } from './match-mini-rules.js?v=415';
 export { botMove };
 
 const PICK_SEC = 30, WAIT_SEC = 45;                      // 輪到自己多久不出就結束；等對方多久沒動靜就結束
