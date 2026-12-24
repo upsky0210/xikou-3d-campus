@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { Batch, mat, SPOTS } from './blocks.js?v=413';
-import { trafficBasement } from './basement.js?v=413';
-import { hallThemeWall, hallXmas } from './hall.js?v=413';
-import { SPORTS_DAY_ON, XMAS_ON } from './event-dates.js?v=413';
+import { Batch, mat, SPOTS } from './blocks.js?v=414';
+import { trafficBasement } from './basement.js?v=414';
+import { hallThemeWall, hallXmas } from './hall.js?v=414';
+import { SPORTS_DAY_ON, XMAS_ON, WINDOW_DECOR_ON } from './event-dates.js?v=414';
+import { buildLedges, buildSillDecor } from './windowsill.js?v=414';
 
 /* =========================================================
  * 教室裝潢 + 門口的班牌 / 教室牌
@@ -1665,6 +1666,7 @@ function parentsLedge(put0, N, u0, u1) {
   const back = N - 0.34, front = N - 0.67, mid = (back + front) / 2, top = 0.95, F = Math.PI;   // F：平面轉向走廊（北）
   put(mat('tile', '#d8c0ad'), u1 - u0, 0.33, top, (u0 + u1) / 2, mid, 0);   // 磁磚窗台（擋得住人）
   put(mat('tile', '#e2cfbe'), u1 - u0 + 0.02, 0.35, 0.03, (u0 + u1) / 2, mid, top - 0.03, true);
+  if (WINDOW_DECOR_ON) return;                                               // 耶誕布置期間改擺 windowsill.js 那一組，過後自動換回下面這些
   const plane = (m, w, h, u, v, y, tilt = 0) => put.geo(m, new THREE.PlaneGeometry(w, h).rotateX(tilt), u, v, y + h / 2, F);
   let u = u0 + 0.38;
   plane(ledgeWheelMat(), 0.72, 0.72, u, back - 0.04, top, -0.12);                // 轉盤：靠在窗上
@@ -4075,9 +4077,11 @@ export function furnishFloor(f, wallT) {
     furnishRoom(room, fr, put);
     if (!put.lit && !room.hidden && !room.open && !['garden', 'hall'].includes(room.type) && !(room.name || '').includes('活動中心')) ceilingTubes(put, fr);
   }
+  buildLedges(f, wallT, batch);                                      // 走廊窗台（windowsill.js）
   const g = new THREE.Group(), gi = new THREE.Group();
   gi.userData.indoor = true;                                         // 室內的家具、門牌：封面（從外面看、被屋頂擋住）先不畫，app.js renderCover
   batch.build(gi, { cast: false });
+  if (WINDOW_DECOR_ON) gi.add(buildSillDecor(f, wallT));            // 走廊窗台的耶誕布置
   g.add(gi);
   outdoor.build(g);
   // 中庭：遊樂器材、南洋杉、樹籬
